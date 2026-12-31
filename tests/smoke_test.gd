@@ -38,8 +38,8 @@ func _run() -> void:
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
-	assert(player.camera_pivot.rotation.x > 0.1, "Opening camera must look down enough to frame the island and camp")
-	assert(is_equal_approx(player.rotation.y, PI), "Player must initially face the central camp")
+	assert(player.camera_pivot.rotation.x < -0.1, "Opening camera must look down enough to frame the island and camp")
+	assert(absf(absf(player.rotation.y) - PI) < 0.01, "Player must initially face the central camp")
 	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
 	assert(player.interaction_ray.target_position.length() >= spring_arm.spring_length + 3.5, "Interaction ray must reach from the offset camera to objects in front of the player")
 	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
@@ -106,7 +106,7 @@ func _run() -> void:
 	# Exercise the actual camera ray from the player rather than calling interact directly.
 	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 2.0)
 	player.rotation.y = 0.0
-	player.camera_pivot.rotation.x = deg_to_rad(8.0)
+	player.camera_pivot.rotation.x = deg_to_rad(-8.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
@@ -126,7 +126,7 @@ func _run() -> void:
 	assert(player.held_body == null, "Player must be able to release and throw a grabbed prop")
 	player.position = Vector3(3.5, float(world.call("_terrain_height", Vector2(3.5, -5.5))) + 0.06, -5.5)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = deg_to_rad(16.0)
+	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	await physics_frame
 	for _hit in range(3):
 		assert(tree.call("interact", player), "Harvest tree must accept chop interaction")

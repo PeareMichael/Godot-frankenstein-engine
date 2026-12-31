@@ -42,7 +42,7 @@ func _ready() -> void:
 	resources.set_script(RESOURCE_SCRIPT)
 	player.add_child(resources)
 	add_child(player)
-	player.camera_pivot.rotation.x = deg_to_rad(16.0)
+	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
