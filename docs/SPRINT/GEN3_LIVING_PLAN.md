@@ -74,6 +74,11 @@ Why this is the strongest 30-minute target: it creates an obvious visual improve
 - Extended smoke tests to assert generated terrain, matching collision, pond, existing radial alignment, swipe default, always-visible D-pad, settings and physics interactions.
 - Updated Android artifact naming to Gen 3 while preserving PR/manual-only triggers and concurrency cancellation.
 - No third-party assets were copied; all new visuals use Godot built-in primitive meshes.
+- Godot 4.8 validation workflow run `52894727413`: SUCCESS (project import, main scene, expanded smoke tests).
+- Android debug APK workflow run `52894727398`: SUCCESS; APK archive verified and uploaded.
+- Artifact: `Godot-Frankenstein-Engine-Gen3-Android-debug`, artifact ID `18301630759`, 55,072,505 bytes; SHA-256 `b945a3060dc9623a09489bbc9aff1d27d9ce63e57236cb21b0e56ea0e2a4647a`; expires 2027-01-07.
+- Build commit tested: `3b8afc7a1236dc0a4590b4f745053d33f2a499e5`.
+- Physical Xperia L3 / Android 8.1 testing remains outstanding; CI success does not prove device compatibility.
 
 ## Approval and delivery boundaries
 - Implementation is authorised only on `feature/gen3-living-planet`; do not modify or merge the Gen 2 branch/PR.
