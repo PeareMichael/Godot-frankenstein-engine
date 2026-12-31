@@ -31,7 +31,8 @@ func teach_fact(topic: String, explanation: String) -> bool:
 	return true
 
 func get_fact(fact_id: String) -> Dictionary:
-	return (knowledge.get(fact_id, {}) as Dictionary).duplicate(true)
+	var record: Dictionary = knowledge.get(fact_id, {})
+	return record.duplicate(true)
 
 func find_teaching(topic: String) -> String:
 	var key := topic.strip_edges().to_lower()
