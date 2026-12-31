@@ -47,8 +47,9 @@ class LiteRTLMInferenceInstrumentedTest {
         val executor = Executors.newSingleThreadExecutor()
         val dispatcher = executor.asCoroutineDispatcher()
         try {
-            withContext(dispatcher) {
-                val candidate = Engine(
+            withTimeout(300_000L) {
+                withContext(dispatcher) {
+                    val candidate = Engine(
                     EngineConfig(
                         modelPath = modelFile.absolutePath,
                         backend = Backend.CPU(),
@@ -61,7 +62,8 @@ class LiteRTLMInferenceInstrumentedTest {
                     ConversationConfig(
                         systemInstruction = Contents.of("You are a concise assistant. Answer the user's prompt directly.")
                     )
-                )
+                    )
+                }
             }
 
             withTimeout(180_000L) {
