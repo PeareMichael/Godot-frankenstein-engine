@@ -74,3 +74,11 @@ Complete this preparation before the sprint clock starts. The purpose is to make
 ## Reusable environmental and procedural systems
 For world/environment generations, prefer reusable, independently configurable systems for terrain, placement/scattering, vegetation, rocks, water, lighting and atmosphere. Use deterministic seeds where repeatability is useful. Keep visual generation separate from gameplay physics and collision. Use instancing and low-cost geometry where suitable, and provide simple fallbacks for optional assets or rendering effects. Add only the systems that fit the current generation's minimum playable scope.
 
+## Owner-initiated sprint preparation command
+- The owner chooses the milestone or goal and the sprint time limit. The owner may then say **"Prepare"** (for example, "Prepare a 30-minute sprint for [chosen milestone]").
+- Treat that instruction as a request to prepare, not as permission to start implementation.
+- Apply the complete Pre-sprint preparation gate and all other relevant development rules to the exact milestone and time limit the owner selected. Do not substitute a different milestone, silently change its scope or assume the default duration when the owner has specified another limit.
+- Return a practical, dependency-ordered plan that fits the requested implementation window, including decisions or blockers needing the owner's input, reuse/licence research, pre-staged dependencies, acceptance checks, delivery target and fallback tasks.
+- If a material decision is unresolved, ask the owner only the essential question(s) before declaring preparation complete. Otherwise make safe, reversible assumptions and state them.
+- Clearly confirm when preparation is complete and wait for the owner's separate instruction to **start/go** before beginning the sprint.
+- Once started, execute the prepared plan continuously for the agreed time limit, adapting within the chosen milestone while preserving its acceptance criteria and approval boundaries. Report evidence-backed results and any work that remains.
