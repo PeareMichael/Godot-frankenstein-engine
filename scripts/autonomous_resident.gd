@@ -53,6 +53,12 @@ var player_name := ""
 var _asked_player_name := false
 var _social_intro_clock := 2.5
 var _rng := RandomNumberGenerator.new()
+var _object_interest_cooldown := 0.0
+var _object_carry_clock := 0.0
+var _object_carry_duration := 1.8
+var _held_object_was_frozen := false
+var _held_object_direction := Vector3.FORWARD
+var _held_object_start := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
@@ -113,6 +119,7 @@ func _process(delta: float) -> void:
 	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
 	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
+	_object_interest_cooldown = maxf(0.0, _object_interest_cooldown - delta)
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
 		return
@@ -146,7 +153,11 @@ func _process(delta: float) -> void:
 	if _think_clock >= 0.5:
 		_think_clock = 0.0
 		_choose_goal()
-	if state == "seek_food":
+	if state == "approach_object":
+		_move_to_manipulable_object()
+	elif state == "carry_object":
+		_continue_object_carry(delta)
+	elif state == "seek_food":
 		if is_instance_valid(target):
 			_move_to_food()
 	elif state == "seek_water":
@@ -227,6 +238,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+	_update_held_object_transform()
 
 func _scan_world() -> void:
 	var seen := 0
@@ -264,6 +276,8 @@ func _choose_goal() -> void:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
 	if not priorities.is_empty():
+		if is_instance_valid(held_body):
+			release_held_object(false)
 		match str(priorities[0]["need"]):
 			"water":
 				if bool(_resources.call("has", "water")):
@@ -291,6 +305,12 @@ func _choose_goal() -> void:
 	if state == "seek_food":
 		state = "idle"
 		target = null
+	if state in ["idle", "explore"] and _object_interest_cooldown <= 0.0 and _rng.randf() < 0.14:
+		var object_candidate := find_nearest_manipulable_object()
+		if object_candidate != null:
+			target = object_candidate
+			state = "approach_object"
+			return
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
@@ -343,6 +363,108 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
+
+func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
+	var nearest: RigidBody3D = null
+	var nearest_distance := max_distance
+	for candidate in get_tree().get_nodes_in_group("world_manipulable"):
+		if not is_instance_valid(candidate) or not candidate is RigidBody3D:
+			continue
+		if not candidate.has_method("get_world_affordances") or not candidate.has_method("can_be_manipulated_by"):
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance and bool(candidate.call("can_be_manipulated_by", self)):
+			nearest = candidate
+			nearest_distance = distance
+	return nearest
+
+func _move_to_manipulable_object() -> void:
+	if not is_instance_valid(target) or not target is RigidBody3D:
+		target = null
+		state = "idle"
+		_object_interest_cooldown = 5.0
+		return
+	var body := target as RigidBody3D
+	if not body.has_method("can_be_manipulated_by") or not bool(body.call("can_be_manipulated_by", self)):
+		target = null
+		state = "idle"
+		_object_interest_cooldown = 5.0
+		return
+	var offset := body.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= INTERACTION_DISTANCE:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_begin_object_carry(body)
+		return
+	var direction := offset.normalized()
+	velocity.x = direction.x * MOVE_SPEED * 0.7
+	velocity.z = direction.z * MOVE_SPEED * 0.7
+	rotation.y = atan2(-direction.x, -direction.z)
+
+func _begin_object_carry(body: RigidBody3D) -> bool:
+	if not is_instance_valid(body) or not body.has_method("can_be_manipulated_by"):
+		return false
+	if not bool(body.call("can_be_manipulated_by", self)):
+		return false
+	var affordances: Dictionary = body.call("get_world_affordances", self)
+	_held_object_was_frozen = body.freeze
+	_held_object_start = body.global_position
+	_held_object_direction = -global_transform.basis.z
+	_held_object_direction.y = 0.0
+	if _held_object_direction.length_squared() < 0.001:
+		_held_object_direction = Vector3.FORWARD
+	_held_object_direction = _held_object_direction.normalized()
+	body.freeze = true
+	body.sleeping = true
+	held_body = body
+	target = body
+	_object_carry_clock = 0.0
+	state = "carry_object"
+	var material := str(affordances.get("material", "unknown material"))
+	say("I wonder what I can do with this " + material + ".")
+	_remember("I discovered and picked up a " + material + " object. I can move it and examine it.")
+	return true
+
+func _update_held_object_transform() -> void:
+	if not is_instance_valid(held_body):
+		return
+	var carry_position := global_position + _held_object_direction * 1.0 + Vector3.UP * 1.0
+	held_body.global_position = carry_position
+	held_body.global_rotation = Vector3.ZERO
+
+func _continue_object_carry(delta: float) -> void:
+	if not is_instance_valid(held_body):
+		held_body = null
+		target = null
+		state = "idle"
+		return
+	_object_carry_clock += delta
+	velocity.x = _held_object_direction.x * MOVE_SPEED * 0.42
+	velocity.z = _held_object_direction.z * MOVE_SPEED * 0.42
+	if _object_carry_clock >= _object_carry_duration:
+		release_held_object(true)
+
+func release_held_object(remember_result: bool = true) -> bool:
+	if not is_instance_valid(held_body):
+		held_body = null
+		return false
+	var body := held_body
+	var material := "object"
+	if body.has_method("get_world_affordances"):
+		var affordances: Dictionary = body.call("get_world_affordances", self)
+		material = str(affordances.get("material", material))
+	body.freeze = _held_object_was_frozen
+	body.sleeping = false
+	body.linear_velocity = velocity * 0.25
+	body.angular_velocity = Vector3.ZERO
+	held_body = null
+	target = null
+	state = "idle"
+	_object_interest_cooldown = 10.0
+	if remember_result:
+		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
+	return true
 
 func _update_travel_watchdog(delta: float) -> void:
 	if state not in ["seek_food", "seek_water", "seek_rest"]:
