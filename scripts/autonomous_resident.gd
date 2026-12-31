@@ -25,6 +25,7 @@ var _language_provider: Variant
 var _language_request_id := 0
 var _active_language_request_id := 0
 var _last_player_message := ""
+var _last_dialogue_topic := ""
 signal local_language_response_ready(request_id: int, response: String)
 signal local_language_generation_failed(request_id: int, reason: String)
 var _material_experiment: Node
@@ -795,6 +796,7 @@ func receive_player_message(message: String) -> String:
 	var reply := _make_contextual_reply(cleaned)
 	var knowledge_prefix := "what do you know about "
 	var dialogue_topic := cleaned.to_lower().substr(knowledge_prefix.length()).trim_suffix("?").strip_edges() if cleaned.to_lower().begins_with(knowledge_prefix) else ""
+	_last_dialogue_topic = dialogue_topic
 	_cognitive_core.call("remember_dialogue", cleaned, dialogue_topic, reply)
 	if not player_name.is_empty() and not cleaned.to_lower().contains("my name"):
 		reply = "%s, %s" % [player_name, reply]
@@ -808,10 +810,10 @@ func receive_player_message(message: String) -> String:
 		_language_provider.call("generate_async", _active_language_request_id, cleaned, build_local_ai_context(), self)
 	return reply
 
-func _on_local_language_response(request_id: int, response: String, _provider_id: String) -> void:
+func _on_local_language_response(request_id: int, response: String, provider_id: String) -> void:
 	if request_id != _active_language_request_id or response.strip_edges().is_empty():
 		return
-	_cognitive_core.call("remember_dialogue", _last_player_message, "", response)
+	_cognitive_core.call("remember_dialogue", _last_player_message, _last_dialogue_topic, response)
 	say(response)
 	local_language_response_ready.emit(request_id, response)
 
