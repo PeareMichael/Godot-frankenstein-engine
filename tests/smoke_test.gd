@@ -57,7 +57,7 @@ func _run() -> void:
 	var ray_origin := player.global_position + player.up_direction * 1.0
 	var ray_target := player.global_position - player.up_direction * 1.0
 	var ray_query := PhysicsRayQueryParameters3D.create(ray_origin, ray_target)
-	var terrain_hit := main.get_world_3d().direct_space_state.intersect_ray(ray_query)
+	var terrain_hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(ray_query)
 	assert(not terrain_hit.is_empty(), "Terrain collision must be ray-queryable beneath the player spawn")
 	var grounded := false
 	for frame in range(90):
