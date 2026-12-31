@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## FRANKENSTEIN: persistent offline AI resident, upgraded from Gen 10.
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
+const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -16,6 +17,7 @@ var curiosity := 58.0
 var survival_status := "alive"
 var health := 100.0
 var _survival_model: Variant
+var _material_experiment: Node
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
 var _sleep_clock := 0.0
@@ -68,6 +70,10 @@ func _ready() -> void:
 	add_to_group("frankenstein_resident")
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
+	_material_experiment = Node.new()
+	_material_experiment.name = "MaterialExperimentSystem"
+	_material_experiment.set_script(MATERIAL_EXPERIMENT_SCRIPT)
+	add_child(_material_experiment)
 	_resources = Node.new()
 	_resources.name = "ActorResources"
 	_resources.set_script(RESOURCE_SCRIPT)
@@ -321,6 +327,8 @@ func _choose_goal() -> void:
 			target = object_candidate
 			state = "approach_object"
 			return
+	if _rng.randf() < 0.12 and _try_autonomous_material_experiment():
+		return
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
@@ -373,6 +381,23 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
+
+func _try_autonomous_material_experiment() -> bool:
+	for stick in get_tree().get_nodes_in_group("natural_resources"):
+		if not is_instance_valid(stick) or str(stick.get_meta("material_kind", "")) != "wood" or bool(stick.get_meta("transformed", false)):
+			continue
+		for stone in get_tree().get_nodes_in_group("natural_resources"):
+			if not is_instance_valid(stone) or str(stone.get_meta("material_kind", "")) != "stone":
+				continue
+			if global_position.distance_to(stick.global_position) > 2.4 or global_position.distance_to(stone.global_position) > 2.4:
+				continue
+			var result: Dictionary = _material_experiment.call("attempt_sharpen_stick", self, stick, stone)
+			if bool(result.get("success", false)):
+				say("I worked the stone against the stick. I've made a sharpened tool!")
+				_remember("I discovered that working a hard stone against a wooden stick can make a sharpened stick.")
+				_save_memory()
+				return true
+	return false
 
 func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 	var nearest: RigidBody3D = null
@@ -718,6 +743,8 @@ func _make_contextual_reply(message: String) -> String:
 	var lower := message.to_lower()
 	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
 		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
+	if lower.contains("sharpened stick") or lower.contains("what have you made"):
+		return "I experimented with a stone and a wooden stick and discovered how to make a sharpened stick." if bool(_resources.call("has_tool", "sharpened_stick")) else "I have not made a sharpened stick yet. I want to experiment with the materials around me."
 	if lower.contains("what is my name") or lower.contains("do you know my name"):
 		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
 	if lower.begins_with("what did you learn about ") or lower.contains("what did i teach"):
