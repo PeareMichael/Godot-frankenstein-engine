@@ -16,6 +16,9 @@ func _run() -> void:
 	var island := world.get_node_or_null("IslandTerrain") as StaticBody3D
 	assert(island != null and island.is_in_group("island"), "Island terrain must exist")
 	assert(island.get_node_or_null("IslandCollision") != null, "Island collision must exist")
+	var terrain_collision := island.get_node("IslandCollision") as CollisionShape3D
+	var collision_mesh := terrain_collision.shape as ConcavePolygonShape3D
+	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
 	var terrain_mesh := island.get_node("ProceduralIslandMesh") as MeshInstance3D
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
 	assert(terrain_mesh.mesh.get_aabb().size.x >= 105.0 and terrain_mesh.mesh.get_aabb().size.z >= 105.0, "Island must be substantially larger than Gen 7's 36 m disc")
@@ -32,6 +35,8 @@ func _run() -> void:
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
+	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
+	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
 	assert(player.camera.near <= 0.1 and player.camera.far >= 200.0, "Camera must see the expanded island")
 	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
 	var capsule := player_collision.shape as CapsuleShape3D
@@ -56,6 +61,14 @@ func _run() -> void:
 	var camp := world.get_node_or_null("CentralBaseCamp") as Node3D
 	assert(camp != null and camp.is_in_group("central_base_camp"), "Central base camp must exist")
 	assert(camp.get_node_or_null("CampShelter") != null, "Camp must have a shelter")
+	var shelter := camp.get_node("CampShelter")
+	var shelter_collision_count := 0
+	for shelter_part in shelter.get_children():
+		if shelter_part is StaticBody3D and shelter_part.get_node_or_null("CollisionShape3D") != null:
+			shelter_collision_count += 1
+	assert(shelter_collision_count >= 4, "Shelter frame must have physical post collision")
+	var clearing_height := float(world.call("_terrain_height", Vector2.ZERO))
+	assert(absf(float(world.call("_terrain_height", Vector2(3.0, 3.0))) - clearing_height) < 0.05, "Central camp clearing must remain level and walkable")
 	assert(camp.get_node_or_null("campfire_start") != null, "Campfire must remain interactive")
 	assert(camp.get_node("campfire_start").get_child_count() >= 13, "Campfire must have a visible fire ring")
 	assert(camp.get_node_or_null("CampBedroll") != null, "Camp must have a bedroll")
