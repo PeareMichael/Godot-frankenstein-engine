@@ -20,7 +20,7 @@ extends CharacterBody3D
 @onready var interaction_ray: RayCast3D = $Head/Camera3D/InteractionRay
 
 var held_body: RigidBody3D
-var control_mode := "swipe"
+var control_mode := "dpad"
 var movement_touch_id := -1
 var look_touch_id := -1
 var movement_origin := Vector2.ZERO
@@ -33,6 +33,9 @@ func _ready() -> void:
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	up_direction = (global_position - planet_center).normalized()
+	# Keep the capsule attached to the curved surface while traversing triangle seams.
+	floor_snap_length = 0.45
+	floor_constant_speed = true
 
 func _process(_delta: float) -> void:
 	var reticle := get_tree().get_first_node_in_group("interaction_reticle") as Label
