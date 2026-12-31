@@ -400,7 +400,7 @@ func _make_contextual_reply(message: String) -> String:
 	if lower.contains("where") or lower.contains("around"):
 		return "I've noticed %d useful things nearby. I only know what I've observed." % _world_facts.size()
 	if lower.contains("how are you"):
-		return "I'm doing alright. My energy is %d percent." % roundi(energy)
+		return "I'm doing alright. My stamina is %d percent." % roundi(energy)
 	return "I heard you say: %s. I'm still learning, so I won't pretend to know more than I do." % message.left(72)
 
 func say(words: String) -> void:
@@ -464,7 +464,7 @@ func _load_memory() -> void:
 	if schema_version >= 2:
 		var saved_inventory: Variant = config.get_value("inventory", "counts", {})
 		if saved_inventory is Dictionary:
-			_resources.set("counts", saved_inventory.duplicate(true))
+			_resources.call("restore_inventory_snapshot", saved_inventory)
 	var saved_traits: Variant = config.get_value("persona", "traits", traits)
 	if saved_traits is Dictionary:
 		traits = saved_traits
