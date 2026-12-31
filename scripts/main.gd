@@ -36,12 +36,12 @@ func _ready() -> void:
 	var spawn_point := Vector2(3.5, -5.5)
 	player.position = Vector3(spawn_point.x, _terrain_height(spawn_point) + 0.06, spawn_point.y)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = deg_to_rad(16.0)
 	var resources := Node.new()
 	resources.name = "ActorResources"
 	resources.set_script(RESOURCE_SCRIPT)
 	player.add_child(resources)
 	add_child(player)
+	player.camera_pivot.rotation.x = deg_to_rad(16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
