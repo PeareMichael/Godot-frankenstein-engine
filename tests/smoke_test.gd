@@ -65,11 +65,7 @@ func _run() -> void:
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 	assert(get_nodes_in_group("island").size() == 1, "There must be one island terrain body")
 	assert(get_nodes_in_group("ocean").size() == 1, "There must be one surrounding ocean")
-	var trail_segments := 0
-	for node in world.get_children():
-		if node.name == "CampTrailSegment":
-			trail_segments += 1
-	assert(trail_segments >= 40, "Base camp must have clear paths leading outward")
+	assert(get_nodes_in_group("camp_trail_segment").size() >= 40, "Base camp must have clear paths leading outward")
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
