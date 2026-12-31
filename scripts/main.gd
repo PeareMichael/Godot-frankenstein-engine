@@ -1,25 +1,23 @@
 extends Node3D
-## Deterministic, lightweight miniature living planet and physics props.
+## Deterministic low-poly island, ocean, lightweight vegetation and physics props.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
-const PLANET_RADIUS := 12.0
-const PLANET_GRAVITY := 9.8
+const ISLAND_RADIUS := 18.0
+const TERRAIN_RINGS := 18
+const TERRAIN_SEGMENTS := 48
 const TERRAIN_SEED := 3407
-const TERRAIN_RINGS := 16
-const TERRAIN_SEGMENTS := 32
-const TERRAIN_AMPLITUDE := 0.24
-
-var terrain_surface_radius := PLANET_RADIUS
+const SEA_LEVEL := 0.0
 
 func _ready() -> void:
 	_build_environment()
-	_build_planet()
+	_build_island()
+	_build_ocean()
 	_build_surface_life()
 	_build_pond()
 	_build_props()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
-	player.position = _surface_point(Vector3.UP, 0.04)
+	player.position = Vector3(0.0, _terrain_height(Vector2.ZERO) + 0.04, 0.0)
 	add_child(player)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
@@ -27,13 +25,10 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
-	_print_planet_diagnostics(player)
+	_print_island_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
-	for item in get_tree().get_nodes_in_group("grabbable"):
-		if item is RigidBody3D and not item.freeze:
-			var radial_down: Vector3 = -item.global_position.normalized()
-			item.apply_central_force(radial_down * PLANET_GRAVITY * item.mass)
+	pass
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -50,7 +45,6 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.58, 0.68, 0.76)
 	environment.ambient_light_energy = 0.8
-	# Lightweight depth haze: supported by the Compatibility renderer, with no volumetrics.
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.58, 0.72, 0.79)
 	environment.fog_density = 0.006
@@ -62,91 +56,112 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
-func _terrain_height(normal: Vector3) -> float:
-	var wave := sin(normal.x * 8.0 + normal.z * 3.0) * 0.42
-	wave += cos(normal.z * 9.0 - normal.y * 4.0) * 0.32
-	wave += sin(normal.y * 11.0 + normal.x * 5.0) * 0.26
-	return wave * TERRAIN_AMPLITUDE
+func _terrain_height(point: Vector2) -> float:
+	var radial := clampf(point.length() / ISLAND_RADIUS, 0.0, 1.0)
+	var inland := clampf((1.0 - radial) / 0.24, 0.0, 1.0)
+	var beach_ramp := clampf((radial - 0.78) / 0.22, 0.0, 1.0)
+	beach_ramp = beach_ramp * beach_ramp * (3.0 - 2.0 * beach_ramp)
+	var hills := 0.62 * exp(-((point - Vector2(-4.0, -2.0)).length_squared()) / 42.0)
+	hills += 0.48 * exp(-((point - Vector2(5.0, 3.0)).length_squared()) / 30.0)
+	hills += 0.30 * exp(-((point - Vector2(1.0, -7.0)).length_squared()) / 22.0)
+	var gentle := (sin(point.x * 0.31) * cos(point.y * 0.27) + sin((point.x + point.y) * 0.19)) * 0.12 * inland
+	return -0.28 + 0.78 * (1.0 - beach_ramp) + hills * inland + gentle
 
-func _surface_point(normal: Vector3, extra_height: float = 0.0) -> Vector3:
-	return normal.normalized() * (PLANET_RADIUS + _terrain_height(normal.normalized()) + extra_height)
-
-func _build_planet() -> void:
-	var planet := StaticBody3D.new()
-	planet.name = "SmallPlanet"
-	planet.add_to_group("planet")
-	var surface := _create_terrain_mesh()
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = "ProceduralTerrain"
-	mesh_instance.mesh = surface.mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.25, 0.43, 0.25)
-	material.roughness = 1.0
-	material.vertex_color_use_as_albedo = true
-	mesh_instance.material_override = material
-	planet.add_child(mesh_instance)
-	var collision := CollisionShape3D.new()
-	collision.name = "TerrainCollision"
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(surface.faces)
-	collision.shape = shape
-	planet.add_child(collision)
-	add_child(planet)
-
-func _create_terrain_mesh() -> Dictionary:
+func _build_island() -> void:
+	var island := StaticBody3D.new()
+	island.name = "IslandTerrain"
+	island.add_to_group("island")
 	var vertices := PackedVector3Array()
-	for ring in range(TERRAIN_RINGS + 1):
-		var latitude := PI * float(ring) / float(TERRAIN_RINGS)
-		for segment in range(TERRAIN_SEGMENTS + 1):
-			var longitude := TAU * float(segment) / float(TERRAIN_SEGMENTS)
-			var normal := Vector3(sin(latitude) * cos(longitude), cos(latitude), sin(latitude) * sin(longitude))
-			vertices.append(_surface_point(normal))
+	vertices.append(Vector3(0.0, _terrain_height(Vector2.ZERO), 0.0))
+	for ring in range(1, TERRAIN_RINGS + 1):
+		var radial := float(ring) / float(TERRAIN_RINGS)
+		for segment in range(TERRAIN_SEGMENTS):
+			var angle := TAU * float(segment) / float(TERRAIN_SEGMENTS)
+			var point := Vector2(cos(angle), sin(angle)) * (ISLAND_RADIUS * radial)
+			vertices.append(Vector3(point.x, _terrain_height(point), point.y))
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var faces := PackedVector3Array()
-	for ring in range(TERRAIN_RINGS):
+	for segment in range(TERRAIN_SEGMENTS):
+		_add_terrain_triangle(surface_tool, faces, vertices[0], vertices[1 + segment], vertices[1 + ((segment + 1) % TERRAIN_SEGMENTS)])
+	for ring in range(1, TERRAIN_RINGS):
+		var ring_start := 1 + (ring - 1) * TERRAIN_SEGMENTS
+		var next_start := ring_start + TERRAIN_SEGMENTS
 		for segment in range(TERRAIN_SEGMENTS):
-			var a := ring * (TERRAIN_SEGMENTS + 1) + segment
-			var b := a + TERRAIN_SEGMENTS + 1
-			var c := b + 1
-			var d := a + 1
-			_add_outward_triangle(surface_tool, faces, vertices[a], vertices[b], vertices[c])
-			_add_outward_triangle(surface_tool, faces, vertices[a], vertices[c], vertices[d])
+			var next := (segment + 1) % TERRAIN_SEGMENTS
+			var a := ring_start + segment
+			var b := next_start + segment
+			var c := next_start + next
+			var d := ring_start + next
+			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[b], vertices[c])
+			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[c], vertices[d])
 	surface_tool.generate_normals()
-	var generated := surface_tool.commit()
-	return {"mesh": generated, "faces": faces}
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "ProceduralIslandMesh"
+	mesh_instance.mesh = surface_tool.commit()
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.roughness = 1.0
+	mesh_instance.material_override = terrain_material
+	island.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	collision.name = "IslandCollision"
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	collision.shape = shape
+	island.add_child(collision)
+	add_child(island)
 
-func _add_outward_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
-	if (b - a).cross(c - a).length_squared() < 0.00000001:
-		return
-	if (b - a).cross(c - a).dot((a + b + c) / 3.0) < 0.0:
+func _add_terrain_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	if (b - a).cross(c - a).dot(Vector3.UP) < 0.0:
 		var swap := b
 		b = c
 		c = swap
-	tool.set_color(Color(0.30, 0.48, 0.27))
+	var centre := (a + b + c) / 3.0
+	var radial := Vector2(centre.x, centre.z).length() / ISLAND_RADIUS
+	var color := Color(0.24, 0.40, 0.22)
+	if radial > 0.80:
+		color = Color(0.72, 0.64, 0.43)
+	elif centre.y > 1.05:
+		color = Color(0.34, 0.39, 0.30)
+	tool.set_color(color)
 	tool.add_vertex(a)
-	tool.set_color(Color(0.24, 0.41, 0.23))
 	tool.add_vertex(b)
-	tool.set_color(Color(0.34, 0.50, 0.28))
 	tool.add_vertex(c)
 	faces.append(a)
 	faces.append(b)
 	faces.append(c)
 
+func _build_ocean() -> void:
+	var ocean := MeshInstance3D.new()
+	ocean.name = "SurroundingOcean"
+	ocean.add_to_group("ocean")
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(180.0, 180.0)
+	ocean.mesh = plane
+	ocean.position.y = SEA_LEVEL - 0.08
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.035, 0.24, 0.38)
+	material.roughness = 0.32
+	material.metallic = 0.12
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ocean.material_override = material
+	add_child(ocean)
+
 func _build_surface_life() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TERRAIN_SEED
 	var trunk_material := _make_material(Color(0.28, 0.19, 0.12))
-
 	var leaf_material := _make_material(Color(0.20, 0.42, 0.22))
 	var bush_material := _make_material(Color(0.30, 0.52, 0.25))
 	var rock_material := _make_material(Color(0.43, 0.47, 0.46))
 	var grass_material := _make_material(Color(0.43, 0.61, 0.30))
 	for i in range(28):
-		var normal := _random_surface_normal(rng)
-		var point := _surface_point(normal, 0.035)
-		var basis := _surface_basis(normal)
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := sqrt(rng.randf_range(0.03, 0.70)) * ISLAND_RADIUS
+		var point := Vector2(cos(angle), sin(angle)) * radius
+		var height := _terrain_height(point)
 		var choice := rng.randi_range(0, 3)
 		if choice == 0:
 			var trunk := MeshInstance3D.new()
@@ -156,8 +171,7 @@ func _build_surface_life() -> void:
 			trunk_mesh.height = 0.72
 			trunk.mesh = trunk_mesh
 			trunk.material_override = trunk_material
-			trunk.position = point + normal * 0.36
-			trunk.basis = basis
+			trunk.position = Vector3(point.x, height + 0.36, point.y)
 			add_child(trunk)
 			var crown := MeshInstance3D.new()
 			var crown_mesh := SphereMesh.new()
@@ -165,8 +179,7 @@ func _build_surface_life() -> void:
 			crown_mesh.height = 0.78
 			crown.mesh = crown_mesh
 			crown.material_override = leaf_material
-			crown.position = point + normal * 0.88
-			crown.basis = basis
+			crown.position = Vector3(point.x, height + 0.88, point.y)
 			add_child(crown)
 		elif choice == 1:
 			var bush := MeshInstance3D.new()
@@ -175,8 +188,7 @@ func _build_surface_life() -> void:
 			bush_mesh.height = 0.42
 			bush.mesh = bush_mesh
 			bush.material_override = bush_material
-			bush.position = point + normal * 0.18
-			bush.basis = basis
+			bush.position = Vector3(point.x, height + 0.18, point.y)
 			add_child(bush)
 		elif choice == 2:
 			var rock := MeshInstance3D.new()
@@ -185,9 +197,8 @@ func _build_surface_life() -> void:
 			rock_mesh.height = 0.30
 			rock.mesh = rock_mesh
 			rock.material_override = rock_material
-			rock.position = point + normal * 0.13
+			rock.position = Vector3(point.x, height + 0.13, point.y)
 			rock.scale = Vector3(1.3, 0.8, 0.9)
-			rock.basis = basis
 			add_child(rock)
 		else:
 			var grass := MeshInstance3D.new()
@@ -195,31 +206,11 @@ func _build_surface_life() -> void:
 			grass_mesh.size = Vector3(0.22, 0.34, 0.18)
 			grass.mesh = grass_mesh
 			grass.material_override = grass_material
-			grass.position = point + normal * 0.15
-			grass.basis = basis
+			grass.position = Vector3(point.x, height + 0.15, point.y)
 			add_child(grass)
 
-func _random_surface_normal(rng: RandomNumberGenerator) -> Vector3:
-	var y := rng.randf_range(-0.78, 0.92)
-	var angle := rng.randf_range(0.0, TAU)
-	var horizontal := sqrt(maxf(0.0, 1.0 - y * y))
-	return Vector3(cos(angle) * horizontal, y, sin(angle) * horizontal).normalized()
-
-func _surface_basis(normal: Vector3) -> Basis:
-	var tangent := Vector3.FORWARD.cross(normal)
-	if tangent.length_squared() < 0.001:
-		tangent = Vector3.RIGHT.cross(normal)
-	tangent = tangent.normalized()
-	return Basis(tangent, normal, tangent.cross(normal).normalized()).orthonormalized()
-
-func _make_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	return material
-
 func _build_pond() -> void:
-	var normal := Vector3(0.24, 0.91, 0.34).normalized()
+	var point := Vector2(-4.0, -2.0)
 	var pond := MeshInstance3D.new()
 	pond.name = "DecorativePond"
 	var disk := CylinderMesh.new()
@@ -232,22 +223,19 @@ func _build_pond() -> void:
 	water.metallic = 0.08
 	water.roughness = 0.28
 	pond.material_override = water
-	pond.position = _surface_point(normal, 0.045)
-	pond.basis = _surface_basis(normal)
+	pond.position = Vector3(point.x, _terrain_height(point) + 0.045, point.y)
 	add_child(pond)
 
 func _build_props() -> void:
 	var colors := [Color(0.82, 0.45, 0.25), Color(0.28, 0.55, 0.72), Color(0.78, 0.68, 0.32), Color(0.45, 0.68, 0.38)]
 	for i in range(6):
 		var angle := TAU * float(i) / 6.0
-		var normal := Vector3(cos(angle) * 0.82, 0.52, sin(angle) * 0.82).normalized()
+		var point := Vector2(cos(angle), sin(angle)) * 4.0
 		var body := RigidBody3D.new()
 		body.name = "Grabbable_%02d" % i
 		body.add_to_group("grabbable")
-		body.position = _surface_point(normal, 0.55)
-		body.basis = _surface_basis(normal)
+		body.position = Vector3(point.x, _terrain_height(point) + 0.55, point.y)
 		body.mass = 0.8
-		body.gravity_scale = 0.0
 		var box := BoxMesh.new()
 		box.size = Vector3(0.65, 0.65, 0.65)
 		var mesh := MeshInstance3D.new()
@@ -262,6 +250,12 @@ func _build_props() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
 
 func _add_reticle() -> void:
 	var overlay := CanvasLayer.new()
@@ -279,9 +273,7 @@ func _add_reticle() -> void:
 	overlay.add_child(reticle)
 	add_child(overlay)
 
-func _print_planet_diagnostics(player: CharacterBody3D) -> void:
-	if not OS.is_debug_build():
-		return
-	var eye_radius: float = player.camera.global_position.length()
-	var horizon_distance := sqrt(maxf(0.0, eye_radius * eye_radius - PLANET_RADIUS * PLANET_RADIUS))
-	print("GEN5 WORLD: radius=%.2f centre=%s player_radial=%.2f theoretical_horizon=%.2fm terrain_rings=%d segments=%d" % [PLANET_RADIUS, Vector3.ZERO, player.global_position.length(), horizon_distance, TERRAIN_RINGS, TERRAIN_SEGMENTS])
+func _print_island_diagnostics(player: CharacterBody3D) -> void:
+	if OS.is_debug_build():
+		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
+		print("GEN6 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
