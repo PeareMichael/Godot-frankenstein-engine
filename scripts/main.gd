@@ -88,6 +88,7 @@ func _build_planet() -> void:
 	var collision := CollisionShape3D.new()
 	collision.name = "TerrainCollision"
 	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
 	shape.set_faces(surface.faces)
 	collision.shape = shape
 	planet.add_child(collision)
