@@ -259,7 +259,7 @@ func _run() -> void:
 	assert((hud.get("chat_history_label") as Label).text.contains("FRANK:"), "Player chat must show Frank's reply")
 	var frank_save := ConfigFile.new()
 	assert(frank_save.load("user://frankenstein_memory.cfg") == OK, "Frank's memory save must be readable")
-	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 1, "Frank's memory save must have a supported schema version")
+	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 2, "Frank's upgraded survival save must use schema version 2")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
@@ -288,6 +288,7 @@ func _run() -> void:
 		await physics_frame
 	player.set_virtual_joystick_input(Vector2.ZERO)
 	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
+	resident.set("hunger", 40.0)
 	var ai_waited := 0.0
 	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 2 or resident.hunger <= 42.0) and ai_waited < 22.0:
 		await create_timer(0.5).timeout
@@ -298,5 +299,19 @@ func _run() -> void:
 		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
-	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
+	var stamina_before_sleep := float(resident.get("energy"))
+	resident.set("energy", 30.0)
+	resident.set("state", "sleep")
+	resident.call("_process", 0.1)
+	assert(float(resident.get("energy")) >= 34.9 and float(resident.get("energy")) <= 35.1, "A sleep cycle must restore five percent stamina before waking")
+	assert(resident.get("state") == "idle", "Frank must wake after one five-percent sleep recovery")
+	resident.call("_pass_out", "test severe hunger or thirst")
+	assert(resident.get("survival_status") == "unconscious", "Severe hunger or thirst must make Frank pass out")
+	resident.set("_passout_clock", 0.01)
+	resident.call("_process", 0.1)
+	assert(resident.get("survival_status") == "alive", "Frank must regain consciousness after a pass-out")
+	resident.set("hunger", 0.0)
+	resident.call("_process", 0.1)
+	assert(resident.get("survival_status") == "dead", "Hunger reaching zero must permanently kill Frank")
+	print("PASS: Gen 12 hunger, hydration, stamina sleep, pass-out/death, inventory persistence and Gen 11/10/9/8/7 regressions"), data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
