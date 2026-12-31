@@ -55,17 +55,17 @@ jobs:
       - name: Export signed debug APK
         run: |
           mkdir -p build/android
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen16-Godot-Frankenstein-Engine.apk
-          test -s build/android/Gen16-Godot-Frankenstein-Engine.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/android/Gen16-Godot-Frankenstein-Engine.apk
-          sha256sum build/android/Gen16-Godot-Frankenstein-Engine.apk | tee build/android/Gen16-Godot-Frankenstein-Engine.apk.sha256
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen17-Godot-Frankenstein-Engine.apk
+          test -s build/android/Gen17-Godot-Frankenstein-Engine.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/android/Gen17-Godot-Frankenstein-Engine.apk
+          sha256sum build/android/Gen17-Godot-Frankenstein-Engine.apk | tee build/android/Gen17-Godot-Frankenstein-Engine.apk.sha256
 
       - name: Upload installable Gen 17 APK
         uses: actions/upload-artifact@v4
         with:
-          name: Gen16-Godot-Frankenstein-Engine-Android
+          name: Gen17-Godot-Frankenstein-Engine-Android
           path: |
-            build/android/Gen16-Godot-Frankenstein-Engine.apk
-            build/android/Gen16-Godot-Frankenstein-Engine.apk.sha256
+            build/android/Gen17-Godot-Frankenstein-Engine.apk
+            build/android/Gen17-Godot-Frankenstein-Engine.apk.sha256
           if-no-files-found: error
           retention-days: 30
