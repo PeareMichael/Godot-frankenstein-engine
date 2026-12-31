@@ -7,6 +7,7 @@ var knowledge: Dictionary = {}
 var experiences: Array[Dictionary] = []
 var action_outcomes: Dictionary = {}
 var working_context: Dictionary = {}
+var dialogue_context: Dictionary = {}
 
 func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed", confidence: float = 1.0) -> void:
 	if fact_id.strip_edges().is_empty():
@@ -71,8 +72,19 @@ func answer_knowledge_question(topic: String) -> String:
 			return "I know about " + key + " from " + str(record.get("source", "an unknown source")) + ", but I should investigate further before claiming more."
 	return "I don't know enough about " + key + " yet. I would need to observe it, experience it or be taught."
 
+func remember_dialogue(user_text: String, topic: String, response: String) -> void:
+	dialogue_context = {"user_text": user_text.left(160), "topic": topic.left(48).to_lower(), "response": response.left(240), "turn": int(dialogue_context.get("turn", 0)) + 1}
+
+func answer_follow_up(message: String) -> String:
+	var lower := message.strip_edges().to_lower()
+	var follow_up := lower in ["tell me more", "why?", "why", "explain that", "what about that", "what about it", "can you explain?"] or lower.begins_with("tell me more ")
+	var topic := str(dialogue_context.get("topic", ""))
+	if not follow_up or topic.is_empty():
+		return ""
+	return answer_knowledge_question(topic)
+
 func save_state() -> Dictionary:
-	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true)}
+	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true)}
 
 func restore_state(data: Dictionary) -> void:
 	var saved_knowledge: Variant = data.get("knowledge", {})
@@ -89,6 +101,9 @@ func restore_state(data: Dictionary) -> void:
 	var saved_outcomes: Variant = data.get("action_outcomes", {})
 	if saved_outcomes is Dictionary:
 		action_outcomes = saved_outcomes.duplicate(true)
+	var saved_dialogue: Variant = data.get("dialogue_context", {})
+	if saved_dialogue is Dictionary:
+		dialogue_context = saved_dialogue.duplicate(true)
 	_trim_knowledge()
 
 func _trim_knowledge() -> void:
