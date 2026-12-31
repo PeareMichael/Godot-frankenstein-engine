@@ -248,10 +248,15 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 generationJob?.cancel()
                 conversation?.cancelProcess()
                 while (generationJob?.isActive == true) delay(100)
-                conversation?.close()
+                val activeConversation = conversation
+                val activeEngine = engine
                 conversation = null
-                engine?.close()
                 engine = null
+                try {
+                    activeConversation?.close()
+                } finally {
+                    activeEngine?.close()
+                }
                 runtimeStatus = "closed"
             } catch (exception: Exception) {
                 lastError = exception.message ?: exception.javaClass.simpleName
