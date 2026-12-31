@@ -1,5 +1,6 @@
 name: Android debug APK
 
+# Gen5 artifact names start with the generation identifier.
 on:
   workflow_dispatch:
   pull_request:
