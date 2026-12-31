@@ -8,6 +8,7 @@ var available_at_msec: int = 0
 var is_cooking := false
 var depleted := false
 var cooking_timer: Timer
+var cooking_actor: WeakRef
 var fruit_stock := 5
 var pond_fish_stock := 6
 
@@ -101,17 +102,20 @@ func interact(actor: Node) -> bool:
 			if not bool(resources.call("remove", "raw_fish", 1)):
 				return false
 			is_cooking = true
+			cooking_actor = weakref(actor)
 			if cooking_timer == null:
 				cooking_timer = Timer.new()
 				cooking_timer.one_shot = true
 				add_child(cooking_timer)
-				cooking_timer.timeout.connect(_finish_cooking.bind(actor))
+				cooking_timer.timeout.connect(_finish_cooking)
 			cooking_timer.start(3.0)
 			return true
 	return false
 
-func _finish_cooking(actor: Node) -> void:
+func _finish_cooking() -> void:
 	is_cooking = false
+	var actor: Object = cooking_actor.get_ref() if cooking_actor != null else null
+	cooking_actor = null
 	if is_instance_valid(actor):
 		var resources := actor.get_node_or_null("ActorResources")
 		if resources != null:
