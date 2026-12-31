@@ -26,6 +26,12 @@ func _run() -> void:
 
 	assert(get_nodes_in_group("planet").size() == 1, "One small spherical planet must be created")
 	assert(get_nodes_in_group("grabbable").size() == 6, "The planet must contain six grabbable props")
+	var planet: StaticBody3D = get_nodes_in_group("planet")[0] as StaticBody3D
+	assert(planet.get_node_or_null("ProceduralTerrain") is MeshInstance3D, "Generated terrain mesh must exist")
+	var terrain_collision := planet.get_node_or_null("TerrainCollision") as CollisionShape3D
+	assert(terrain_collision != null and terrain_collision.shape is ConcavePolygonShape3D, "Terrain collision must use the generated triangle surface")
+	assert(planet.get_node("ProceduralTerrain").mesh.get_surface_count() == 1, "Terrain must be a single lightweight mesh surface")
+	assert(main.get_node_or_null("DecorativePond") is MeshInstance3D, "Decorative pond must exist")
 	var players := get_nodes_in_group("player")
 	assert(players.size() == 1, "Exactly one player must be created")
 	var player := players[0] as CharacterBody3D
@@ -33,7 +39,7 @@ func _run() -> void:
 	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Player interaction ray must exist")
 	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
-	print("CHECKPOINT: planet and player radial alignment passed")
+	print("CHECKPOINT: procedural planet, matching collision and player radial alignment passed")
 
 	var touch_hud := CanvasLayer.new()
 	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
@@ -87,5 +93,5 @@ func _run() -> void:
 	assert(not test_body.freeze, "Thrown body must return to physics simulation")
 	assert(test_body.linear_velocity.length() > 0.1, "Throw must apply an impulse")
 
-	print("PASS: planet scene, radial alignment, swipe/D-pad settings, touch actions and physics interactions")
+	print("PASS: living planet terrain, collision, pond, radial alignment, swipe/D-pad settings, touch actions and physics interactions")
 	quit()
