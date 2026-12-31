@@ -1,21 +1,40 @@
 extends CanvasLayer
-## Always-visible touch controls; D-pad is the default and swipe is optional.
+## Always-visible touch controls with a virtual joystick, D-pad and swipe fallback.
 
+const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 var target_player: Node
 var movement_buttons: Array[Button] = []
+var joystick: Control
 var mode_picker: OptionButton
 
 func setup(player: Node) -> void:
 	target_player = player
 	var config := ConfigFile.new()
 	config.load("user://settings.cfg")
-	var mode := str(config.get_value("controls", "movement_mode", "dpad"))
+	var mode := str(config.get_value("controls", "movement_mode", "joystick"))
+	if mode not in ["joystick", "dpad", "swipe"]:
+		mode = "joystick"
 	target_player.call("set_control_mode", mode)
 
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
+
+	joystick = Control.new()
+	joystick.name = "VirtualJoystick"
+	joystick.set_script(JOYSTICK_SCRIPT)
+	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick.offset_left = 22.0
+	joystick.offset_top = -188.0
+	joystick.offset_right = 188.0
+	joystick.offset_bottom = -22.0
+	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
+	joystick.set("deadzone", 0.12)
+	joystick.set("radius", 70.0)
+	joystick.set("knob_radius", 27.0)
+	joystick.connect("vector_changed", Callable(target_player, "set_virtual_joystick_input"))
+	root.add_child(joystick)
 
 	_add_movement_button(root, "▲", "move_forward", 80.0, -194.0)
 	_add_movement_button(root, "▼", "move_back", 80.0, -50.0)
@@ -60,16 +79,17 @@ func setup(player: Node) -> void:
 	heading.text = "Movement controls"
 	column.add_child(heading)
 	mode_picker = OptionButton.new()
-	mode_picker.add_item("Swipe movement", 0)
+	mode_picker.add_item("Virtual joystick", 0)
 	mode_picker.add_item("D-pad movement", 1)
-	mode_picker.select(1 if mode == "dpad" else 0)
+	mode_picker.add_item("Swipe movement", 2)
+	mode_picker.select({"joystick": 0, "dpad": 1, "swipe": 2}[mode])
 	column.add_child(mode_picker)
 	settings_button.pressed.connect(func() -> void: panel.visible = not panel.visible)
 	mode_picker.item_selected.connect(_on_mode_selected)
 	_apply_movement_mode(mode)
 
 func _on_mode_selected(index: int) -> void:
-	var mode := "dpad" if index == 1 else "swipe"
+	var mode := ["joystick", "dpad", "swipe"][index]
 	target_player.call("set_control_mode", mode)
 	var config := ConfigFile.new()
 	config.set_value("controls", "movement_mode", mode)
@@ -77,10 +97,10 @@ func _on_mode_selected(index: int) -> void:
 	_apply_movement_mode(mode)
 
 func _apply_movement_mode(mode: String) -> void:
-	# Buttons stay visible, but do not intercept swipe gestures in swipe mode.
+	joystick.visible = mode == "joystick"
 	for button in movement_buttons:
-		button.visible = true
-		button.mouse_filter = Control.MOUSE_FILTER_IGNORE if mode == "swipe" else Control.MOUSE_FILTER_STOP
+		button.visible = mode == "dpad"
+		button.mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float) -> void:
 	var button := Button.new()
