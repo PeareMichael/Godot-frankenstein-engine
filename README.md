@@ -20,7 +20,7 @@ This branch creates a lightweight 3D sandbox with a first-person player and inte
 
 ## Open and run
 
-Open this folder in Godot 4.8 and press F5. See [Building and Running](docs/BUILDING.md) for controls and export notes, and [Architecture](docs/ARCHITECTURE.md) for replaceable system boundaries.
+Open this folder in Godot 4.8 and press F5. See [Building and Running](docs/BUILDING.md) for controls and export notes, [Architecture](docs/ARCHITECTURE.md) for replaceable system boundaries, [Development Standard](docs/DEVELOPMENT_STANDARD.md) for the reuse-first workflow, and [Milestone 1](docs/MILESTONE_1.md) for the progressive integration plan.
 
 ## Development status
 
