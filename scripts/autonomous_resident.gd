@@ -8,9 +8,20 @@ const MEMORY_PATH := "user://frankenstein_memory.cfg"
 const MAX_MEMORIES := 24
 const MAX_WORLD_FACTS := 32
 var stable_actor_id := "resident_frankenstein_001"
-var hunger := 42.0
+var hunger := 82.0
+var hydration := 82.0
 var energy := 92.0
 var curiosity := 58.0
+var survival_status := "alive"
+var _passout_clock := 0.0
+var _sleep_gain_target := 0.0
+var _survival_action_clock := 0.0
+const NEED_WARNING := 35.0
+const NEED_CRITICAL := 8.0
+const PASSOUT_DURATION := 6.0
+const FOOD_RESTORE := 32.0
+const WATER_RESTORE := 38.0
+const SLEEP_RECOVERY := 5.0
 var traits := {"curiosity": 0.72, "caution": 0.64, "sociability": 0.58}
 var state := "idle"
 var target: Node3D
@@ -75,9 +86,30 @@ func _ready() -> void:
 	_remember("I woke up in the island camp.")
 
 func _process(delta: float) -> void:
-	hunger = maxf(0.0, hunger - 1.1 * delta)
+	if survival_status == "dead":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+	hunger = maxf(0.0, hunger - 0.32 * delta)
+	hydration = maxf(0.0, hydration - 0.42 * delta)
 	energy = maxf(0.0, energy - 0.12 * delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
+	if hunger <= 0.0 or hydration <= 0.0:
+		_die_from_deprivation()
+		return
+	if survival_status == "unconscious":
+		_passout_clock -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if _passout_clock <= 0.0:
+			survival_status = "alive"
+			state = "idle"
+			say("I'm awake... I need food and water.")
+			_remember("I regained consciousness after passing out from severe hunger or thirst.")
+		return
+	if hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
+		_pass_out("My hunger or thirst became overwhelming.")
+		return
 	_scan_clock += delta
 	_think_clock += delta
 	_save_clock += delta
@@ -94,6 +126,26 @@ func _process(delta: float) -> void:
 	if state == "seek_food":
 		if is_instance_valid(target):
 			_move_to_food()
+	elif state == "seek_water":
+		_move_to_resource_target("inland_pond", "drink")
+	elif state == "drink":
+		_survival_action_clock += delta
+		if _survival_action_clock >= 1.0:
+			_survival_action_clock = 0.0
+			hydration = minf(100.0, hydration + WATER_RESTORE)
+			state = "idle"
+			target = null
+			say("That water helped. I feel better.")
+			_remember("I drank fresh water from the island pond.")
+	elif state == "seek_rest":
+		_move_to_resource_target("frank_rest_spot", "sleep")
+	elif state == "sleep":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		energy = minf(100.0, energy + SLEEP_RECOVERY)
+		state = "idle"
+		say("A short sleep has restored five percent of my stamina.")
+		_remember("I learned that sleeping restores five percent of my stamina.")
 	elif state == "collect_food":
 		_collect_food_target()
 	elif state == "eat":
@@ -101,7 +153,7 @@ func _process(delta: float) -> void:
 		if _eat_clock >= 0.8:
 			_eat_clock = 0.0
 			if bool(_resources.call("consume", "fruit")):
-				hunger = minf(100.0, hunger + 32.0)
+				hunger = minf(100.0, hunger + FOOD_RESTORE)
 				_remember("I collected and ate fruit to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
 			state = "idle" if hunger > 65.0 else "seek_food"
@@ -110,10 +162,9 @@ func _process(delta: float) -> void:
 	elif state == "rest":
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
-		energy = minf(100.0, energy + 4.0 * delta)
-		if energy >= 65.0:
-			state = "idle"
-			_remember("I rested and recovered my energy.")
+		energy = minf(100.0, energy + SLEEP_RECOVERY)
+		state = "idle"
+		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
 		_move_toward_player()
 	if _save_clock >= 30.0:
@@ -149,15 +200,22 @@ func _scan_world() -> void:
 		_world_facts.erase(_world_facts.keys()[0])
 
 func _choose_goal() -> void:
-	if state in ["collect_food", "eat", "approach_player", "rest"]:
+	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "drink", "sleep"]:
 		return
-	if hunger <= 65.0:
-		state = "seek_food"
-		if not is_instance_valid(target):
-			_select_food()
+	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
+	if energy <= 35.0:
+		state = "seek_rest"
 		return
-	if energy < 25.0:
-		state = "rest"
+	if hydration <= NEED_WARNING:
+		state = "seek_water"
+		return
+	if hunger <= NEED_WARNING:
+		if bool(_resources.call("has", "fruit")) or bool(_resources.call("has", "cooked_fish")) or bool(_resources.call("has", "raw_fish")):
+			state = "eat"
+		else:
+			state = "seek_food"
+			if not is_instance_valid(target):
+				_select_food()
 		return
 	if state == "seek_food":
 		state = "idle"
@@ -170,6 +228,54 @@ func _choose_goal() -> void:
 		state = "explore"
 	else:
 		_explore_clock -= 0.5
+
+func _move_to_resource_target(group_name: String, arrival_state: String) -> void:
+	var candidates := get_tree().get_nodes_in_group(group_name)
+	var nearest: Node3D = null
+	var nearest_distance := INF
+	for candidate in candidates:
+		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = candidate
+	if nearest == null:
+		state = "idle"
+		return
+	var offset := nearest.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= INTERACTION_DISTANCE:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		state = arrival_state
+		_survival_action_clock = 0.0
+		return
+	var direction := offset.normalized()
+	velocity.x = direction.x * MOVE_SPEED
+	velocity.z = direction.z * MOVE_SPEED
+	rotation.y = atan2(-direction.x, -direction.z)
+
+func _pass_out(reason: String) -> void:
+	if survival_status != "alive":
+		return
+	survival_status = "unconscious"
+	state = "unconscious"
+	_passout_clock = PASSOUT_DURATION
+	target = null
+	velocity.x = 0.0
+	velocity.z = 0.0
+	say("I have passed out. I need help.")
+	_remember(reason)
+
+func _die_from_deprivation() -> void:
+	survival_status = "dead"
+	state = "dead"
+	velocity = Vector3.ZERO
+	target = null
+	say("I couldn't survive without food or water.")
+	_remember("I died because hunger or hydration reached zero.")
+	_save_memory()
 
 func _select_food() -> void:
 	target = null
@@ -269,7 +375,11 @@ func _make_contextual_reply(message: String) -> String:
 	if lower.contains("what are you doing") or lower.contains("what are you up to"):
 		return "I'm %s. I'm trying to understand this island." % state.replace("_", " ")
 	if lower.contains("hungry") or lower.contains("food") or lower.contains("eat"):
-		return "My hunger is at %d percent. I look for fruit when I need food." % roundi(hunger)
+		return "My hunger is %d%%. I need to find food before I pass out." % roundi(hunger)
+	if lower.contains("thirst") or lower.contains("water") or lower.contains("drink"):
+		return "My hydration is %d%%. Fresh water is at the inland pond." % roundi(hydration)
+	if lower.contains("tired") or lower.contains("sleep") or lower.contains("stamina"):
+		return "My stamina is %d%%. Sleeping restores five percent, so I should rest before I collapse." % roundi(energy)
 	if lower.contains("remember") or lower.contains("memory"):
 		if _memories.is_empty():
 			return "I'm still learning about this place."
@@ -309,13 +419,17 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> void:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 1)
+	config.set_value("meta", "schema_version", 2)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
 	config.set_value("state", "hunger", hunger)
+	config.set_value("state", "hydration", hydration)
+	config.set_value("state", "stamina", energy)
 	config.set_value("state", "energy", energy)
 	config.set_value("state", "curiosity", curiosity)
+	config.set_value("state", "survival_status", survival_status)
+	config.set_value("inventory", "counts", _resources.call("get_inventory_snapshot"))
 	config.set_value("memory", "episodes", _memories)
 	config.save(MEMORY_PATH)
 
@@ -323,12 +437,21 @@ func _load_memory() -> void:
 	var config := ConfigFile.new()
 	if config.load(MEMORY_PATH) != OK:
 		return
-	if int(config.get_value("meta", "schema_version", 0)) != 1:
+	var schema_version := int(config.get_value("meta", "schema_version", 0))
+	if schema_version not in [1, 2]:
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
-	energy = clampf(float(config.get_value("state", "energy", energy)), 0.0, 100.0)
+	hydration = clampf(float(config.get_value("state", "hydration", 82.0)), 0.0, 100.0)
+	energy = clampf(float(config.get_value("state", "stamina", config.get_value("state", "energy", energy))), 0.0, 100.0)
 	curiosity = clampf(float(config.get_value("state", "curiosity", curiosity)), 0.0, 100.0)
+	survival_status = str(config.get_value("state", "survival_status", "alive"))
+	if survival_status not in ["alive", "dead"]:
+		survival_status = "alive"
+	if schema_version >= 2:
+		var saved_inventory: Variant = config.get_value("inventory", "counts", {})
+		if saved_inventory is Dictionary:
+			_resources.set("counts", saved_inventory.duplicate(true))
 	var saved_traits: Variant = config.get_value("persona", "traits", traits)
 	if saved_traits is Dictionary:
 		traits = saved_traits
