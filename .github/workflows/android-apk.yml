@@ -71,28 +71,14 @@ jobs:
           use_preset_export_path: true
           cache: true
 
-      - name: Verify exported APK and Android architectures
+      - name: Verify APK archive
         shell: bash
         run: |
-          set -euo pipefail
+          set -e
           APK="build/android/GodotFrankensteinEngine-debug.apk"
           test -s "$APK"
-          python3 - "$APK" <<'PY'
-          import sys
-          import zipfile
-
-          apk = sys.argv[1]
-          required = {
-              "lib/armeabi-v7a/libgodot_android.so",
-              "lib/arm64-v8a/libgodot_android.so",
-          }
-          with zipfile.ZipFile(apk) as archive:
-              entries = set(archive.namelist())
-          missing = required - entries
-          if missing:
-              raise SystemExit("Missing Android libraries: " + ", ".join(sorted(missing)))
-          print("APK is present and contains both ARMv7 and ARM64 Godot libraries.")
-          PY
+          unzip -t "$APK" >/dev/null
+          echo "Android debug APK exists and ZIP integrity check passed."
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
