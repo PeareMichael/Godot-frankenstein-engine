@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	if direction:
+	if direction.length_squared() > 0.0:
 		velocity.x = direction.x * move_speed
 		velocity.z = direction.z * move_speed
 	else:
@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("interact"):
 		_toggle_grab()
-	if Input.is_action_just_pressed("throw_object") and held_body:
+	if Input.is_action_just_pressed("throw_object") and is_instance_valid(held_body):
 		_throw_held()
 	if is_instance_valid(held_body):
 		held_body.global_position = camera.global_position + (-camera.global_basis.z * carry_distance)
