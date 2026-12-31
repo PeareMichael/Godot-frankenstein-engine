@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: PREPARED — planning only. Implementation has NOT started; separate owner Start/Go instruction required.
+Status: IMPLEMENTATION IN PROGRESS — owner authorised Start on 2026-12-31.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
@@ -41,7 +41,7 @@ Status: PREPARED — planning only. Implementation has NOT started; separate own
 - [x] Reuse-first approach selected: extend the existing deterministic Godot mesh generator; no third-party terrain dependency or imported assets.
 - [x] Gen 8 feature branch created from the exact Gen 7 head.
 - [x] Dependency-ordered 30-minute plan saved.
-- [ ] Implementation, tests, CI and APK — not started; awaiting separate owner approval.
+- [x] Owner authorised implementation; Gen 8 world reconstruction is underway.\n- [ ] Automated validation, Android CI and physical Xperia L3 acceptance — pending.
 
 ## Approval boundaries
 

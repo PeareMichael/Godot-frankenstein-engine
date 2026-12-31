@@ -313,6 +313,7 @@ func _new_interactable(kind: String, object_id: String, point: Vector2) -> Stati
 
 func _new_harvest_tree(point: Vector2, object_id: String) -> void:
 	var tree := _new_interactable("harvest_tree", object_id, point)
+	tree.add_to_group("harvestable_tree")
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.13

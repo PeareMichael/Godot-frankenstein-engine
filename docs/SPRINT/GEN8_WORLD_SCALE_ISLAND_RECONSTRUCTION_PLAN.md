@@ -1,6 +1,6 @@
 # Gen 8 — World Scale & Island Reconstruction (30-Minute Sprint)
 
-Status: PREPARED — planning checkpoint only. Do not implement until the owner separately says **Start** or **Go**.
+Status: IMPLEMENTATION IN PROGRESS — owner authorised Start on 2026-12-31.
 
 ## Agreed goal
 
@@ -168,6 +168,6 @@ Do not change the package identity, Android ABI targets, landscape mode, touch-f
 - No autonomous AI, navigation, new survival mechanics, crafting/building system, inventory redesign, weather, day/night, wildlife simulation, multiplayer, LOD framework, floating origin, volumetric fog, realistic water simulation, imported asset packs or unrelated UI redesign.
 - No merge, production signing, release, publication, deployment or installation.
 
-## Preparation checkpoint and start gate
+## Implementation checkpoint and acceptance status
 
-This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. This is a planning-only checkpoint. No gameplay code, scenes, export configuration or workflows are changed by preparation. Wait for the owner to separately say **Start** or **Go** before implementing Gen 8.
+This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. The owner authorised Gen 8 implementation on 2026-12-31. Implementation is underway on this branch. Record actual commits, CI runs, artifact evidence and any remaining device acceptance below.
