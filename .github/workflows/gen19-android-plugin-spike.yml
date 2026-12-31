@@ -41,6 +41,16 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           /tmp/gradle-8.14.3/bin/gradle --version
 
+      - name: Fetch and verify pinned SmolLM2 model for APK packaging
+        run: |
+          set -euo pipefail
+          mkdir -p android/local-ai/plugin/src/main/assets/models
+          curl --fail --location --retry 4 --retry-delay 3 \
+            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/749fc23bc8d7ef89db031d075004289c88f41c2f/SmolLM2_135M_Instruct.litertlm?download=true" \
+            --output android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm
+          echo "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37  android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm" | sha256sum --check
+          test "$(stat -c %s android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm)" = "142819328"
+
       - name: Resolve dependencies and compile Godot Android plugin
         working-directory: android/local-ai
         run: |
@@ -63,6 +73,10 @@ jobs:
           find "$HOME/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm" -type f -maxdepth 8 -print > build/gen19-evidence/litertlm-resolved-files.txt
           cp android/local-ai/plugin/build/outputs/aar/FrankensteinLocalAI-debug.aar build/gen19-evidence/
           unzip -Z1 build/gen19-evidence/FrankensteinLocalAI-debug.aar > build/gen19-evidence/plugin-aar-contents.txt
+          unzip -Z1 build/gen19-evidence/FrankensteinLocalAI-debug.aar | grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm"
+          unzip -p build/gen19-evidence/FrankensteinLocalAI-debug.aar assets/models/SmolLM2_135M_Instruct.litertlm | sha256sum | tee build/gen19-evidence/model-asset-sha256.txt
+          stat -c "model_asset_bytes=%s" android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm | tee build/gen19-evidence/model-asset-size.txt
+          stat -c "plugin_aar_bytes=%s" build/gen19-evidence/FrankensteinLocalAI-debug.aar | tee build/gen19-evidence/plugin-aar-size.txt
           cat build/gen19-evidence/native-abi-inventory.txt
           test -s build/gen19-evidence/native-abi-inventory.txt
 
