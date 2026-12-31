@@ -8,7 +8,7 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -19,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.Executors
 
 @RunWith(AndroidJUnit4::class)
 class LiteRTLMInferenceInstrumentedTest {
@@ -43,8 +44,10 @@ class LiteRTLMInferenceInstrumentedTest {
         var engine: Engine? = null
         var conversation: Conversation? = null
         val response = StringBuilder()
+        val executor = Executors.newSingleThreadExecutor()
+        val dispatcher = executor.asCoroutineDispatcher()
         try {
-            withContext(Dispatchers.IO) {
+            withContext(dispatcher) {
                 val candidate = Engine(
                     EngineConfig(
                         modelPath = modelFile.absolutePath,
@@ -62,7 +65,7 @@ class LiteRTLMInferenceInstrumentedTest {
             }
 
             withTimeout(180_000L) {
-                withContext(Dispatchers.IO) {
+                withContext(dispatcher) {
                     checkNotNull(conversation).sendMessageAsync("Reply with a short greeting.").collect { chunk ->
                         response.append(chunk.toString())
                     }
