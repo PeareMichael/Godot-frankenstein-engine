@@ -26,7 +26,7 @@ Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum d
 - [x] Reuse-first development standard and progressive Milestone 1 plan.
 - [x] Upstream candidate register and Android adoption gates.
 - [x] GitHub Actions Godot 4.8 import, launch and structural test workflow.
-- [x] Tracked Android debug export preset for API 27+ with armeabi-v7a and arm64-v8a.
+- [x] Tracked Android debug export preset for the API 27 Xperia L3 target with armeabi-v7a and arm64-v8a; uses Godot's default minimum SDK.
 - [x] Explicit landscape orientation and 60 FPS cap for the mobile prototype.
 - [x] GitHub Actions Android debug-APK export workflow and seven-day build artifact upload configured (first run pending).
 
@@ -35,7 +35,7 @@ Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum d
 - [x] Headless main-scene launch passed in GitHub Actions.
 - [x] Structural test passed for one player, camera, interaction ray, eight props and seven touch controls.
 - [x] Interaction test passed for raycast grab, carry freeze, drop, re-grab and throw impulse.
-- [x] CI validated Android export preset, package ID, API 27 minimum, both ARM ABIs, Compatibility renderer, landscape orientation and 60 FPS cap (workflow run `52885894297`, successful).
+- [x] CI validated Android export preset, package ID, default minimum SDK, both ARM ABIs, ETC2/ASTC import, Compatibility renderer, landscape orientation and 60 FPS cap (workflow run `52885894297`, successful).
 
 ## Android acceptance still outstanding
 - [ ] Configure Godot 4.8 Android export templates and Android SDK/JDK on an export machine.
