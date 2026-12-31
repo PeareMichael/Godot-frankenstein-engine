@@ -490,8 +490,9 @@ func _update_social_curiosity(delta: float) -> void:
 	if state in ["seek_food", "collect_food", "eat", "seek_water", "collect_water", "drink", "seek_rest", "sleep"]:
 		return
 	if distance > 2.6:
-		state = "approach_player"
-		say("Someone is here! I want to meet them.")
+		if state != "approach_player":
+			state = "approach_player"
+			say("Someone is here! I want to meet them.")
 	else:
 		_asked_player_name = true
 		say("Hello! I've never met you before. What is your name?")
@@ -499,10 +500,16 @@ func _update_social_curiosity(delta: float) -> void:
 func _extract_player_name(message: String) -> String:
 	var candidate := message.strip_edges()
 	var lower := candidate.to_lower()
+	var explicit_introduction := false
 	for prefix in ["my name is ", "i am ", "i'm ", "call me "]:
 		if lower.begins_with(prefix):
 			candidate = candidate.substr(prefix.length()).strip_edges()
+			explicit_introduction = true
 			break
+	if not explicit_introduction and not _asked_player_name:
+		return ""
+	if lower in ["hello", "hi", "hey", "yes", "no", "thanks", "thank you"]:
+		return ""
 	candidate = candidate.trim_suffix(".").trim_suffix("!").trim_suffix("?").strip_edges()
 	if candidate.is_empty() or candidate.length() > 32:
 		return ""
