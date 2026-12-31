@@ -9,6 +9,7 @@ on:
       - feature/gen14-curiosity-social-learning
       - feature/gen15-autonomous-world-foundations
       - feature/gen16-integrated-survival-discovery
+      - feature/gen17-conversation-intelligence
   pull_request:
     paths:
       - "project.godot"
@@ -68,4 +69,12 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 16 survival capability model, condition awareness, persistence and material experiment foundations" /tmp/gen16-survival.log
-
+      - name: Verify Gen 17 unified cognitive foundation
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen17_cognitive_test.gd --quit-after 120 2>&1 | tee /tmp/gen17-cognitive.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen17-cognitive.log; then
+            echo "Gen 17 cognitive foundation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 17 cognitive context, grounded knowledge, belief updates, experience learning and persistence" /tmp/gen17-cognitive.log
