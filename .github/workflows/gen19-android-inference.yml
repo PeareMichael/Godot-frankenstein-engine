@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   arm64-inference:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Check out Gen 19
@@ -34,7 +34,7 @@ jobs:
       - name: Install Android 35 ARM64 emulator image
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;arm64-v8a"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
 
       - name: Download pinned Gradle 8.14.3
         run: |
@@ -61,9 +61,12 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: arm64-v8a
+          arch: x86_64
           profile: pixel_2
-          emulator-options: "-no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4"
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
