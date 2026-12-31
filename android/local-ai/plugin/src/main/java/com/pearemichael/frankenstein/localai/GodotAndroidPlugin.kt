@@ -69,7 +69,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             modelProgress = 0
             lastError = ""
             try {
-                val modelDirectory = File(activity.filesDir, "models")
+                val hostActivity = activity ?: error("Godot Android activity is not attached.")
+                val modelDirectory = File(hostActivity.filesDir, "models")
                 if (!modelDirectory.exists() && !modelDirectory.mkdirs()) {
                     error("Could not create private model directory.")
                 }
@@ -81,7 +82,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                     return@launch
                 }
 
-                val storage = StatFs(activity.filesDir.absolutePath)
+                val storage = StatFs(hostActivity.filesDir.absolutePath)
                 val requiredBytes = MODEL_SIZE_BYTES + STORAGE_SAFETY_BYTES
                 if (storage.availableBytes < requiredBytes) {
                     error("Insufficient private storage: need at least $requiredBytes bytes free.")
@@ -91,7 +92,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
                 if (temporaryFile.exists()) temporaryFile.delete()
                 val digest = MessageDigest.getInstance("SHA-256")
                 var copiedBytes = 0L
-                activity.assets.open(MODEL_ASSET_PATH).use { input ->
+                hostActivity.assets.open(MODEL_ASSET_PATH).use { input ->
                     FileOutputStream(temporaryFile).use { output ->
                         val buffer = ByteArray(1024 * 1024)
                         while (true) {
@@ -151,11 +152,12 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             runtimeStatus = "initializing"
             lastError = ""
             try {
+                val hostActivity = activity ?: error("Godot Android activity is not attached.")
                 val candidate = Engine(
                     EngineConfig(
                         modelPath = modelPath,
                         backend = Backend.CPU(),
-                        cacheDir = activity.cacheDir.absolutePath
+                        cacheDir = hostActivity.cacheDir.absolutePath
                     )
                 )
                 candidate.initialize()
