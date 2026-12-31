@@ -378,6 +378,8 @@ func _run() -> void:
 	assert(resident.get("state") == "drink", "Frank must consume carried water instead of making an unnecessary pond trip")
 	frank_resources.call("remove", "water", 1)
 	resident.set("state", "idle")
+	resident.set("hunger", 90.0)
+	resident.set("hydration", 90.0)
 	resident.set("energy", 30.0)
 	resident.call("_choose_goal")
 	assert(resident.get("state") == "seek_rest", "After learning, Frank must proactively seek sleep before stamina becomes critical")
