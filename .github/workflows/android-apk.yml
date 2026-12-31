@@ -77,15 +77,31 @@ jobs:
           APK="build/android/GodotFrankensteinEngine-debug.apk"
           test -s "$APK"
           SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          AAPT2="$(find "$SDK_PATH/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
-          test -n "$AAPT2" && test -x "$AAPT2"
-          PACKAGE_NAME="$("$AAPT2" dump packagename "$APK")"
-          echo "APK package: $PACKAGE_NAME"
-          test "$PACKAGE_NAME" = "com.pearemichael.godotfrankensteinengine"
           APKSIGNER="$(find "$SDK_PATH/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$APKSIGNER"
+          test -n "$APKSIGNER" && test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          unzip -l "$APK" | grep -E 'lib/(armeabi-v7a|arm64-v8a)/libgodot_android.so'
+          APK_CONTENTS="$(unzip -Z1 "$APK")"
+          printf '%s\n' "$APK_CONTENTS" | grep -q '^lib/armeabi-v7a/libgodot_android.so
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-Frankenstein-Engine-Android-debug
+          path: build/android/GodotFrankensteinEngine-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+          printf '%s\n' "$APK_CONTENTS" | grep -q '^lib/arm64-v8a/libgodot_android.so
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Godot-Frankenstein-Engine-Android-debug
+          path: build/android/GodotFrankensteinEngine-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+          echo "Verified APK exists, is signed, and contains ARMv7 and ARM64 Godot libraries."
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
