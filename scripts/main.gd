@@ -595,9 +595,9 @@ func _build_camp_paths() -> void:
 		for index in range(segments):
 			var start_distance := TRAIL_START_RADIUS + float(index) * TRAIL_SEGMENT_LENGTH
 			var finish_distance := minf(start_distance + TRAIL_SEGMENT_LENGTH, path_end_distance)
-			var start := direction * start_distance
-			var finish := direction * finish_distance
-			var midpoint := (start + finish) * 0.5
+			var start: Vector2 = direction * start_distance
+			var finish: Vector2 = direction * finish_distance
+			var midpoint: Vector2 = (start + finish) * 0.5
 			var segment_length := finish_distance - start_distance
 			var start_height := _terrain_height(start)
 			var finish_height := _terrain_height(finish)
