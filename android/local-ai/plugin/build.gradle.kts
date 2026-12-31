@@ -32,10 +32,12 @@ android {
 
 dependencies {
     compileOnly("org.godotengine:godot:4.8.0.stable")
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    compileOnly("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     androidTestImplementation("org.godotengine:godot:4.8.0.stable")
+    androidTestImplementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("junit:junit:4.13.2")
