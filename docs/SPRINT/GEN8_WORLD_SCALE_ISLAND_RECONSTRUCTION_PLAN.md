@@ -214,3 +214,15 @@ The first implementation phase delivered the island, coastline, terrain collisio
 - All earlier Gen 8 and Gen 7 requirements remain passing.
 - A fresh Gen8-named Android debug artifact is produced and verified.
 - No merge, production signing, release, publication, deployment or installation.
+
+
+## Final 60-minute sprint evidence
+
+- Final implementation head at CI: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
+- Godot 4.8 validation run `52908948571` — SUCCESS; import, main-scene startup and extended Gen 8 + Gen 7 smoke tests passed.
+- Android debug APK run `52908948560` — SUCCESS; Godot Android export, APK archive integrity check and artifact upload passed.
+- Final APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.
+- Final artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes, SHA-256 `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
+- Final artifact URL: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516
+- The extended checks verified 20,448+ terrain collision vertices, 5.8 m spring-arm framing, a level central clearing, shelter post collision and the preserved Gen 7 interaction/gameplay suite.
+- Xperia L3 / Android 8.1 physical acceptance remains with the owner. CI does not claim a physical install or visual acceptance.
