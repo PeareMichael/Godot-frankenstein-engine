@@ -38,6 +38,14 @@ func _run() -> void:
 	var player := players[0] as CharacterBody3D
 	assert(player.get_node_or_null("Head/Camera3D") is Camera3D, "Player camera must exist")
 	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Player interaction ray must exist")
+	var camera := player.get_node("Head/Camera3D") as Camera3D
+	assert(is_equal_approx(camera.fov, 70.0), "Gen 5 camera must use a measured natural perspective FOV")
+	assert(is_equal_approx(camera.near, 0.08) and is_equal_approx(camera.far, 80.0), "Camera clipping range must be explicit and safe")
+	var world_environment := main.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	assert(world_environment != null and world_environment.environment.fog_enabled, "Lightweight atmospheric depth haze must be enabled")
+	assert(world_environment.environment.fog_depth_enabled, "Atmospheric depth haze must use depth distance")
+	assert(world_environment.environment.fog_depth_begin < world_environment.environment.fog_depth_end, "Atmospheric depth range must be ordered")
+	assert(is_equal_approx(main.get("PLANET_RADIUS"), 12.0), "Gen 5 must preserve the authoritative planet radius")
 	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
 	print("CHECKPOINT: procedural planet, matching collision and player radial alignment passed")
