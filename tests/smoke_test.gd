@@ -132,9 +132,9 @@ func _run() -> void:
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
 	# Exercise the actual camera ray from the player rather than calling interact directly.
-	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 2.0)
+	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 1.5)
 	player.rotation.y = 0.0
-	player.camera_pivot.rotation.x = deg_to_rad(-8.0)
+	player.camera_pivot.rotation.x = deg_to_rad(-18.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
