@@ -7,12 +7,13 @@ const ITEM_DEFINITIONS := {
 	"water": {"display_name": "Fresh Water", "stackable": true, "edible": true, "hunger_restore": 0.0, "hydration_restore": 38.0, "tool": false},
 	"raw_fish": {"display_name": "Raw Fish", "stackable": true, "edible": true, "hunger_restore": 18.0, "tool": false},
 	"cooked_fish": {"display_name": "Cooked Fish", "stackable": true, "edible": true, "hunger_restore": 42.0, "tool": false},
-	"fishing_rod": {"display_name": "Fishing Rod", "stackable": false, "edible": false, "hunger_restore": 0.0, "tool": true}
+	"fishing_rod": {"display_name": "Fishing Rod", "stackable": false, "edible": false, "hunger_restore": 0.0, "tool": true},
+	"sharpened_stick": {"display_name": "Sharpened Stick", "stackable": false, "edible": false, "hunger_restore": 0.0, "tool": true}
 }
 
 const MAX_STACK_SIZE := 99
 
-var counts: Dictionary = {"wood": 0, "fruit": 0, "water": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0}
+var counts: Dictionary = {"wood": 0, "fruit": 0, "water": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0, "sharpened_stick": 0}
 
 func add(resource: String, amount: int = 1) -> bool:
 	if not ITEM_DEFINITIONS.has(resource) or amount <= 0:

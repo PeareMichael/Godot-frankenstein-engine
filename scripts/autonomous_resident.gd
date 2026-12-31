@@ -1,6 +1,8 @@
 extends CharacterBody3D
 ## FRANKENSTEIN: persistent offline AI resident, upgraded from Gen 10.
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
+const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
+const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -13,6 +15,9 @@ var hydration := 82.0
 var energy := 92.0
 var curiosity := 58.0
 var survival_status := "alive"
+var health := 100.0
+var _survival_model: Variant
+var _material_experiment: Node
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
 var _sleep_clock := 0.0
@@ -64,6 +69,11 @@ func _ready() -> void:
 	add_to_group("autonomous_ai")
 	add_to_group("frankenstein_resident")
 	_rng.seed = 110031
+	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
+	_material_experiment = Node.new()
+	_material_experiment.name = "MaterialExperimentSystem"
+	_material_experiment.set_script(MATERIAL_EXPERIMENT_SCRIPT)
+	add_child(_material_experiment)
 	_resources = Node.new()
 	_resources.name = "ActorResources"
 	_resources.set_script(RESOURCE_SCRIPT)
@@ -111,10 +121,12 @@ func _process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
-	hunger = maxf(0.0, hunger - 0.32 * delta)
-	hydration = maxf(0.0, hydration - 0.42 * delta)
-	if state != "sleep":
-		energy = maxf(0.0, energy - 0.12 * delta)
+	var movement_speed := Vector2(velocity.x, velocity.z).length()
+	var survival_result: Dictionary = _survival_model.call("advance", delta, hunger, hydration, energy, movement_speed, state == "carry_object", state == "rest", state == "sleep")
+	hunger = float(survival_result.get("hunger", hunger))
+	hydration = float(survival_result.get("hydration", hydration))
+	energy = float(survival_result.get("stamina", energy))
+	health = float(survival_result.get("health", health))
 	_water_retry_clock = maxf(0.0, _water_retry_clock - delta)
 	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
 	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
@@ -269,11 +281,11 @@ func _choose_goal() -> void:
 	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
 	var priorities: Array[Dictionary] = []
 	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
-		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.42)})
+		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.27)})
 	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
-		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.32)})
+		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.22)})
 	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
-		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
+		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.20)})
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
 	if not priorities.is_empty():
 		if state == "approach_object":
@@ -315,6 +327,8 @@ func _choose_goal() -> void:
 			target = object_candidate
 			state = "approach_object"
 			return
+	if _rng.randf() < 0.12 and _try_autonomous_material_experiment():
+		return
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
@@ -332,12 +346,22 @@ func _best_food_item() -> String:
 				return item_id
 	return ""
 
+func _has_observed_available_resource(candidate: Node3D) -> bool:
+	if not is_instance_valid(candidate) or not candidate.has_method("get_observation"):
+		return false
+	var observation: Dictionary = candidate.call("get_observation", self)
+	var fact_id := str(observation.get("id", candidate.name))
+	var remembered_observation: Dictionary = _world_facts.get(fact_id, {})
+	return not remembered_observation.is_empty() and bool(remembered_observation.get("available", false))
+
 func _move_to_resource_target(group_name: String, arrival_state: String) -> void:
 	var candidates := get_tree().get_nodes_in_group(group_name)
 	var nearest: Node3D = null
 	var nearest_distance := INF
 	for candidate in candidates:
 		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		if group_name == "inland_pond" and not _has_observed_available_resource(candidate):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		if distance < nearest_distance:
@@ -368,6 +392,27 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
 
+func _try_autonomous_material_experiment() -> bool:
+	for stick in get_tree().get_nodes_in_group("natural_resources"):
+		if not is_instance_valid(stick) or str(stick.get_meta("material_kind", "")) != "wood" or bool(stick.get_meta("transformed", false)):
+			continue
+		if not _has_observed_available_resource(stick):
+			continue
+		for stone in get_tree().get_nodes_in_group("natural_resources"):
+			if not is_instance_valid(stone) or str(stone.get_meta("material_kind", "")) != "stone":
+				continue
+			if not _has_observed_available_resource(stone):
+				continue
+			if global_position.distance_to(stick.global_position) > 2.4 or global_position.distance_to(stone.global_position) > 2.4:
+				continue
+			var result: Dictionary = _material_experiment.call("attempt_sharpen_stick", self, stick, stone)
+			if bool(result.get("success", false)):
+				say("I worked the stone against the stick. I've made a sharpened tool!")
+				_remember("I discovered that working a hard stone against a wooden stick can make a sharpened stick.")
+				_save_memory()
+				return true
+	return false
+
 func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 	var nearest: RigidBody3D = null
 	var nearest_distance := max_distance
@@ -375,6 +420,8 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 		if not is_instance_valid(candidate) or not candidate is RigidBody3D:
 			continue
 		if not candidate.has_method("get_world_affordances") or not candidate.has_method("can_be_manipulated_by"):
+			continue
+		if candidate.is_in_group("natural_resources") and not _has_observed_available_resource(candidate):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		var affordances: Dictionary = candidate.call("get_world_affordances", self)
@@ -522,6 +569,8 @@ func _pass_out(reason: String) -> void:
 	_remember(reason)
 
 func _die_from_deprivation() -> void:
+	health = 0.0
+	_survival_model.call("restore_state", {"health": 0.0})
 	survival_status = "dead"
 	state = "dead"
 	velocity = Vector3.ZERO
@@ -535,6 +584,11 @@ func _select_food() -> void:
 	var best_distance := INF
 	for candidate in get_tree().get_nodes_in_group("survival_interactables"):
 		if not is_instance_valid(candidate) or candidate.get("interaction_kind") != "fruit_tree":
+			continue
+		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
+		var fact_id := str(observation.get("id", candidate.name))
+		var remembered_observation: Dictionary = _world_facts.get(fact_id, {})
+		if remembered_observation.is_empty() or not bool(remembered_observation.get("available", false)):
 			continue
 		if not bool(candidate.call("can_interact", self)):
 			continue
@@ -709,6 +763,10 @@ func receive_player_message(message: String) -> String:
 
 func _make_contextual_reply(message: String) -> String:
 	var lower := message.to_lower()
+	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
+		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
+	if lower.contains("sharpened stick") or lower.contains("what have you made"):
+		return "I experimented with a stone and a wooden stick and discovered how to make a sharpened stick." if bool(_resources.call("has_tool", "sharpened_stick")) else "I have not made a sharpened stick yet. I want to experiment with the materials around me."
 	if lower.contains("what is my name") or lower.contains("do you know my name"):
 		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
 	if lower.begins_with("what did you learn about ") or lower.contains("what did i teach"):
@@ -769,11 +827,13 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> bool:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 3)
+	config.set_value("meta", "schema_version", 4)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
 	config.set_value("state", "hunger", hunger)
+	config.set_value("state", "health", health)
+	config.set_value("state", "survival_model", _survival_model.call("save_state"))
 	config.set_value("state", "hydration", hydration)
 	config.set_value("state", "stamina", energy)
 	config.set_value("state", "energy", energy)
@@ -796,7 +856,7 @@ func _load_memory() -> void:
 	if config.load(MEMORY_PATH) != OK:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
-	if schema_version not in [1, 2, 3]:
+	if schema_version not in [1, 2, 3, 4]:
 		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
@@ -807,6 +867,10 @@ func _load_memory() -> void:
 	if saved_facts is Dictionary:
 		_learned_facts = saved_facts.duplicate(true)
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
+	health = clampf(float(config.get_value("state", "health", 100.0)), 0.0, 100.0)
+	var saved_survival_model: Variant = config.get_value("state", "survival_model", {"health": health})
+	if saved_survival_model is Dictionary:
+		_survival_model.call("restore_state", saved_survival_model)
 	hydration = clampf(float(config.get_value("state", "hydration", 82.0)), 0.0, 100.0)
 	energy = clampf(float(config.get_value("state", "stamina", config.get_value("state", "energy", energy))), 0.0, 100.0)
 	curiosity = clampf(float(config.get_value("state", "curiosity", curiosity)), 0.0, 100.0)

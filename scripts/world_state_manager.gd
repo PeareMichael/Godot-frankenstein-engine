@@ -22,6 +22,9 @@ func restore_object(body: Node3D) -> bool:
 		body.position = saved_position
 	if saved_rotation is Vector3:
 		body.rotation = saved_rotation
+	for meta_key in ["material_kind", "transformed", "tool_kind", "durability", "sharpness"]:
+		if saved.has(meta_key):
+			body.set_meta(meta_key, saved[meta_key])
 	return saved_position is Vector3
 
 func save_object(body: Node3D) -> bool:
@@ -30,10 +33,14 @@ func save_object(body: Node3D) -> bool:
 	var object_id := str(body.get("stable_object_id"))
 	if object_id.is_empty():
 		return false
-	_object_states[object_id] = {
+	var saved_state := {
 		"position": body.position,
 		"rotation": body.rotation
 	}
+	for meta_key in ["material_kind", "transformed", "tool_kind", "durability", "sharpness"]:
+		if body.has_meta(meta_key):
+			saved_state[meta_key] = body.get_meta(meta_key)
+	_object_states[object_id] = saved_state
 	return _save_world_state()
 
 func _load_world_state() -> void:
