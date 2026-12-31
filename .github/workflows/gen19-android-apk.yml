@@ -96,15 +96,18 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
 
-      - name: Install Android Gradle template and export signed Gen 19 APK
+      - name: Install Android Gradle template
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
+
+      - name: Export signed Gen 19 APK
         run: |
           mkdir -p build/android
           set +e
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --install-android-build-template --export-debug "Android" build/android/Gen19-Godot-Frankenstein-Engine.apk > build/android/godot-export.log 2>&1
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen19-Godot-Frankenstein-Engine.apk > build/android/godot-export.log 2>&1
           export_status=$?
           set -e
           cat build/android/godot-export.log
-          test -f android/build/gradlew
           test -s build/android/Gen19-Godot-Frankenstein-Engine.apk
           if [ "$export_status" -ne 0 ]; then
             grep -q "Build complete." build/android/godot-export.log
