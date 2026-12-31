@@ -1,21 +1,17 @@
-# Gen 8 — Superseded by Combined Gen 7
+# Former Gen 8 — Island Survival & AI-Ready Interactions (Historical)
 
-Status: SUPERSEDED — no separate Gen 8 implementation sprint is planned for the animation and island-survival features described here.
+Status: SUPERSEDED — the survival/AI-ready interaction scope in this document was consolidated into Gen 7 at the owner's request.
 
-The owner requested that the former Gen 7 character-animation scope and former Gen 8 island-survival/AI-ready scope be consolidated into ONE 60-minute Gen 7 sprint.
+The authoritative delivered implementation is [Gen 7 — Living Island Survival](GEN7_LIVING_CHARACTER_ANIMATION_PLAN.md). Its fishing, wood gathering, cooking, actor-owned resources and shared actor interaction interfaces remain part of the playable baseline.
 
-**Authoritative combined plan:** [Gen 7 — Living Island Survival](GEN7_LIVING_CHARACTER_ANIMATION_PLAN.md)
+**The current Gen 8 is a different generation:** [Gen 8 — World Scale & Island Reconstruction](GEN8_WORLD_SCALE_ISLAND_RECONSTRUCTION_PLAN.md).
 
-All former Gen 8 requirements remain part of combined Gen 7, including:
-- Actor-owned resource ledger for wood, raw fish and cooked fish.
-- Shared actor-oriented world-interaction contract and structured object observations for a future AI agent.
-- Shoreline fishing, harvestable trees and wood gathering.
-- Prebuilt, already-lit campsite with immediate fish cooking.
-- Contextual touch interaction and resource feedback.
-- Android ARMv7 + ARM64 debug APK and preservation of the Gen 6 playable baseline.
+Current Gen 8 focuses on:
+- Reconstructing the undersized circular terrain into a larger, irregular, properly rendered island.
+- Correcting the relative scale of the player, terrain, vegetation, props, collision and interaction distances.
+- Building a recognisable central base camp with shelter, fire ring, bedroll, seating and storage.
+- Preserving the complete Gen 7 survival and character gameplay.
 
-The ready-built campsite remains a requirement: the fire starts built and lit, remains lit indefinitely for this generation, and does not require wood, construction, ignition or refuelling. The future AI agent itself is NOT implemented in this generation.
+Do not restart or duplicate the former survival scope as a new generation. The current Gen 8 plan is preparation only and still requires the owner's separate **Start** or **Go** instruction before implementation.
 
-Do not start a separate Gen 8 sprint for these features. The combined Gen 7 plan is PREPARED only; implementation still requires the owner's separate **Start** or **Go** instruction.
-
-Gen 6 PR #6 and its source baseline remain unchanged. No merge, production signing, release, publication, deployment or installation is authorised by this planning update.
+No merge, production signing, release, publication, deployment or installation is authorised by this planning update.
