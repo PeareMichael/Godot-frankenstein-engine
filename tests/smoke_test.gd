@@ -172,7 +172,6 @@ func _run() -> void:
 	assert(resources.call("get_count", "raw_fish") == 1, "Successful pond catch must add raw fish")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
-	var resident := world.get_node("FirstAutonomousResident") as CharacterBody3D
 	assert(resident != null and resident.is_in_group("autonomous_ai"), "First autonomous resident must be present as a separate actor")
 	assert(resident.get_node_or_null("CharacterVisual/HumanoidSkeleton") != null, "Autonomous resident must reuse the humanoid rig")
 	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "Autonomous resident must expose a readable in-world status nameplate")
