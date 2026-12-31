@@ -32,5 +32,28 @@ func _run() -> void:
 	forward_button.button_up.emit()
 	assert(not Input.is_action_pressed("move_forward"), "Touch movement button must release the movement action")
 
-	print("PASS: scene, player, camera, interaction ray, eight props, and touch movement controls")
+	var test_body := RigidBody3D.new()
+	test_body.position = Vector3(0, 1.65, 3.5)
+	test_body.add_to_group("grabbable")
+	var test_shape := CollisionShape3D.new()
+	var test_box := BoxShape3D.new()
+	test_box.size = Vector3(0.5, 0.5, 0.5)
+	test_shape.shape = test_box
+	test_body.add_child(test_shape)
+	main.add_child(test_body)
+	await physics_frame
+
+	player.call("_toggle_grab")
+	assert(player.get("held_body") == test_body, "Player must grab a grabbable body in the interaction ray")
+	assert(test_body.freeze, "Grabbed body must be frozen while carried")
+	player.call("_drop_held")
+	assert(not test_body.freeze, "Dropped body must return to physics simulation")
+	player.call("_toggle_grab")
+	assert(test_body.freeze, "Player must be able to grab the dropped body again")
+	player.call("_throw_held")
+	await physics_frame
+	assert(not test_body.freeze, "Thrown body must return to physics simulation")
+	assert(test_body.linear_velocity.length() > 0.1, "Throw must apply an impulse")
+
+	print("PASS: scene, movement controls, grab, carry, drop, throw, camera, and physics props")
 	quit()
