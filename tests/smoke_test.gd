@@ -155,7 +155,7 @@ func _run() -> void:
 	root.add_child(hud)
 	hud.call("setup", player)
 	assert(hud.get_child_count() > 0, "Touch HUD must construct")
-	var joystick := hud.get_node_or_null("Control/VirtualJoystick")
+	var joystick := hud.get_node_or_null("TouchRoot/VirtualJoystick")
 	assert(joystick != null and joystick.has_signal("vector_changed"), "Touch HUD must expose a working virtual joystick control")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
