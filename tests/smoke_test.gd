@@ -12,6 +12,8 @@ func _run() -> void:
 	assert(export_config.get_value("preset.0.options", "architectures/armeabi-v7a") == true, "32-bit ARM ABI must be enabled")
 	assert(export_config.get_value("preset.0.options", "architectures/arm64-v8a") == true, "64-bit ARM ABI must be enabled")
 	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "gl_compatibility", "Android must use the Compatibility renderer")
+	assert(ProjectSettings.get_setting("display/window/handheld/orientation") == 0, "Android build must use landscape orientation")
+	assert(ProjectSettings.get_setting("application/run/max_fps") == 60, "Mobile prototype must cap frame rate at 60 FPS")
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	assert(packed_scene != null, "Main scene must load")
