@@ -47,10 +47,10 @@ func _create_resource(resource_id: String, kind: String, offset: Vector3, resour
 	body.add_child(mesh_instance)
 	body.add_child(collision)
 	add_child(body)
-	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
-	if world_manager != null and world_manager.has_method("restore_object"):
-		world_manager.call("restore_object", body)
 	var parent_world := get_parent()
 	if parent_world != null and parent_world.has_method("_terrain_height"):
 		var ground_height := float(parent_world.call("_terrain_height", Vector2(offset.x, offset.z)))
 		body.global_position.y = ground_height + (0.55 if kind == "wood" else 0.35)
+	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
+	if world_manager != null and world_manager.has_method("restore_object"):
+		world_manager.call("restore_object", body)
