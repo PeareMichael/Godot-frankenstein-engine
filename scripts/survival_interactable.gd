@@ -1,21 +1,30 @@
 extends StaticBody3D
-## Shared actor-oriented interaction contract. UI and future AI call these same methods.
+## Shared actor-oriented interaction contract for player and autonomous agents.
 
 @export var stable_id: String = "world_object"
-@export_enum("fishing_spot", "harvest_tree", "campfire") var interaction_kind: String = "fishing_spot"
+@export_enum("fishing_spot", "harvest_tree", "campfire", "fruit_tree", "pond_fishing") var interaction_kind: String = "fishing_spot"
 var remaining_hits: int = 3
 var available_at_msec: int = 0
-var is_cooking: bool = false
-var depleted: bool = false
+var is_cooking := false
+var depleted := false
 var cooking_timer: Timer
+var fruit_stock := 5
+var pond_fish_stock := 6
+
+func _resources_for(actor: Node) -> Node:
+	return actor.get_node_or_null("ActorResources") if actor != null else null
 
 func can_interact(actor: Node) -> bool:
-	if actor == null or actor.get_node_or_null("ActorResources") == null:
+	var resources := _resources_for(actor)
+	if resources == null:
 		return false
-	var resources: Node = actor.get_node("ActorResources")
 	match interaction_kind:
 		"fishing_spot":
-			return Time.get_ticks_msec() >= available_at_msec
+			return Time.get_ticks_msec() >= available_at_msec and bool(resources.call("has_tool", "fishing_rod"))
+		"pond_fishing":
+			return pond_fish_stock > 0 and bool(resources.call("has_tool", "fishing_rod"))
+		"fruit_tree":
+			return fruit_stock > 0
 		"harvest_tree":
 			return not depleted
 		"campfire":
@@ -23,44 +32,58 @@ func can_interact(actor: Node) -> bool:
 	return false
 
 func get_interaction_prompt(actor: Node) -> String:
+	var resources := _resources_for(actor)
+	if interaction_kind in ["fishing_spot", "pond_fishing"] and resources != null and not bool(resources.call("has_tool", "fishing_rod")):
+		return "NEED FISHING ROD"
 	if not can_interact(actor):
-		if interaction_kind == "campfire":
-			return "COOKING..." if is_cooking else "NEED RAW FISH"
-		if interaction_kind == "fishing_spot":
-			return "FISHING..."
-		if interaction_kind == "harvest_tree" and depleted:
-			return "DEPLETED"
+		match interaction_kind:
+			"campfire": return "COOKING..." if is_cooking else "NEED RAW FISH"
+			"fishing_spot": return "FISHING..." if Time.get_ticks_msec() < available_at_msec else "UNAVAILABLE"
+			"pond_fishing": return "POND EMPTY"
+			"fruit_tree": return "NO RIPE FRUIT"
+			"harvest_tree": return "DEPLETED" if depleted else "Unavailable"
 		return "Unavailable"
 	match interaction_kind:
 		"fishing_spot": return "FISH"
+		"pond_fishing": return "FISH POND"
+		"fruit_tree": return "COLLECT FRUIT"
 		"harvest_tree": return "CHOP"
 		"campfire": return "COOK FISH"
 	return "INTERACT"
 
 func get_observation(actor: Node) -> Dictionary:
-	var resources: Node = actor.get_node_or_null("ActorResources")
+	var resources := _resources_for(actor)
 	var actions: Array[String] = []
 	if can_interact(actor):
 		actions.append("interact")
-	var counts: Dictionary = resources.get("counts") if resources != null else {}
 	return {
 		"id": stable_id,
 		"kind": interaction_kind,
 		"available": can_interact(actor),
 		"actions": actions,
 		"remaining_hits": remaining_hits if interaction_kind == "harvest_tree" else 0,
+		"fruit_stock": fruit_stock if interaction_kind == "fruit_tree" else 0,
+		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,
 		"is_cooking": is_cooking,
-		"resources": counts.duplicate(true)
+		"resources": resources.get("counts").duplicate(true) if resources != null else {}
 	}
 
 func interact(actor: Node) -> bool:
 	if not can_interact(actor):
 		return false
-	var resources: Node = actor.get_node("ActorResources")
+	var resources := _resources_for(actor)
 	match interaction_kind:
 		"fishing_spot":
 			resources.call("add", "raw_fish", 1)
 			available_at_msec = Time.get_ticks_msec() + 4500
+			return true
+		"pond_fishing":
+			pond_fish_stock -= 1
+			resources.call("add", "raw_fish", 1)
+			return true
+		"fruit_tree":
+			fruit_stock -= 1
+			resources.call("add", "fruit", 1)
 			return true
 		"harvest_tree":
 			remaining_hits -= 1
@@ -87,6 +110,6 @@ func interact(actor: Node) -> bool:
 func _finish_cooking(actor: Node) -> void:
 	is_cooking = false
 	if is_instance_valid(actor):
-		var resources: Node = actor.get_node_or_null("ActorResources")
+		var resources := actor.get_node_or_null("ActorResources")
 		if resources != null:
 			resources.call("add", "cooked_fish", 1)
