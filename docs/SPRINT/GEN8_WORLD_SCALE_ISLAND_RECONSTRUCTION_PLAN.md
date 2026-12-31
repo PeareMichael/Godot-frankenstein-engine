@@ -1,4 +1,4 @@
-# Gen 8 — World Scale & Island Reconstruction (30-Minute Sprint)
+# Gen 8 — World Scale & Island Reconstruction (60-Minute Sprint)
 
 Status: IMPLEMENTATION COMPLETE — automated validation and Android APK succeeded; owner-device acceptance pending.
 
@@ -106,7 +106,7 @@ No external asset is required for this scope. Existing Godot primitives and proc
 
 Do not change the package identity, Android ABI targets, landscape mode, touch-first UI, or workflow trigger policy.
 
-## Dependency-ordered 30-minute workload
+## Dependency-ordered 60-minute workload
 
 1. **00:00–04:00 — Baseline and scale instrumentation**
    - Confirm the Gen 7 scene and regression tests on the new branch.
@@ -182,3 +182,35 @@ This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on
 - Artifact ID `18306736686`; artifact ZIP size 55,097,649 bytes; SHA-256 `4ec6f14c138ae796e6db15b3870093f1d8ca08eeb76c031bf860ac6a4766e82c`.
 - Download: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908529520/artifacts/18306736686
 - Physical installation and visual inspection have not been performed by the owner; do not mark device acceptance complete until the owner reports results.
+
+
+## Extended 60-minute sprint — second-half work
+
+The first implementation phase delivered the island, coastline, terrain collision, vegetation, camp, preserved Gen 7 interactions and an initial Android debug APK. The owner then authorised a 60-minute sprint, extending the work with a dedicated scale/framing and regression-hardening phase.
+
+### 30:00–40:00 — Player framing and scale coherence
+- Tune the third-person spring arm for the larger 120 m world without abandoning a readable player-follow view.
+- Keep the 1.8 m capsule and 1 m = 1 unit convention unchanged.
+- Verify the camera far clip, interaction ray and carry distance remain independently appropriate.
+- Avoid changing movement speed, jump height or the Gen 7 touch-control contract without evidence.
+
+### 40:00–50:00 — Terrain, camp and collision hardening
+- Assert the concave collision contains the generated island surface triangles.
+- Verify the camp clearing is level and walkable around the spawn and fire.
+- Verify shelter posts have physical collision while decorative camp details remain lightweight.
+- Confirm terrain visuals and collision are generated from the same face data.
+
+### 50:00–60:00 — Full regression, Android artifact and evidence
+- Re-run Godot 4.8 import, main-scene startup and full Gen 7/Gen 8 smoke tests.
+- Re-export and archive-verify the generation-first Android debug APK.
+- Record the exact commit, workflow run IDs, artifact ID, byte size and digest.
+- Keep physical Xperia L3 / Android 8.1 testing as owner acceptance.
+- Update sprint status and the draft PR description with evidence; do not merge or release.
+
+### Extended sprint acceptance
+- Third-person follow framing is widened moderately for the larger island.
+- Terrain collision is structurally checked, not merely checked for node existence.
+- Central camp clearing and shelter collision are covered by automated regression assertions.
+- All earlier Gen 8 and Gen 7 requirements remain passing.
+- A fresh Gen8-named Android debug artifact is produced and verified.
+- No merge, production signing, release, publication, deployment or installation.
