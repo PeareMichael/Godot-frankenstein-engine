@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
 import org.godotengine.godot.Godot
@@ -240,10 +241,13 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun closeLocalModel() {
+        if (runtimeStatus == "closed" || runtimeStatus == "closing") return
+        runtimeStatus = "closing"
         scope.launch {
             try {
                 generationJob?.cancel()
                 conversation?.cancelProcess()
+                while (generationJob?.isActive == true) delay(100)
                 conversation?.close()
                 conversation = null
                 engine?.close()
