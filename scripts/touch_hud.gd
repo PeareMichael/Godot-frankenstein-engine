@@ -89,7 +89,7 @@ func setup(player: Node) -> void:
 	_apply_movement_mode(mode)
 
 func _on_mode_selected(index: int) -> void:
-	var mode := ["joystick", "dpad", "swipe"][index]
+	var mode: String = ["joystick", "dpad", "swipe"][index]
 	target_player.call("set_control_mode", mode)
 	var config := ConfigFile.new()
 	config.set_value("controls", "movement_mode", mode)
