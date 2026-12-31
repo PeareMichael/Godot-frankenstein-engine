@@ -27,6 +27,7 @@ var look_touch_id := -1
 var movement_origin := Vector2.ZERO
 var swipe_move := Vector2.ZERO
 var gravity_strength: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+const FALL_RECOVERY_HEIGHT := -1.5
 var recovery_position := Vector3.ZERO
 var recovery_rotation := Vector3.ZERO
 
@@ -173,6 +174,9 @@ func _physics_process(delta: float) -> void:
 	if (Input.is_action_just_pressed("jump") or _consume_touch_jump()) and grounded:
 		velocity.y = jump_speed
 	move_and_slide()
+	if global_position.y < FALL_RECOVERY_HEIGHT:
+		recover_from_fall()
+		return
 
 	if Input.is_action_just_pressed("interact"):
 		_toggle_grab()
