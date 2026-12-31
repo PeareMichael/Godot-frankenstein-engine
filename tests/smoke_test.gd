@@ -178,5 +178,5 @@ func _run() -> void:
 	assert(not test_body.freeze, "Thrown body must return to physics simulation")
 	assert(test_body.linear_velocity.length() > 0.1, "Throw must apply an impulse")
 
-	print("PASS: Gen 4 living planet, acceleration/deceleration, touch reset, swipe/D-pad settings, dynamic carry, drop/throw and reticle")
+	print("PASS: Gen 5 terrain-relative spawn, grounded movement, default D-pad, touch controls, dynamic carry, drop/throw and reticle")
 	quit()
