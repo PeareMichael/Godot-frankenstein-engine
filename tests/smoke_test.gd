@@ -113,6 +113,7 @@ func _run() -> void:
 	assert(resident.get_node_or_null("CharacterVisual") != null, "AI must reuse the shared character visual")
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
+	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 4, "Collecting fruit must visibly deplete one fruit mesh")
 	assert(resources.call("consume", "fruit"), "Collected fruit must be consumable")
 	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).size() >= 4, "Pond must display visible fish")
 	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "AI must expose a readable in-world status label")
@@ -169,6 +170,7 @@ func _run() -> void:
 	resources.call("add", "fishing_rod", 1)
 	assert(pond.call("interact", player), "Rod-equipped player must catch fish from the inland pond")
 	assert(pond.get("pond_fish_stock") == 5, "Pond stock must decrease after a successful catch")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 3, "Catching fish must visibly deplete one fish mesh")
 	assert(resources.call("get_count", "raw_fish") == 1, "Successful pond catch must add raw fish")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
