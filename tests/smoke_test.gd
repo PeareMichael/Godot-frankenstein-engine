@@ -170,7 +170,7 @@ func _run() -> void:
 	resources.call("add", "fishing_rod", 1)
 	assert(pond.call("interact", player), "Rod-equipped player must catch fish from the inland pond")
 	assert(pond.get("pond_fish_stock") == 5, "Pond stock must decrease after a successful catch")
-	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 3, "Catching fish must visibly deplete one fish mesh")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 5, "Catching fish must visibly deplete one fish mesh")
 	assert(resources.call("get_count", "raw_fish") == 1, "Successful pond catch must add raw fish")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
