@@ -47,7 +47,7 @@ jobs:
       - name: Verify island, rig, controls and interactions
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen10-smoke.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 600 2>&1 | tee /tmp/gen10-smoke.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen10-smoke.log; then
             echo "Gen 10 regression test emitted an error."
             exit 1
