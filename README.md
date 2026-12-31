@@ -14,7 +14,7 @@ This branch creates a lightweight 3D sandbox with a first-person camera and inte
 
 ## Android build
 
-A tracked debug export preset named `Android` targets API 27+ and includes armeabi-v7a and arm64-v8a. Export requires Godot 4.8 Android export templates and a configured Android SDK/JDK. See [Android Build and Run](docs/BUILDING.md).
+A tracked debug export preset named `Android` targets the Xperia L3 (Android 8.1 / API 27) and includes armeabi-v7a and arm64-v8a. It uses Godot's default minimum SDK for the prebuilt export template. Export requires Godot 4.8 Android export templates and a configured Android SDK/JDK. See [Android Build and Run](docs/BUILDING.md).
 
 ## Development status
 
