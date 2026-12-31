@@ -2,7 +2,7 @@
 
 ## Sprint
 - Planned duration: 70 minutes.
-- Status: In progress; automated validation and Android APK export are pending.
+- Status: Implementation and automated validation complete; signed debug APK export is running.
 - Branch: `feature/gen16-integrated-survival-discovery`.
 - Base: Gen 15 autonomous-world-foundations.
 - Base commit: `cfc698121d89454e9b8051ab3cb31ff769415761`.
@@ -37,6 +37,7 @@ Make Frank's hunger, hydration, stamina and health respond to his actual physica
 - Added `scripts/material_experiment_system.gd` for range-checked stone-on-wood sharpening.
 - Added sharpened stick as a tool item in actor inventory.
 - Frank periodically checks whether suitable materials are within reach, attempts the experiment, records the discovery and saves his memory.
+- Food, water and natural-material searches now require Frank to have observed the resource; this removes global hidden-resource knowledge from these survival choices.
 - World-state persistence now includes material transformation metadata as well as position and rotation.
 
 ### Tests and delivery
@@ -46,11 +47,11 @@ Make Frank's hunger, hydration, stamina and health respond to his actual physica
 - Added `.github/workflows/gen16-android-apk.yml` to create a temporary debug-signed installable APK and upload it as a workflow artifact.
 
 ## Validation and completion gates
-- [ ] Godot 4.8 import/resource validation passes.
-- [ ] Main scene starts without script/runtime errors.
-- [ ] Full existing smoke/regression suite passes.
-- [ ] Gen 16 survival/material experiment test passes.
-- [ ] Android debug APK export succeeds.
+- [x] Godot 4.8 import/resource validation passes.
+- [x] Main scene starts without script/runtime errors.
+- [x] Full existing smoke/regression suite passes.
+- [x] Gen 16 survival/material experiment test passes.
+- [ ] Android debug APK export succeeds (workflow running).
 - [ ] APK signature verification succeeds.
 - [ ] APK artifact and SHA-256 are available.
 - [ ] Final sprint report records tested behaviour and known limitations.
