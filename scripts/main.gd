@@ -4,6 +4,7 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 const PLANET_RADIUS := 12.0
+const PLANET_GRAVITY := 9.8
 
 func _ready() -> void:
 	_build_environment()
@@ -18,6 +19,13 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
+
+func _physics_process(_delta: float) -> void:
+	# Keep loose physics props attracted to the miniature planet instead of world-down gravity.
+	for item in get_tree().get_nodes_in_group("grabbable"):
+		if item is RigidBody3D and not item.freeze:
+			var radial_down := -item.global_position.normalized()
+			item.apply_central_force(radial_down * PLANET_GRAVITY * item.mass)
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -85,6 +93,7 @@ func _build_props() -> void:
 		body.position = normal * (PLANET_RADIUS + 0.55)
 		body.basis = Basis(Vector3.UP, normal)
 		body.mass = 0.8
+		body.gravity_scale = 0.0
 		var box := BoxMesh.new()
 		box.size = Vector3(0.65, 0.65, 0.65)
 		var mesh := MeshInstance3D.new()
