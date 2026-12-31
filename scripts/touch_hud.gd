@@ -51,7 +51,7 @@ func setup(player: Node) -> void:
 	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	survival_status.offset_left = 12.0
 	survival_status.offset_top = 12.0
-	survival_status.offset_right = 280.0
+	survival_status.offset_right = 420.0
 	survival_status.offset_bottom = 38.0
 	survival_status.add_theme_font_size_override("font_size", 14)
 	root.add_child(survival_status)
