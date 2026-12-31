@@ -47,8 +47,8 @@ jobs:
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen8-smoke.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen6-smoke.log; then
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen8-smoke.log; then
             echo "Gen 8 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 8 island scale, irregular coast, terrain, ocean, tree proportions, central camp, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen6-smoke.log
+          grep -q "PASS: Gen 8 island scale, irregular coast, terrain, ocean, tree proportions, central camp, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log
