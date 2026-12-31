@@ -8,10 +8,11 @@ func _run() -> void:
 	assert(export_config.load("res://export_presets.cfg") == OK, "Android export preset must load")
 	assert(export_config.get_value("preset.0", "platform") == "Android", "First export preset must target Android")
 	assert(export_config.get_value("preset.0.options", "package/unique_name") == "com.pearemichael.godotfrankensteinengine", "Android package ID must be stable")
-	assert(export_config.get_value("preset.0.options", "gradle_build/min_sdk") == "27", "Android minimum SDK must match API 27 target")
+	assert(export_config.get_value("preset.0.options", "gradle_build/min_sdk") == "", "Prebuilt APK export must use Godot default minimum SDK")
 	assert(export_config.get_value("preset.0.options", "architectures/armeabi-v7a") == true, "32-bit ARM ABI must be enabled")
 	assert(export_config.get_value("preset.0.options", "architectures/arm64-v8a") == true, "64-bit ARM ABI must be enabled")
 	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "gl_compatibility", "Android must use the Compatibility renderer")
+	assert(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc") == true, "Android texture import must include ETC2/ASTC formats")
 	assert(ProjectSettings.get_setting("display/window/handheld/orientation") == 0, "Android build must use landscape orientation")
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 60, "Mobile prototype must cap frame rate at 60 FPS")
 
