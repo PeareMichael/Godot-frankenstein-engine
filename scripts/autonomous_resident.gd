@@ -1,55 +1,99 @@
 extends CharacterBody3D
-## Small deterministic autonomous resident; uses the same interactable contract as the player.
-
+## FRANKENSTEIN: persistent offline AI resident, upgraded from Gen 10.
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
-const HUNGER_DRAIN := 1.1
-const SEEK_THRESHOLD := 65.0
-const SCAN_INTERVAL := 1.25
-
+const MEMORY_PATH := "user://frankenstein_memory.cfg"
+const MAX_MEMORIES := 24
+const MAX_WORLD_FACTS := 32
+var stable_actor_id := "resident_frankenstein_001"
 var hunger := 42.0
+var energy := 92.0
+var curiosity := 58.0
+var traits := {"curiosity": 0.72, "caution": 0.64, "sociability": 0.58}
 var state := "idle"
 var target: Node3D
 var held_body: RigidBody3D
-var _scan_clock := SCAN_INTERVAL
-var _eat_clock := 0.0
 var _resources: Node
 var _nameplate: Label3D
-var _status_clock := 0.0
+var _nickname: Label3D
+var _speech_bubble: Label3D
+var _speech_time := 0.0
+var _scan_clock := 1.25
+var _think_clock := 0.0
+var _eat_clock := 0.0
+var _save_clock := 0.0
+var _explore_clock := 0.0
+var _explore_target := Vector3.ZERO
+var _memories: Array[Dictionary] = []
+var _world_facts: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
+	add_to_group("frankenstein_resident")
+	_rng.seed = 110031
 	_resources = Node.new()
 	_resources.name = "ActorResources"
 	_resources.set_script(RESOURCE_SCRIPT)
 	add_child(_resources)
-	var visual_scene := load("res://scenes/character_visual.tscn") as PackedScene
+	var visual_scene := load("res://scenes/frankenstein_visual.tscn") as PackedScene
 	if visual_scene != null:
 		add_child(visual_scene.instantiate())
 	_nameplate = Label3D.new()
 	_nameplate.name = "ResidentStatus"
-	_nameplate.text = "Hungry resident"
-	_nameplate.position = Vector3(0.0, 2.35, 0.0)
+	_nameplate.text = "FRANKENSTEIN"
+	_nameplate.position = Vector3(0.0, 2.55, 0.0)
 	_nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_nameplate.font_size = 30
-	_nameplate.pixel_size = 0.004
+	_nameplate.font_size = 34
+	_nameplate.pixel_size = 0.0035
+	_nameplate.modulate = Color(0.72, 1.0, 0.72)
 	add_child(_nameplate)
+	_nickname = Label3D.new()
+	_nickname.name = "ResidentNickname"
+	_nickname.text = "\"Frank\""
+	_nickname.position = Vector3(0.0, 2.28, 0.0)
+	_nickname.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_nickname.font_size = 25
+	_nickname.pixel_size = 0.0035
+	add_child(_nickname)
+	_speech_bubble = Label3D.new()
+	_speech_bubble.name = "SpeechBubble"
+	_speech_bubble.position = Vector3(0.0, 3.05, 0.0)
+	_speech_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_speech_bubble.font_size = 22
+	_speech_bubble.pixel_size = 0.0038
+	_speech_bubble.outline_size = 8
+	_speech_bubble.outline_modulate = Color(0.12, 0.17, 0.14, 0.95)
+	_speech_bubble.modulate = Color(1.0, 1.0, 0.88)
+	_speech_bubble.visible = false
+	add_child(_speech_bubble)
 	up_direction = Vector3.UP
 	floor_snap_length = 0.3
+	_load_memory()
+	_remember("I woke up in the island camp.")
 
 func _process(delta: float) -> void:
-	hunger = maxf(0.0, hunger - HUNGER_DRAIN * delta)
+	hunger = maxf(0.0, hunger - 1.1 * delta)
+	energy = maxf(0.0, energy - 0.12 * delta)
+	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	_scan_clock += delta
-	if state == "idle" and hunger <= SEEK_THRESHOLD:
-		state = "seek_food"
+	_think_clock += delta
+	_save_clock += delta
+	if _speech_time > 0.0:
+		_speech_time -= delta
+		if _speech_time <= 0.0:
+			_speech_bubble.visible = false
+	if _scan_clock >= 1.25:
+		_scan_clock = 0.0
+		_scan_world()
+	if _think_clock >= 0.5:
+		_think_clock = 0.0
+		_choose_goal()
 	if state == "seek_food":
-		if _scan_clock >= SCAN_INTERVAL:
-			_scan_clock = 0.0
-			_select_food()
 		if is_instance_valid(target):
-			_move_to_food(delta)
+			_move_to_food()
 	elif state == "collect_food":
 		_collect_food_target()
 	elif state == "eat":
@@ -58,11 +102,23 @@ func _process(delta: float) -> void:
 			_eat_clock = 0.0
 			if bool(_resources.call("consume", "fruit")):
 				hunger = minf(100.0, hunger + 32.0)
-			state = "idle" if hunger > SEEK_THRESHOLD else "seek_food"
-	_status_clock += delta
-	if _nameplate != null and _status_clock >= 0.5:
-		_status_clock = 0.0
-		_nameplate.text = "Resident  •  %s  •  %d%%" % [state.to_upper(), roundi(hunger)]
+				_remember("I collected and ate fruit to satisfy my hunger.")
+				say("That helped. I was getting hungry.")
+			state = "idle" if hunger > 65.0 else "seek_food"
+	elif state == "explore":
+		_move_to_explore_target(delta)
+	elif state == "rest":
+		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
+		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
+		energy = minf(100.0, energy + 4.0 * delta)
+		if energy >= 65.0:
+			state = "idle"
+			_remember("I rested and recovered my energy.")
+	elif state == "approach_player":
+		_move_toward_player()
+	if _save_clock >= 30.0:
+		_save_clock = 0.0
+		_save_memory()
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -70,6 +126,50 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+
+func _scan_world() -> void:
+	var seen := 0
+	for candidate in get_tree().get_nodes_in_group("survival_interactables"):
+		if seen >= MAX_WORLD_FACTS:
+			break
+		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance > 24.0:
+			continue
+		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
+		var fact_id := str(observation.get("id", candidate.name))
+		_world_facts[fact_id] = {"kind": str(observation.get("kind", "unknown")), "position": candidate.global_position, "distance": distance, "available": bool(observation.get("available", false)), "observed_at": Time.get_ticks_msec()}
+		seen += 1
+	var now := Time.get_ticks_msec()
+	for fact_id in _world_facts.keys():
+		if now - int(_world_facts[fact_id].get("observed_at", 0)) > 60000:
+			_world_facts.erase(fact_id)
+	while _world_facts.size() > MAX_WORLD_FACTS:
+		_world_facts.erase(_world_facts.keys()[0])
+
+func _choose_goal() -> void:
+	if state in ["collect_food", "eat", "approach_player", "rest"]:
+		return
+	if hunger <= 65.0:
+		state = "seek_food"
+		if not is_instance_valid(target):
+			_select_food()
+		return
+	if energy < 25.0:
+		state = "rest"
+		return
+	if state == "seek_food":
+		state = "idle"
+		target = null
+	if _explore_clock <= 0.0:
+		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
+		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
+		_explore_target.x = clampf(_explore_target.x, -27.0, 27.0)
+		_explore_target.z = clampf(_explore_target.z, -27.0, 27.0)
+		state = "explore"
+	else:
+		_explore_clock -= 0.5
 
 func _select_food() -> void:
 	target = null
@@ -85,10 +185,8 @@ func _select_food() -> void:
 			target = candidate
 	if target == null:
 		state = "idle"
-		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED)
-		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED)
 
-func _move_to_food(delta: float) -> void:
+func _move_to_food() -> void:
 	if not is_instance_valid(target):
 		state = "seek_food"
 		return
@@ -105,15 +203,139 @@ func _move_to_food(delta: float) -> void:
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
 
-
 func _collect_food_target() -> void:
 	if not is_instance_valid(target):
 		state = "seek_food"
 		return
 	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
 		target = null
-		_scan_clock = 0.0
 		state = "seek_food"
 		return
+	_remember("I found a fruit tree and collected fruit.")
 	state = "eat"
 	_eat_clock = 0.0
+	target = null
+
+func _move_to_explore_target(delta: float) -> void:
+	var offset := _explore_target - global_position
+	offset.y = 0.0
+	if offset.length() < 0.8:
+		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
+		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
+		state = "idle"
+		curiosity = maxf(0.0, curiosity - 12.0)
+		_remember("I explored a nearby part of the island.")
+		return
+	var direction := offset.normalized()
+	velocity.x = direction.x * MOVE_SPEED * 0.65
+	velocity.z = direction.z * MOVE_SPEED * 0.65
+	rotation.y = atan2(-direction.x, -direction.z)
+
+func _move_toward_player() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		state = "idle"
+		return
+	var offset := player.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= 2.6:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		state = "idle"
+		return
+	var direction := offset.normalized()
+	velocity.x = direction.x * MOVE_SPEED * 0.7
+	velocity.z = direction.z * MOVE_SPEED * 0.7
+	rotation.y = atan2(-direction.x, -direction.z)
+
+func receive_player_message(message: String) -> String:
+	var cleaned := message.strip_edges()
+	if cleaned.is_empty():
+		return ""
+	_remember("The player told me: " + cleaned.left(150))
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
+		state = "approach_player"
+	var reply := _make_contextual_reply(cleaned)
+	say(reply)
+	return reply
+
+func _make_contextual_reply(message: String) -> String:
+	var lower := message.to_lower()
+	if lower.contains("hello") or lower.contains("hi") or lower.contains("hey"):
+		return "Hello. I'm Frankenstein, though you can call me Frank."
+	if lower.contains("your name") or lower.contains("who are you"):
+		return "My name is Frankenstein. Frank is fine."
+	if lower.contains("what are you doing") or lower.contains("what are you up to"):
+		return "I'm %s. I'm trying to understand this island." % state.replace("_", " ")
+	if lower.contains("hungry") or lower.contains("food") or lower.contains("eat"):
+		return "My hunger is at %d percent. I look for fruit when I need food." % roundi(hunger)
+	if lower.contains("remember") or lower.contains("memory"):
+		if _memories.is_empty():
+			return "I'm still learning about this place."
+		return "I remember: " + str(_memories.back().get("event", "exploring this island"))
+	if lower.contains("where") or lower.contains("around"):
+		return "I've noticed %d useful things nearby. I only know what I've observed." % _world_facts.size()
+	if lower.contains("how are you"):
+		return "I'm doing alright. My energy is %d percent." % roundi(energy)
+	return "I heard you say: %s. I'm still learning, so I won't pretend to know more than I do." % message.left(72)
+
+func say(words: String) -> void:
+	if _speech_bubble == null:
+		return
+	_speech_bubble.text = _wrap_speech(words, 28)
+	_speech_bubble.visible = true
+	_speech_time = 5.5
+
+func _wrap_speech(words: String, limit: int) -> String:
+	var result := ""
+	var line := ""
+	for word in words.split(" "):
+		if line.length() > 0 and line.length() + word.length() + 1 > limit:
+			result += line + "\n"
+			line = word
+		else:
+			line = word if line.is_empty() else line + " " + word
+	if not line.is_empty():
+		result += line
+	return result
+
+func _remember(event_text: String) -> void:
+	_memories.append({"event": event_text.left(180), "time": Time.get_ticks_msec()})
+	while _memories.size() > MAX_MEMORIES:
+		_memories.pop_front()
+	if _resources != null:
+		_save_memory()
+
+func _save_memory() -> void:
+	var config := ConfigFile.new()
+	config.set_value("meta", "schema_version", 1)
+	config.set_value("identity", "actor_id", stable_actor_id)
+	config.set_value("identity", "name", "FRANKENSTEIN")
+	config.set_value("persona", "traits", traits)
+	config.set_value("state", "hunger", hunger)
+	config.set_value("state", "energy", energy)
+	config.set_value("state", "curiosity", curiosity)
+	config.set_value("memory", "episodes", _memories)
+	config.save(MEMORY_PATH)
+
+func _load_memory() -> void:
+	var config := ConfigFile.new()
+	if config.load(MEMORY_PATH) != OK:
+		return
+	if int(config.get_value("meta", "schema_version", 0)) != 1:
+		return
+	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
+	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
+	energy = clampf(float(config.get_value("state", "energy", energy)), 0.0, 100.0)
+	curiosity = clampf(float(config.get_value("state", "curiosity", curiosity)), 0.0, 100.0)
+	var saved_traits: Variant = config.get_value("persona", "traits", traits)
+	if saved_traits is Dictionary:
+		traits = saved_traits
+	var episodes: Variant = config.get_value("memory", "episodes", [])
+	if episodes is Array:
+		for episode in episodes:
+			if episode is Dictionary and episode.has("event"):
+				_memories.append(episode)
+	while _memories.size() > MAX_MEMORIES:
+		_memories.pop_front()

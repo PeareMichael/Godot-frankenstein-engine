@@ -36,6 +36,15 @@ Before each sprint:
 5. Execute continuously within the approved scope.
 6. Report only evidence-backed progress, completed work and blockers.
 
+## Advanced sprint deep-review and APK gate
+- This rule applies to every advanced sprint duration, including 20, 30, 60, 70 minutes and other owner-specified durations.
+- Reserve the final portion of the sprint for a dedicated deep review. For the current 70-minute Gen 11 sprint, the final 10 minutes are protected for this purpose.
+- Inspect the full change set and runtime behaviour for defects, regressions, performance/resource risks, incomplete requirements, compatibility issues, save-data hazards and unsafe assumptions.
+- Present an explicit problem/fix checklist. Resolve required fixes and verify them with the directly affected tests plus the relevant regression suite.
+- Do not start or build the Android APK until the review is complete, the checklist is resolved, and verification passes. If a critical issue remains, mark the build blocked and report it rather than producing an APK with known critical defects.
+- If fixes are completed after the time-boxed sprint, rerun the required validation before starting the APK workflow. The APK workflow may finish after the sprint.
+- This review gate supplements the existing sprint workflow and does not change approval boundaries for merge, production signing, release, publication, deployment or installation.
+
 ## Verification
 - Use Godot 4.8 headless project import, scene smoke tests and Android export-preset checks in GitHub Actions.
 - Add structural or behaviour tests for each new vertical slice.
