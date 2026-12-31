@@ -70,7 +70,7 @@ func condition_summary(hunger: float, hydration: float, stamina: float) -> Strin
 		conditions.append("tired")
 	if conditions.is_empty():
 		return "I feel well and have enough energy to explore."
-	return "I feel " + ", ".join(conditions) + "."
+	return "I feel " + ", ".join(PackedStringArray(conditions)) + "."
 
 func save_state() -> Dictionary:
 	return {"health": health}
