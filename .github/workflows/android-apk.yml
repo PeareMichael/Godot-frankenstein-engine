@@ -84,6 +84,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Gen10-Godot-Frankenstein-Engine-Android
-          path: build/artifacts/Gen9-Godot-Frankenstein-Engine.apk
+          path: build/artifacts/Gen10-Godot-Frankenstein-Engine.apk
           if-no-files-found: error
           retention-days: 7
