@@ -8,6 +8,7 @@ on:
       - feature/gen13-deep-review-fixes
       - feature/gen14-curiosity-social-learning
       - feature/gen15-autonomous-world-foundations
+      - feature/gen16-integrated-survival-discovery
   pull_request:
     paths:
       - "project.godot"
@@ -58,3 +59,13 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 14 social learning, player identity, teaching, item transfer plus Gen 13/12/11/10/9/8/7 regressions" /tmp/gen10-smoke.log
+      - name: Verify Gen 16 survival and material experimentation
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen16_survival_test.gd --quit-after 120 2>&1 | tee /tmp/gen16-survival.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen16-survival.log; then
+            echo "Gen 16 survival or material experiment test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 16 survival capability model, condition awareness, persistence and material experiment foundations" /tmp/gen16-survival.log
+
