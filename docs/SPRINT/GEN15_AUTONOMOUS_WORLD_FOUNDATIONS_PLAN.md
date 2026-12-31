@@ -88,3 +88,37 @@ Report:
 - CI/test results and exact commit.
 - Remaining limitations and known risks.
 - Recommended next step towards environmental manipulation, material transformation and independent learning.
+
+
+## Initial sprint implementation report
+
+### Delivered
+
+- Added `scripts/world_object_affordance.gd`, a reusable capability contract for loose physical materials. It exposes a stable object ID, material type, mass, pickup eligibility and supported inspect/pick-up/move/drop actions.
+- Registered the six existing loose physics props as manipulatable world objects, alternating their material metadata between wood and stone.
+- Extended Frank's autonomous decision loop to occasionally select a nearby suitable object when urgent survival needs do not take priority.
+- Added approach, pickup, short carry and release behaviour. Carried objects follow Frank; on release they return to the physics simulation.
+- Added a memory of the material Frank picked up and the fact that he moved/rearranged it.
+- Survival priorities interrupt object handling safely and clear an abandoned approach target.
+- Added smoke/regression assertions for affordances, selection at a distance, approach, pickup, carry-follow, release and memory persistence.
+
+### Validation evidence
+
+- Godot 4.8 project import/resource validation: passed.
+- Main-scene startup smoke test: passed.
+- Full regression suite, including Gen 15 object handling and retained earlier-generation checks: passed.
+- Push workflow run: [52996920019](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52996920019) — success.
+- Pull-request workflow run: [52996929398](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52996929398) — success.
+- Validated source commit: `b83f2dfe6e979df5ffea61403e85d71419cf665d`.
+
+### Limitations and next dependencies
+
+- The current manipulatable examples are the six existing simple physics props; their wood/stone labels are data metadata, not yet detailed natural stick/rock assets.
+- Frank can move an object, but does not yet dig terrain, sharpen sticks, break or combine materials, craft tools, or use tools to affect other objects.
+- World-object position changes are not yet saved as persistent world state across application restarts.
+- The carry interaction is a deliberately small proof of concept, not yet a general-purpose manipulation/physics solver.
+- No owner-device acceptance was performed and no APK was built.
+
+### Sprint boundary
+
+No merge, signing, release, publication, deployment or installation was performed. PR #17 remains a draft and unmerged.
