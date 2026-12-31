@@ -40,8 +40,8 @@ func _run() -> void:
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
 	assert(player.camera_pivot.rotation.x > 0.1, "Opening camera must look down enough to frame the island and camp")
 	assert(is_equal_approx(player.rotation.y, PI), "Player must initially face the central camp")
-	assert(player.interaction_ray.target_position.length() >= spring_arm.spring_length + 3.5, "Interaction ray must reach from the offset camera to objects in front of the player")
 	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
+	assert(player.interaction_ray.target_position.length() >= spring_arm.spring_length + 3.5, "Interaction ray must reach from the offset camera to objects in front of the player")
 	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
 	assert(player.camera.near <= 0.1 and player.camera.far >= 200.0, "Camera must see the expanded island")
 	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
@@ -111,6 +111,19 @@ func _run() -> void:
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
 	assert(player.interaction_ray.get_collider() == fishing, "Camera interaction ray must identify the fishing spot")
+	# Verify that a physical prop can also be selected through the camera ray.
+	var prop := get_nodes_in_group("grabbable")[0] as RigidBody3D
+	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
+	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
+	player.rotation.y = PI
+	player.camera_pivot.rotation.x = deg_to_rad(3.0)
+	await physics_frame
+	player.interaction_ray.force_raycast_update()
+	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real grabbable prop")
+	player.touch_interact()
+	assert(player.held_body == prop, "Player must be able to grab a prop through the camera ray")
+	player.touch_throw()
+	assert(player.held_body == null, "Player must be able to release and throw a grabbed prop")
 	player.position = Vector3(3.5, float(world.call("_terrain_height", Vector2(3.5, -5.5))) + 0.06, -5.5)
 	player.rotation.y = PI
 	player.camera_pivot.rotation.x = deg_to_rad(16.0)
@@ -137,7 +150,7 @@ func _run() -> void:
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
 	var safe_position := player.global_position
-	player.global_position = Vector3(100.0, -3.0, 0.0)
+	player.global_position = Vector3(100.0, -4.0, 0.0)
 	await physics_frame
 	await physics_frame
 	assert(player.global_position.distance_to(safe_position) < 0.5, "Deep-water recovery must return the player to the saved safe spawn")

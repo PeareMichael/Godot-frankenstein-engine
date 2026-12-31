@@ -32,6 +32,7 @@ var recovery_rotation := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
+	interaction_ray.add_exception(self)
 	interaction_ray.target_position = Vector3(0.0, 0.0, -(spring_arm.spring_length + interaction_reach))
 	up_direction = Vector3.UP
 	floor_snap_length = 0.35
