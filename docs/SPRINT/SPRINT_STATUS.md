@@ -1,8 +1,8 @@
 # Godot Frankenstein Engine — Sprint Status
 
-## Active generation: Gen 9 — Android Playability & World Polish
+## Latest implemented generation: Gen 9 — Android Playability & World Polish
 
-Status: implementation in progress; Godot 4.8 validation passed; Android debug export running; physical-device acceptance pending.
+Status: implementation and CI delivery complete; physical-device acceptance pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen9-android-playability-polish`.
@@ -12,8 +12,22 @@ Status: implementation in progress; Godot 4.8 validation passed; Android debug e
 - Owner-authorised sprint duration: 20 minutes.
 - Completed: default virtual joystick with D-pad/swipe alternatives; player movement integration; arm capsule alignment; deferred nonessential decoration; shared material cache; startup timing; generation-first APK naming.
 - Godot 4.8 validation run `52963383696` — SUCCESS, including forward/lateral joystick movement and preserved Gen 8/Gen 7 regressions.
-- Android debug export run `52963383628` — in progress at last check.
-- No merge, production signing, release, publication, deployment or installation.
+- Android debug export run `52963383628` — SUCCESS. APK archive verification and artifact upload passed.
+- Artifact: `Gen9-Godot-Frankenstein-Engine-Android`, ID `18328483725`, ZIP size 55,110,143 bytes; expires 2027-01-07.
+- APK source code matches current Gen 9 branch; two commits after the workflow SHA changed documentation only.
+- Gen 9 draft PR #10 remains open and unmerged. No production signing, release, publication, deployment or installation.
+
+## Prepared next generation: Gen 10 — First AI, Survival Resources & Compact Island
+
+Status: **prepared only; implementation not started**. Waiting for the owner's separate Start/Go instruction.
+
+- Branch: `feature/gen10-first-ai-survival-resources`.
+- Preparation base: Gen 9 source head `31936ddf252226f007b1a078fb066d25e7f5eeda`.
+- Preparation commit: `4ab1734c39461fc7df2f0cba7cd7811386498280`.
+- Plan: [Gen 10 — First AI, Survival Resources & Compact Island](GEN10_FIRST_AI_SURVIVAL_RESOURCES_PLAN.md).
+- Planned duration: 20 minutes.
+- Scope: data-defined resources and actor inventory; player starts with a fishing rod; fruit-bearing resource tree; fish-stock pond; first hungry AI that seeks and eats fruit through the shared interaction contract; island reduced from 120 m to about 84 m diameter while retaining 1 m/unit scale, the existing shelter/house and campfire.
+- No implementation code, build, merge, release or installation has been started for Gen 10.
 
 ## Previous generation: Gen 8 — World Scale & Island Reconstruction
 
