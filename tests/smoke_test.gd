@@ -1,5 +1,5 @@
 extends SceneTree
-## Gen 8 world-scale, terrain, camp and Gen 7 gameplay regression checks.
+## Gen 10 resource/AI acceptance with Gen 9/8/7 gameplay regression checks.
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -92,6 +92,25 @@ func _run() -> void:
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
+	assert(resources.call("has_tool", "fishing_rod"), "Player must start with a fishing rod")
+	assert(resources.call("get_count", "fishing_rod") == 1, "Player must start with exactly one fishing rod")
+	assert(resources.call("get_definition", "fruit").get("edible", false), "Fruit must be defined as edible")
+	resources.call("add", "fruit", 2)
+	assert(resources.call("get_count", "fruit") == 2, "Inventory must add and count fruit")
+	assert(resources.call("consume", "fruit") and resources.call("get_count", "fruit") == 1, "Inventory must consume edible items")
+	assert(not resources.call("consume", "wood"), "Non-edible materials must not be consumable")
+	var fruit_tree := world.get_node_or_null("FruitTree")
+	assert(fruit_tree != null and fruit_tree.is_in_group("food_source"), "A visible fruit source must exist")
+	assert(fruit_tree.call("can_interact", player), "Fruit source must be collectable")
+	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) > 0, "Fruit stock must be observable")
+	var pond := world.get_node_or_null("InlandPond")
+	assert(pond != null and pond.is_in_group("inland_pond"), "Functional inland pond must exist")
+	assert(pond.call("get_observation", player).get("fish_stock", 0) > 0, "Pond fish stock must be observable")
+	var resident := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
+	assert(resident != null and resident.is_in_group("autonomous_ai"), "Exactly one autonomous resident must spawn")
+	assert(resident.get_node_or_null("CameraPivot") == null and resident.get_node_or_null("TouchRoot") == null, "AI must not inherit player camera or touch HUD")
+	assert(resident.get_node_or_null("ActorResources") != null, "AI must have its own actor inventory")
+	assert(resident.get_node_or_null("CharacterVisual") != null, "AI must reuse the shared character visual")
 	assert(resources.call("has_tool", "fishing_rod"), "Player must start with one usable fishing rod")
 	assert(resources.call("get_count", "fishing_rod") == 1, "Fishing rod must be a unique non-stackable tool")
 	assert(resources.call("get_inventory_snapshot").has("fruit"), "Inventory must expose data-defined fruit")
