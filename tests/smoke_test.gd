@@ -431,6 +431,8 @@ func _run() -> void:
 	var nearest_resource_distance := INF
 	for candidate in manipulable_objects:
 		if candidate is RigidBody3D and candidate.is_in_group("natural_resources"):
+			if candidate.name in ["gen19_natural_wood_001", "gen19_natural_stone_002"]:
+				continue
 			var candidate_distance := resident.global_position.distance_to(candidate.global_position)
 			if candidate_distance < nearest_resource_distance:
 				nearest_resource_distance = candidate_distance
