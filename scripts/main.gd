@@ -280,7 +280,7 @@ func _build_survival_world() -> void:
 	_add_camp_prop(camp_point + Vector2(1.1, 0.2), Vector3(0.9, 0.22, 0.28), Color(0.32, 0.19, 0.10), "LogSeat")
 	_add_camp_prop(camp_point + Vector2(-0.9, -0.2), Vector3(0.8, 0.18, 0.5), Color(0.48, 0.38, 0.25), "Bedroll")
 	# A shoreline marker is visible and targetable from the beach.
-	var fish_point := Vector2(13.2, 0.0)
+	var fish_point := Vector2(16.0, 0.0)
 	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fish_point)
 	var ripple := MeshInstance3D.new()
 	var ripple_mesh := CylinderMesh.new()
