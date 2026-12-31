@@ -1,5 +1,5 @@
 name: Godot 4.8 validation
-# Gen 8 extended 60-minute regression hardening.
+# Gen 9 Android playability and Gen 8 regression validation.
 
 on:
   workflow_dispatch:
@@ -42,14 +42,14 @@ jobs:
             echo "Main scene emitted a runtime error."
             exit 1
           fi
-          grep -q "GEN8 WORLD:" /tmp/main-scene.log
+          grep -q "GEN9 WORLD:" /tmp/main-scene.log
 
       - name: Verify island, rig, controls and interactions
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen8-smoke.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen8-smoke.log; then
-            echo "Gen 8 regression test emitted an error."
+            echo "Gen 9 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 8 island scale, irregular coast, coastal wall, deep-water recovery, camera framing, interaction ray reach, terrain-following paths, physical camp, tree proportions, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log
+          grep -q "PASS: Gen 9 virtual joystick, arm alignment, Gen 8 island/coast/camp regressions, Gen 7 movement/rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log

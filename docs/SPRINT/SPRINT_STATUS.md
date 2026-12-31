@@ -1,6 +1,21 @@
 # Godot Frankenstein Engine — Sprint Status
 
-## Active generation: Gen 8 — World Scale & Island Reconstruction
+## Active generation: Gen 9 — Android Playability & World Polish
+
+Status: implementation in progress; Godot 4.8 validation passed; Android debug export running; physical-device acceptance pending.
+
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen9-android-playability-polish`.
+- Base: Gen 8 commit `4493a6931e127c02b6ded64955ff0f7fb52aae53`.
+- Draft PR #10: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/10
+- Plan: [Gen 9 — Android Playability & World Polish](GEN9_ANDROID_PLAYABILITY_POLISH_PLAN.md).
+- Owner-authorised sprint duration: 20 minutes.
+- Completed: default virtual joystick with D-pad/swipe alternatives; player movement integration; arm capsule alignment; deferred nonessential decoration; shared material cache; startup timing; generation-first APK naming.
+- Godot 4.8 validation run `52963383696` — SUCCESS, including forward/lateral joystick movement and preserved Gen 8/Gen 7 regressions.
+- Android debug export run `52963383628` — in progress at last check.
+- No merge, production signing, release, publication, deployment or installation.
+
+## Previous generation: Gen 8 — World Scale & Island Reconstruction
 
 Status: post-review code and Android build validated; physical-device acceptance pending.
 

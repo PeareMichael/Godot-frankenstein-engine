@@ -50,6 +50,9 @@ func _run() -> void:
 	var skeleton := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 	assert(skeleton != null and skeleton.get_bone_count() >= 18, "Reusable humanoid skeleton must exist")
 	assert(skeleton.find_bone("head") >= 0 and skeleton.find_bone("upper_leg.L") >= 0 and skeleton.find_bone("hand.R") >= 0, "Humanoid bone names must be stable")
+	var upper_arm_attachment := skeleton.get_node("Attach_upper_arm_L") as BoneAttachment3D
+	var upper_arm_mesh := upper_arm_attachment.get_child(0) as MeshInstance3D
+	assert(absf((upper_arm_mesh.quaternion * Vector3.DOWN).x) > 0.85, "Upper-arm capsule must align along the arm bone instead of pointing vertically")
 	assert(get_nodes_in_group("grabbable").size() == 6, "All six grabbable props must remain")
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 
@@ -137,15 +140,23 @@ func _run() -> void:
 	await create_timer(3.2).timeout
 	assert(resources.call("get_count", "cooked_fish") == 1, "Cooking timer must produce cooked fish")
 
-	assert(player.control_mode == "dpad", "D-pad must be the first-run default")
+	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
 	player.set_control_mode("swipe")
 	assert(player.control_mode == "swipe", "Swipe movement mode must remain selectable")
 	player.set_control_mode("dpad")
+	assert(player.control_mode == "dpad", "D-pad movement mode must remain selectable")
+	player.set_control_mode("joystick")
+	player.set_virtual_joystick_input(Vector2(0.0, -1.0))
+	assert(player._movement_input().is_equal_approx(Vector2(0.0, -1.0)), "Virtual joystick input must reach the shared player movement path")
+	player.set_virtual_joystick_input(Vector2.ZERO)
+	assert(player._movement_input().is_zero_approx(), "Releasing the virtual joystick must stop its movement input")
 	var hud := CanvasLayer.new()
 	hud.set_script(load("res://scripts/touch_hud.gd"))
 	root.add_child(hud)
 	hud.call("setup", player)
 	assert(hud.get_child_count() > 0, "Touch HUD must construct")
+	var joystick := hud.get_node_or_null("TouchRoot/VirtualJoystick")
+	assert(joystick != null and joystick.has_signal("vector_changed"), "Touch HUD must expose a working virtual joystick control")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
@@ -154,11 +165,25 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	assert(player.global_position.distance_to(safe_position) < 0.5, "Deep-water recovery must return the player to the saved safe spawn")
+	player.set_control_mode("dpad")
 	var start_position := player.global_position
 	Input.action_press("move_forward")
 	for _frame in range(30):
 		await physics_frame
 	Input.action_release("move_forward")
-	assert(player.global_position.distance_to(start_position) > 0.35, "Default D-pad movement input must move the grounded player")
-	print("PASS: Gen 8 island scale, irregular coast, coastal wall, deep-water recovery, camera framing, interaction ray reach, terrain-following paths, physical camp, tree proportions, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
+	assert(player.global_position.distance_to(start_position) > 0.35, "D-pad fallback must move the grounded player")
+	player.set_control_mode("joystick")
+	player.set_virtual_joystick_input(Vector2(0.0, -1.0))
+	var joystick_forward_start := player.global_position
+	for _frame in range(30):
+		await physics_frame
+	player.set_virtual_joystick_input(Vector2.ZERO)
+	assert(player.global_position.distance_to(joystick_forward_start) > 0.35, "Virtual joystick forward input must move the grounded player")
+	player.set_virtual_joystick_input(Vector2(1.0, 0.0))
+	var joystick_lateral_start := player.global_position
+	for _frame in range(30):
+		await physics_frame
+	player.set_virtual_joystick_input(Vector2.ZERO)
+	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
+	print("PASS: Gen 9 virtual joystick, arm alignment, Gen 8 island/coast/camp regressions, Gen 7 movement/rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
 	quit(0)
