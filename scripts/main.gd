@@ -27,6 +27,7 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
+	_print_planet_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
 	for item in get_tree().get_nodes_in_group("grabbable"):
@@ -48,6 +49,13 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.58, 0.68, 0.76)
 	environment.ambient_light_energy = 0.8
+	# Lightweight depth haze: supported by the Compatibility renderer, with no volumetrics.
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.58, 0.72, 0.79)
+	environment.fog_density = 0.006
+	environment.fog_depth_enabled = true
+	environment.fog_depth_begin = 9.0
+	environment.fog_depth_end = 36.0
 	world.environment = environment
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -271,3 +279,10 @@ func _add_reticle() -> void:
 	reticle.add_theme_font_size_override("font_size", 24)
 	overlay.add_child(reticle)
 	add_child(overlay)
+
+func _print_planet_diagnostics(player: CharacterBody3D) -> void:
+	if not OS.is_debug_build():
+		return
+	var eye_radius := player.camera.global_position.length()
+	var horizon_distance := sqrt(maxf(0.0, eye_radius * eye_radius - PLANET_RADIUS * PLANET_RADIUS))
+	print("GEN5 WORLD: radius=%.2f centre=%s player_radial=%.2f theoretical_horizon=%.2fm terrain_rings=%d segments=%d" % [PLANET_RADIUS, Vector3.ZERO, player.global_position.length(), horizon_distance, TERRAIN_RINGS, TERRAIN_SEGMENTS])
