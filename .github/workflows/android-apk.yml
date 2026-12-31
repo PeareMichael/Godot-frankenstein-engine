@@ -1,4 +1,5 @@
 name: Android debug APK
+# Gen 8 extended 60-minute Android artifact verification.
 
 # Generation-first artifact naming is mandatory.
 on:
