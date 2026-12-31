@@ -237,3 +237,23 @@ The first implementation phase delivered the island, coastline, terrain collisio
 - Artifact ID `18306184516`; ZIP size 55,098,385 bytes; SHA-256 `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
 - Download: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516
 - Owner installation and visual/gameplay testing remain outstanding; CI is not physical-device acceptance.
+
+
+## Post-sprint detailed review and remediation
+
+A source-level review after the original sprint found several gaps not covered by the original structural smoke test. The following remediations have been committed; they remain subject to fresh CI and owner-device verification.
+
+- **Coastal edge:** generated a visible low-poly coastal side wall from the outer terrain ring down to the underwater boundary, with matching concave collision.
+- **Water escape/recovery:** added a deep-water Area3D recovery volume plus a last-resort below-world check. The player returns to the saved safe spawn and drops any held object.
+- **Fishing placement:** moved the interaction marker to accessible beach terrain above sea level; its visible ripple is offset to the actual sea surface just beyond the coastline.
+- **Camera and reach:** the initial character faces the central camp and the camera begins with a deliberate downward angle. The interaction ray now extends the spring-arm distance plus the usable forward reach, and excludes the player body. Carried objects are positioned relative to the player, not the offset camera.
+- **Camp physicality:** shelter roof panels and back wall now have collision; bedroll and log seats also have matching simple collision. Storage and posts retain their existing collision.
+- **Trail placement:** path segments sample both ends of each segment, use a matching slope and extend toward the shoreline rather than stopping short.
+- **Scale configuration:** shared constants now cover shore placement, coastal depth, trail spacing/width and shelter-post height alongside the existing metre/player/island constants.
+- **Acceptance tests:** added spatial assertions for shore height and ripple sea level; coastal wall and water recovery checks; opening camera and ray reach checks; actual ray targeting for fishing and a grabbable prop; grab/throw verification; and camp/path collision checks.
+
+### Review validation rule
+
+The first remediation CI attempt exposed a GDScript inference issue in trail coordinate variables. It was fixed by explicitly typing the Vector2 values. The corrected source must be tested by a fresh Godot 4.8 run and a fresh Android export. Earlier CI results for the original Gen 8 implementation do not validate these post-review changes.
+
+Physical Xperia L3 / Android 8.1 visual, performance and gameplay acceptance remains outstanding. No merge, production signing, release, publication, deployment or installation is authorised by this review.
