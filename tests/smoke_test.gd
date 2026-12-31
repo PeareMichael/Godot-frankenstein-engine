@@ -68,7 +68,7 @@ func _run() -> void:
 	var harvest_trunk := harvest_tree.get_node("HarvestTrunk") as MeshInstance3D
 	assert((harvest_trunk.mesh as CylinderMesh).height >= 3.0, "Harvestable trees must use world scale")
 
-\tassert(world.get_node_or_null("CentralBaseCamp") == null, "New worlds must not create a central base camp")
+	assert(world.get_node_or_null("CentralBaseCamp") == null, "New worlds must not create a central base camp")
 	assert(get_nodes_in_group("central_base_camp").is_empty(), "No central camp group may be present")
 	assert(get_nodes_in_group("frank_rest_spot").is_empty(), "New worlds must not contain a prebuilt bedroll")
 	assert(get_nodes_in_group("camp_trail_segment").is_empty(), "New worlds must not contain camp paths")
