@@ -11,6 +11,7 @@ on:
       - feature/gen16-integrated-survival-discovery
       - feature/gen17-conversation-intelligence
       - feature/gen18-local-ai-runtime
+      - feature/gen18b-litertlm-runtime-spike
   pull_request:
     paths:
       - "project.godot"
