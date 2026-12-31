@@ -76,7 +76,8 @@ jobs:
         run: |
           APK="build/android/GodotFrankensteinEngine-debug.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | grep -F "package: name='com.pearemichael.godotfrankensteinengine'"
+          SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK_PATH/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.pearemichael.godotfrankensteinengine'"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
