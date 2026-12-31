@@ -2,6 +2,7 @@ extends RigidBody3D
 ## Physical natural resource with stable identity and inspectable material properties.
 
 @export var stable_resource_id := "natural_resource"
+var stable_object_id := "natural_resource"
 @export_enum("wood", "stone") var material_kind := "wood"
 @export_range(0.05, 100.0, 0.05) var material_mass := 0.5
 @export_range(0.0, 100.0, 0.5) var hardness := 20.0
@@ -9,6 +10,7 @@ extends RigidBody3D
 @export var pickup_allowed := true
 
 func _ready() -> void:
+	stable_object_id = stable_resource_id
 	add_to_group("world_manipulable")
 	add_to_group("natural_resources")
 	add_to_group("survival_interactables")
