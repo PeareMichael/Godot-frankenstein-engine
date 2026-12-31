@@ -31,5 +31,15 @@ func _run() -> void:
 	assert(not bool(inventory.call("has_tool", "fishing_rod")), "New players must not receive a starter fishing rod")
 	assert(not bool(inventory.call("has_tool", "sharpened_stick")), "New players must not receive a starter crafted tool")
 
+	var resident := world.get_node_or_null("FirstAutonomousResident")
+	assert(resident != null, "Frank must spawn in the fresh world")
+	var frank_inventory := resident.get_node_or_null("ActorResources")
+	assert(frank_inventory != null, "Frank's inventory system must remain available")
+	for item_id in frank_inventory.call("get_inventory_snapshot").keys():
+		assert(int(frank_inventory.call("get_count", str(item_id))) == 0, "Frank must begin with no carried supplies or tools")
+	assert(str(resident.get("player_name")).is_empty(), "A fresh Gen19 start must not inherit a previous player's name")
+	assert((resident.get("_learned_facts") as Dictionary).is_empty(), "A fresh Gen19 start must not inherit previously taught facts")
+	assert((resident.get("_memories") as Array).size() == 1, "Frank must begin with only his first waking observation")
+
 	print("PASS: Gen 19 resource-only new world, distributed natural resources, retained harvestables and no starter equipment")
 	quit()
