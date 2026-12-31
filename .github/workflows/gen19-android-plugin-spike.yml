@@ -1,0 +1,73 @@
+name: Gen 19 Android Plugin Dependency Spike
+
+on:
+  push:
+    branches:
+      - feature/gen19-integrated-local-ai-new-world
+    paths:
+      - "android/local-ai/**"
+      - ".github/workflows/gen19-android-plugin-spike.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-and-inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out Gen 19
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Download pinned Gradle 8.14.3
+        run: |
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          /tmp/gradle-8.14.3/bin/gradle --version
+
+      - name: Resolve dependencies and compile Godot Android plugin
+        working-directory: android/local-ai
+        run: |
+          /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:dependencies --configuration debugRuntimeClasspath | tee /tmp/gen19-dependencies.txt
+          /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:assembleDebug
+
+      - name: Inspect resolved LiteRT-LM AARs and native ABI inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/gen19-evidence
+          cp /tmp/gen19-dependencies.txt build/gen19-evidence/dependencies.txt
+          : > build/gen19-evidence/native-abi-inventory.txt
+          find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "*.aar" -print0 | while IFS= read -r -d '' aar; do
+            entries="$(unzip -Z1 "$aar" | grep -E '^jni/[^/]+/[^/]+\.so$' || true)"
+            if [[ -n "$entries" ]]; then
+              printf '\nAAR: %s\n%s\n' "$aar" "$entries" >> build/gen19-evidence/native-abi-inventory.txt
+            fi
+          done
+          find "$HOME/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm" -type f -maxdepth 8 -print > build/gen19-evidence/litertlm-resolved-files.txt
+          cp android/local-ai/plugin/build/outputs/aar/FrankensteinLocalAI-debug.aar build/gen19-evidence/
+          unzip -Z1 build/gen19-evidence/FrankensteinLocalAI-debug.aar > build/gen19-evidence/plugin-aar-contents.txt
+          cat build/gen19-evidence/native-abi-inventory.txt
+          test -s build/gen19-evidence/native-abi-inventory.txt
+
+      - name: Upload plugin and dependency evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gen19-Android-Plugin-Spike-Evidence
+          path: build/gen19-evidence/
+          if-no-files-found: error
+          retention-days: 30
