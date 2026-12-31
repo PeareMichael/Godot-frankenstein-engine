@@ -2,7 +2,7 @@ name: Gen 17 Android APK
 on:
   push:
     branches:
-      - feature/gen17-integrated-survival-discovery
+      - feature/gen17-conversation-intelligence
   workflow_dispatch:
 
 permissions:
