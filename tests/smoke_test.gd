@@ -1,3 +1,4 @@
+# Gen 4 regression coverage: responsive locomotion, split-touch reset and dynamic object handling.
 extends SceneTree
 
 func _initialize() -> void:
@@ -41,6 +42,56 @@ func _run() -> void:
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
 	print("CHECKPOINT: procedural planet, matching collision and player radial alignment passed")
 
+	var accelerated: Vector3 = player.call("_calculate_tangent_velocity", Vector3.ZERO, Vector3.RIGHT, 0.1, true)
+	assert(is_equal_approx(accelerated.x, 1.8), "Ground movement must accelerate progressively")
+	var decelerated: Vector3 = player.call("_calculate_tangent_velocity", Vector3(4.0, 0.0, 0.0), Vector3.ZERO, 0.1, true)
+	assert(is_equal_approx(decelerated.x, 1.6), "Ground movement must decelerate progressively")
+	var air_control: Vector3 = player.call("_calculate_tangent_velocity", Vector3.ZERO, Vector3.RIGHT, 0.1, false)
+	assert(is_equal_approx(air_control.x, 0.8), "Air control must remain responsive but lower than ground acceleration")
+	player.set("movement_touch_id", 12)
+	player.set("look_touch_id", 13)
+	player.set("swipe_move", Vector2(0.8, 0.2))
+	Input.action_press("move_forward")
+	player.call("set_control_mode", "dpad")
+	assert(player.get("movement_touch_id") == -1 and player.get("look_touch_id") == -1, "Control switching must clear both touch owners")
+	assert(player.get("swipe_move") == Vector2.ZERO, "Control switching must clear swipe movement")
+	assert(not Input.is_action_pressed("move_forward"), "Control switching must release held movement actions")
+	player.call("set_control_mode", "swipe")
+	var movement_down := InputEventScreenTouch.new()
+	movement_down.index = 21
+	movement_down.pressed = true
+	movement_down.position = Vector2(100.0, 100.0)
+	player.call("_unhandled_input", movement_down)
+	var look_down := InputEventScreenTouch.new()
+	look_down.index = 22
+	look_down.pressed = true
+	look_down.position = Vector2(700.0, 100.0)
+	player.call("_unhandled_input", look_down)
+	assert(player.get("movement_touch_id") == 21 and player.get("look_touch_id") == 22, "Movement and look must own separate simultaneous touches")
+	var movement_drag := InputEventScreenDrag.new()
+	movement_drag.index = 21
+	movement_drag.position = Vector2(190.0, 100.0)
+	player.call("_unhandled_input", movement_drag)
+	var look_before := player.rotation.y
+	var look_drag := InputEventScreenDrag.new()
+	look_drag.index = 22
+	look_drag.position = Vector2(712.0, 100.0)
+	look_drag.relative = Vector2(12.0, 0.0)
+	player.call("_unhandled_input", look_drag)
+	assert(player.get("swipe_move").x > 0.9, "Movement touch must continue driving movement independently")
+	assert(not is_equal_approx(player.rotation.y, look_before), "Look touch must rotate the camera independently")
+	var movement_up := InputEventScreenTouch.new()
+	movement_up.index = 21
+	movement_up.pressed = false
+	player.call("_unhandled_input", movement_up)
+	assert(player.get("movement_touch_id") == -1 and player.get("look_touch_id") == 22, "Releasing movement must not release the look touch")
+	var look_up := InputEventScreenTouch.new()
+	look_up.index = 22
+	look_up.pressed = false
+	player.call("_unhandled_input", look_up)
+	assert(player.get("look_touch_id") == -1, "Look touch must release independently")
+	print("CHECKPOINT: acceleration, deceleration, air control, split-touch movement/look and touch-state reset passed")
+
 	var touch_hud := CanvasLayer.new()
 	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
 	root.add_child(touch_hud)
@@ -69,6 +120,8 @@ func _run() -> void:
 		assert((controls[i] as Button).visible, "D-pad buttons must remain visible after returning to swipe mode")
 	print("CHECKPOINT: settings mode switching passed")
 
+	var reticles := get_nodes_in_group("interaction_reticle")
+	assert(reticles.size() == 1, "A single interaction reticle must be registered")
 	var test_body := RigidBody3D.new()
 	test_body.add_to_group("grabbable")
 	var test_shape := CollisionShape3D.new()
@@ -82,16 +135,21 @@ func _run() -> void:
 	await physics_frame
 	player.call("_toggle_grab")
 	assert(player.get("held_body") == test_body, "Player must grab a grabbable body in the interaction ray")
-	print("CHECKPOINT: grab interaction passed")
-	assert(test_body.freeze, "Grabbed body must be frozen while carried")
+	assert(not test_body.freeze, "Grabbed body must remain dynamic while carried")
+	player.call("_update_held_body")
+	await physics_frame
+	assert(test_body.linear_velocity.length() > 0.01, "Spring carrying must move the body toward the carry point")
+	print("CHECKPOINT: dynamic spring carry passed")
 	player.call("_drop_held")
-	assert(not test_body.freeze, "Dropped body must return to physics simulation")
+	assert(player.get("held_body") == null, "Drop must clear the held-body reference")
+	assert(not test_body.freeze, "Dropped body must remain in physics simulation")
 	player.call("_toggle_grab")
-	assert(test_body.freeze, "Player must be able to grab the dropped body again")
+	assert(player.get("held_body") == test_body, "Player must be able to grab a dropped body again")
 	player.call("_throw_held")
 	await physics_frame
+	assert(player.get("held_body") == null, "Throw must clear the held-body reference")
 	assert(not test_body.freeze, "Thrown body must return to physics simulation")
 	assert(test_body.linear_velocity.length() > 0.1, "Throw must apply an impulse")
 
-	print("PASS: living planet terrain, collision, pond, radial alignment, swipe/D-pad settings, touch actions and physics interactions")
+	print("PASS: Gen 4 living planet, acceleration/deceleration, touch reset, swipe/D-pad settings, dynamic carry, drop/throw and reticle")
 	quit()
