@@ -18,5 +18,14 @@ func _run() -> void:
 	var player := players[0] as CharacterBody3D
 	assert(player.get_node_or_null("Head/Camera3D") is Camera3D, "Player camera must exist")
 	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Interaction ray must exist")
-	print("PASS: main scene, one player, camera, interaction ray, and eight grabbable props")
+
+	var touch_hud := CanvasLayer.new()
+	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
+	root.add_child(touch_hud)
+	touch_hud.call("setup", player)
+	await process_frame
+	var controls := touch_hud.get_child(0).get_children()
+	assert(controls.size() == 7, "Touch HUD must create four movement and three action buttons")
+
+	print("PASS: main scene, one player, camera, interaction ray, eight props, and seven touch controls")
 	quit()
