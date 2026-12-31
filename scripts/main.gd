@@ -14,7 +14,14 @@ const TERRAIN_SEGMENTS := 96
 const TERRAIN_SEED := 3408
 const SEA_LEVEL := 0.0
 const OCEAN_SIZE := 800.0
+const COAST_WALL_BOTTOM := -12.0
+const DEEP_WATER_RECOVERY_TOP := -2.0
 const CAMP_CLEARING_RADIUS := 10.0
+const SHORE_FISHING_RADIUS_RATIO := 0.90
+const TRAIL_START_RADIUS := 7.0
+const TRAIL_SEGMENT_LENGTH := 3.5
+const TRAIL_WIDTH := 1.7
+const SHELTER_POST_HEIGHT := 2.5
 
 func _ready() -> void:
 	_build_environment()
@@ -27,11 +34,14 @@ func _ready() -> void:
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	var spawn_point := Vector2(3.5, -5.5)
 	player.position = Vector3(spawn_point.x, _terrain_height(spawn_point) + 0.06, spawn_point.y)
+	player.rotation.y = PI
+	player.camera_pivot.rotation.x = deg_to_rad(16.0)
 	var resources := Node.new()
 	resources.name = "ActorResources"
 	resources.set_script(RESOURCE_SCRIPT)
 	player.add_child(resources)
 	add_child(player)
+	player.call("set_recovery_point", player.global_position, player.rotation)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
 		touch_hud.set_script(TOUCH_HUD_SCRIPT)
@@ -41,7 +51,10 @@ func _ready() -> void:
 	_print_island_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
-	pass
+	# Last-resort recovery also covers bodies that miss the deep-water trigger.
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if player != null and player.global_position.y < -14.0:
+		player.call("recover_from_fall")
 
 func _smoothstep(edge_a: float, edge_b: float, value: float) -> float:
 	var t := clampf((value - edge_a) / maxf(edge_b - edge_a, 0.0001), 0.0, 1.0)
@@ -141,6 +154,7 @@ func _build_island() -> void:
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh_instance.material_override = terrain_material
 	island.add_child(mesh_instance)
+	_build_coastal_cliff(island, vertices)
 	var collision := CollisionShape3D.new()
 	collision.name = "IslandCollision"
 	var shape := ConcavePolygonShape3D.new()
@@ -149,6 +163,48 @@ func _build_island() -> void:
 	collision.shape = shape
 	island.add_child(collision)
 	add_child(island)
+
+func _build_coastal_cliff(island: StaticBody3D, terrain_vertices: PackedVector3Array) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	var outer_start := 1 + (TERRAIN_RINGS - 1) * TERRAIN_SEGMENTS
+	for segment in range(TERRAIN_SEGMENTS):
+		var next := (segment + 1) % TERRAIN_SEGMENTS
+		var top_a: Vector3 = terrain_vertices[outer_start + segment]
+		var top_b: Vector3 = terrain_vertices[outer_start + next]
+		var bottom_a := Vector3(top_a.x, COAST_WALL_BOTTOM, top_a.z)
+		var bottom_b := Vector3(top_b.x, COAST_WALL_BOTTOM, top_b.z)
+		_add_cliff_triangle(surface, faces, top_a, top_b, bottom_b)
+		_add_cliff_triangle(surface, faces, top_a, bottom_b, bottom_a)
+	surface.generate_normals()
+	var cliff_mesh := MeshInstance3D.new()
+	cliff_mesh.name = "CoastalCliffMesh"
+	cliff_mesh.mesh = surface.commit()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cliff_mesh.material_override = material
+	island.add_child(cliff_mesh)
+	var collision := CollisionShape3D.new()
+	collision.name = "CoastalCliffCollision"
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	collision.shape = shape
+	island.add_child(collision)
+
+func _add_cliff_triangle(surface: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var centre_y := (a.y + b.y + c.y) / 3.0
+	var color := Color(0.34, 0.30, 0.24) if centre_y < -4.0 else Color(0.57, 0.48, 0.34)
+	surface.set_color(color)
+	surface.add_vertex(a)
+	surface.add_vertex(b)
+	surface.add_vertex(c)
+	faces.append(a)
+	faces.append(b)
+	faces.append(c)
 
 func _add_terrain_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
 	if (b - a).cross(c - a).dot(Vector3.UP) < 0.0:
@@ -187,6 +243,24 @@ func _build_ocean() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ocean.material_override = material
 	add_child(ocean)
+	var deep_water := Area3D.new()
+	deep_water.name = "DeepWaterRecovery"
+	deep_water.collision_layer = 0
+	deep_water.collision_mask = 1
+	deep_water.monitoring = true
+	deep_water.monitorable = false
+	deep_water.position.y = (DEEP_WATER_RECOVERY_TOP + COAST_WALL_BOTTOM) * 0.5
+	var recovery_shape := CollisionShape3D.new()
+	var recovery_box := BoxShape3D.new()
+	recovery_box.size = Vector3(OCEAN_SIZE, DEEP_WATER_RECOVERY_TOP - COAST_WALL_BOTTOM, OCEAN_SIZE)
+	recovery_shape.shape = recovery_box
+	deep_water.add_child(recovery_shape)
+	deep_water.body_entered.connect(_on_deep_water_body_entered)
+	add_child(deep_water)
+
+func _on_deep_water_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player") and body.has_method("recover_from_fall"):
+		body.call("recover_from_fall")
 
 func _build_surface_life() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -359,8 +433,11 @@ func _build_survival_world() -> void:
 	_add_camp_storage(base, Vector2(4.1, 0.0))
 	_add_camp_wood_stack(base, Vector2(-1.7, -3.6))
 	_build_camp_paths()
-	var fishing_point := Vector2(0.0, -1.0).normalized() * (_coast_radius(-PI * 0.5) * 0.945)
+	var fishing_angle := -PI * 0.5
+	var fishing_coast := _coast_radius(fishing_angle)
+	var fishing_point := Vector2(cos(fishing_angle), sin(fishing_angle)) * (fishing_coast * SHORE_FISHING_RADIUS_RATIO)
 	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fishing_point)
+	fishing.set_meta("shore_radius_ratio", SHORE_FISHING_RADIUS_RATIO)
 	var ripple := MeshInstance3D.new()
 	ripple.name = "FishingRipple"
 	var ripple_mesh := CylinderMesh.new()
@@ -368,7 +445,7 @@ func _build_survival_world() -> void:
 	ripple_mesh.bottom_radius = 1.05
 	ripple_mesh.height = 0.035
 	ripple.mesh = ripple_mesh
-	ripple.position.y = 0.12
+	ripple.position = Vector3(0.0, SEA_LEVEL - _terrain_height(fishing_point) + 0.025, -(fishing_coast * 1.005 - fishing_point.length()))
 	ripple.material_override = _make_material(Color(0.10, 0.52, 0.72))
 	fishing.add_child(ripple)
 	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
@@ -385,63 +462,83 @@ func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 		for z_side in [-1.35, 1.35]:
 			var post_body := StaticBody3D.new()
 			post_body.name = "ShelterPost"
-			post_body.position = Vector3(x_side, 1.25, z_side)
+			post_body.position = Vector3(x_side, SHELTER_POST_HEIGHT * 0.5, z_side)
 			var post_mesh := MeshInstance3D.new()
 			var post_shape_mesh := CylinderMesh.new()
 			post_shape_mesh.top_radius = 0.12
 			post_shape_mesh.bottom_radius = 0.15
-			post_shape_mesh.height = 2.5
+			post_shape_mesh.height = SHELTER_POST_HEIGHT
 			post_mesh.mesh = post_shape_mesh
 			post_mesh.material_override = wood
 			post_body.add_child(post_mesh)
 			var post_collision := CollisionShape3D.new()
 			var post_shape := CylinderShape3D.new()
 			post_shape.radius = 0.15
-			post_shape.height = 2.5
+			post_shape.height = SHELTER_POST_HEIGHT
 			post_collision.shape = post_shape
 			post_body.add_child(post_collision)
 			shelter.add_child(post_body)
 	for side in [-1.0, 1.0]:
-		var roof := MeshInstance3D.new()
-		roof.name = "ShelterRoofPanel"
-		var roof_mesh := BoxMesh.new()
-		roof_mesh.size = Vector3(2.85, 0.20, 3.9)
-		roof.mesh = roof_mesh
-		roof.position = Vector3(side * 0.72, 2.55, 0.0)
-		roof.rotation.z = deg_to_rad(side * 30.0)
-		roof.material_override = roof_material
-		shelter.add_child(roof)
-	var back_wall := MeshInstance3D.new()
-	back_wall.name = "ShelterBackWall"
-	var wall_mesh := BoxMesh.new()
-	wall_mesh.size = Vector3(3.5, 1.45, 0.16)
-	back_wall.mesh = wall_mesh
-	back_wall.position = Vector3(0.0, 0.82, 1.28)
-	back_wall.material_override = wood
-	shelter.add_child(back_wall)
+		_add_camp_box(shelter, "ShelterRoofPanel", Vector3(side * 0.72, 2.55, 0.0), Vector3(2.85, 0.20, 3.9), roof_material, Vector3(0.0, 0.0, deg_to_rad(side * 30.0)))
+	_add_camp_box(shelter, "ShelterBackWall", Vector3(0.0, 0.82, 1.28), Vector3(3.5, 1.45, 0.16), wood)
+
+func _add_camp_box(parent: Node, object_name: String, point: Vector3, dimensions: Vector3, material: Material, object_rotation: Vector3 = Vector3.ZERO) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = object_name
+	body.position = point
+	body.rotation = object_rotation
+	var mesh := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = dimensions
+	mesh.mesh = box_mesh
+	mesh.material_override = material
+	body.add_child(mesh)
+	var collision := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = dimensions
+	collision.shape = box_shape
+	body.add_child(collision)
+	parent.add_child(body)
+	return body
 
 func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
-	var roll := MeshInstance3D.new()
+	var roll := StaticBody3D.new()
 	roll.name = "CampBedroll"
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.7, 0.18, 0.9)
-	roll.mesh = mesh
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.material_override = _make_material(Color(0.48, 0.38, 0.25))
+	roll.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = mesh.size
+	collision.shape = shape
+	roll.add_child(collision)
 	roll.position = Vector3(point.x, _terrain_height(point) + 0.12, point.y)
-	roll.material_override = _make_material(Color(0.48, 0.38, 0.25))
 	parent.add_child(roll)
 
 func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
-	var seat := MeshInstance3D.new()
+	var seat := StaticBody3D.new()
 	seat.name = "CampLogSeat"
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.19
 	mesh.bottom_radius = 0.22
 	mesh.height = 1.85
-	seat.mesh = mesh
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.rotation_degrees.z = 90.0
+	visual.material_override = _make_material(Color(0.36, 0.23, 0.13))
+	seat.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.22
+	shape.height = 1.85
+	collision.shape = shape
+	collision.rotation_degrees.z = 90.0
+	seat.add_child(collision)
 	seat.position = Vector3(point.x, _terrain_height(point) + 0.22, point.y)
-	seat.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	seat.rotation.y = rotation
-	seat.material_override = _make_material(Color(0.36, 0.23, 0.13))
 	parent.add_child(seat)
 
 func _add_camp_storage(parent: Node, point: Vector2) -> void:
@@ -491,20 +588,29 @@ func _build_camp_paths() -> void:
 	var directions := [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0)]
 	var path_material := _make_material(Color(0.62, 0.53, 0.37))
 	for direction in directions:
-		var path_end: Vector2 = direction * 48.0
-		var segments := 12
+		var coast := _coast_radius(atan2(direction.y, direction.x))
+		var path_end_distance := coast * 0.88
+		var path_length := path_end_distance - TRAIL_START_RADIUS
+		var segments := int(ceil(path_length / TRAIL_SEGMENT_LENGTH))
 		for index in range(segments):
-			var start: Vector2 = direction * (float(index) * 4.0)
-			var finish: Vector2 = direction * (float(index + 1) * 4.0)
-			var midpoint: Vector2 = (start + finish) * 0.5
+			var start_distance := TRAIL_START_RADIUS + float(index) * TRAIL_SEGMENT_LENGTH
+			var finish_distance := minf(start_distance + TRAIL_SEGMENT_LENGTH, path_end_distance)
+			var start := direction * start_distance
+			var finish := direction * finish_distance
+			var midpoint := (start + finish) * 0.5
+			var segment_length := finish_distance - start_distance
+			var start_height := _terrain_height(start)
+			var finish_height := _terrain_height(finish)
 			var path := MeshInstance3D.new()
 			path.name = "CampTrailSegment"
 			path.add_to_group("camp_trail_segment")
 			var mesh := BoxMesh.new()
-			mesh.size = Vector3(1.7, 0.055, 4.1)
+			mesh.size = Vector3(TRAIL_WIDTH, 0.055, segment_length + 0.12)
 			path.mesh = mesh
-			path.position = Vector3(midpoint.x, _terrain_height(midpoint) + 0.055, midpoint.y)
-			path.rotation.y = atan2(path_end.x, path_end.y)
+			path.position = Vector3(midpoint.x, (start_height + finish_height) * 0.5 + 0.045, midpoint.y)
+			path.rotation = Vector3(atan2(start_height - finish_height, maxf(segment_length, 0.01)), atan2(direction.x, direction.y), 0.0)
+			path.set_meta("ground_start_height", start_height)
+			path.set_meta("ground_end_height", finish_height)
 			path.material_override = path_material
 			add_child(path)
 

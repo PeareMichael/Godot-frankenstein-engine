@@ -16,6 +16,8 @@ func _run() -> void:
 	var island := world.get_node_or_null("IslandTerrain") as StaticBody3D
 	assert(island != null and island.is_in_group("island"), "Island terrain must exist")
 	assert(island.get_node_or_null("IslandCollision") != null, "Island collision must exist")
+	assert(island.get_node_or_null("CoastalCliffMesh") != null, "Island must have a visible coastal side wall")
+	assert(island.get_node_or_null("CoastalCliffCollision") != null, "Coastal cliff must prevent walking off the terrain edge")
 	var terrain_collision := island.get_node("IslandCollision") as CollisionShape3D
 	var collision_mesh := terrain_collision.shape as ConcavePolygonShape3D
 	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
@@ -23,6 +25,7 @@ func _run() -> void:
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
 	assert(terrain_mesh.mesh.get_aabb().size.x >= 105.0 and terrain_mesh.mesh.get_aabb().size.z >= 105.0, "Island must be substantially larger than Gen 7's 36 m disc")
 	assert(world.get_node_or_null("SurroundingOcean") != null, "Surrounding ocean must exist")
+	assert(world.get_node_or_null("DeepWaterRecovery") is Area3D, "Deep water must have a player recovery boundary")
 	var ocean := world.get_node("SurroundingOcean") as MeshInstance3D
 	assert(ocean.mesh.get_aabb().size.x >= 790.0, "Ocean must extend well beyond the island")
 	assert(world.call("_coast_radius", 0.0) != world.call("_coast_radius", PI * 0.5), "Coastline must vary by direction")
@@ -35,6 +38,9 @@ func _run() -> void:
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
+	assert(player.camera_pivot.rotation.x > 0.1, "Opening camera must look down enough to frame the island and camp")
+	assert(is_equal_approx(player.rotation.y, PI), "Player must initially face the central camp")
+	assert(player.interaction_ray.target_position.length() >= spring_arm.spring_length + 3.5, "Interaction ray must reach from the offset camera to objects in front of the player")
 	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
 	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
 	assert(player.camera.near <= 0.1 and player.camera.far >= 200.0, "Camera must see the expanded island")
@@ -63,7 +69,9 @@ func _run() -> void:
 	assert(camp.get_node_or_null("CampShelter") != null, "Camp must have a shelter")
 	var shelter := camp.get_node("CampShelter")
 	var shelter_collisions := shelter.find_children("*", "CollisionShape3D", true, false)
-	assert(shelter_collisions.size() >= 4, "Shelter frame must have physical post collision")
+	assert(shelter_collisions.size() >= 7, "Shelter posts, roof panels and back wall must all have collision")
+	assert(camp.get_node("CampBedroll") is StaticBody3D, "Bedroll must have matching physical collision")
+	assert(camp.get_node("CampLogSeat") is StaticBody3D, "Camp seating must have matching physical collision")
 	var clearing_height := float(world.call("_terrain_height", Vector2.ZERO))
 	assert(absf(float(world.call("_terrain_height", Vector2(3.0, 3.0))) - clearing_height) < 0.05, "Central camp clearing must remain level and walkable")
 	assert(camp.get_node_or_null("campfire_start") != null, "Campfire must remain interactive")
@@ -75,17 +83,38 @@ func _run() -> void:
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 	assert(get_nodes_in_group("island").size() == 1, "There must be one island terrain body")
 	assert(get_nodes_in_group("ocean").size() == 1, "There must be one surrounding ocean")
-	assert(get_nodes_in_group("camp_trail_segment").size() >= 40, "Base camp must have clear paths leading outward")
+	assert(get_nodes_in_group("camp_trail_segment").size() >= 48, "Base camp must have four terrain-following paths leading toward the coast")
+	for trail in get_nodes_in_group("camp_trail_segment"):
+		assert(trail.has_meta("ground_start_height") and trail.has_meta("ground_end_height"), "Every trail segment must record its terrain-following endpoints")
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
 	var fishing := world.get_node("shore_fishing_spot")
+	var fishing_point := Vector2(fishing.global_position.x, fishing.global_position.z)
+	var fishing_ratio := float(world.call("_normalized_coast_distance", fishing_point))
+	assert(fishing_ratio >= 0.88 and fishing_ratio <= 0.92, "Fishing interaction must sit on accessible shore, not underwater")
+	assert(float(world.call("_terrain_height", fishing_point)) > 0.0, "Fishing interaction point must remain above sea level")
+	var ripple := fishing.get_node("FishingRipple") as MeshInstance3D
+	assert(absf(ripple.global_position.y - 0.025) < 0.08, "Fishing ripple must sit at the water surface")
+	assert(float(world.call("_normalized_coast_distance", Vector2(ripple.global_position.x, ripple.global_position.z))) > 1.0, "Fishing ripple must be placed just offshore")
 	var tree := world.get_node("harvest_tree_oak_01")
 	var campfire := camp.get_node("campfire_start")
 	assert(fishing.has_method("get_observation") and tree.has_method("interact") and campfire.has_method("can_interact"), "World objects must expose shared actor interaction contract")
 	assert(fishing.call("interact", player), "Fishing spot must yield raw fish")
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
+	# Exercise the actual camera ray from the player rather than calling interact directly.
+	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 2.0)
+	player.rotation.y = 0.0
+	player.camera_pivot.rotation.x = deg_to_rad(8.0)
+	await physics_frame
+	player.interaction_ray.force_raycast_update()
+	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
+	assert(player.interaction_ray.get_collider() == fishing, "Camera interaction ray must identify the fishing spot")
+	player.position = Vector3(3.5, float(world.call("_terrain_height", Vector2(3.5, -5.5))) + 0.06, -5.5)
+	player.rotation.y = PI
+	player.camera_pivot.rotation.x = deg_to_rad(16.0)
+	await physics_frame
 	for _hit in range(3):
 		assert(tree.call("interact", player), "Harvest tree must accept chop interaction")
 	assert(resources.call("get_count", "wood") == 2, "Depleted tree must yield two wood")
@@ -107,11 +136,16 @@ func _run() -> void:
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
+	var safe_position := player.global_position
+	player.global_position = Vector3(100.0, -3.0, 0.0)
+	await physics_frame
+	await physics_frame
+	assert(player.global_position.distance_to(safe_position) < 0.5, "Deep-water recovery must return the player to the saved safe spawn")
 	var start_position := player.global_position
 	Input.action_press("move_forward")
 	for _frame in range(30):
 		await physics_frame
 	Input.action_release("move_forward")
 	assert(player.global_position.distance_to(start_position) > 0.35, "Default D-pad movement input must move the grounded player")
-	print("PASS: Gen 8 island scale, irregular coast, terrain, ocean, tree proportions, central camp, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
+	print("PASS: Gen 8 island scale, irregular coast, coastal wall, deep-water recovery, camera framing, interaction ray reach, terrain-following paths, physical camp, tree proportions, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
 	quit(0)
