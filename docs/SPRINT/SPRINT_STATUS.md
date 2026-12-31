@@ -3,6 +3,19 @@
 ## Scope
 Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum device target is Sony Xperia L3 / Android 8.1 (API 27). Desktop gameplay is not an acceptance requirement.
 
+## Evidence-weighted sprint completion
+**90 / 100 acceptance points (90%).** This measures the completed prototype implementation and automated evidence, not a device-tested APK.
+
+| Area | Points |
+|---|---:|
+| Core scene, player and physics interaction | 35 / 35 |
+| Automated Godot and Android configuration checks | 30 / 30 |
+| Touchscreen controls and mobile defaults | 15 / 15 |
+| Development standard, build and milestone documentation | 10 / 10 |
+| Debug APK exported and inspected | 0 / 5 |
+| Xperia L3 installation and physical acceptance | 0 / 5 |
+| **Total** | **90 / 100** |
+
 ## Implemented
 - [x] Project and main scene bootstrap.
 - [x] Runtime-generated floor, lighting and eight physics props.
