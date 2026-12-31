@@ -1,11 +1,14 @@
 name: Godot 4.8 validation
 
 on:
+  workflow_dispatch:
   pull_request:
-  push:
-    branches:
-      - main
-      - feature/first-playable-prototype
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/godot-validation.yml"
 
 jobs:
   import-and-smoke-test:
@@ -29,5 +32,8 @@ jobs:
       - name: Run main scene smoke test
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5
 
-      - name: Verify playable scene structure
-        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd
+      - name: Verify planet, controls and interactions
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 20 2>&1 | tee /tmp/gen2-smoke.log
+          grep -q "PASS: planet scene, radial alignment, swipe/D-pad settings, touch actions and physics interactions" /tmp/gen2-smoke.log

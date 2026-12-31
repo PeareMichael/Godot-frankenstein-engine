@@ -1,50 +1,29 @@
-# First Playable Sprint Status
+# Gen 2 Sprint Status
 
-## Scope
-Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum device target is Sony Xperia L3 / Android 8.1 (API 27). Desktop gameplay is not an acceptance requirement.
+## Goal
+Deliver a playable Android debug APK with a small spherical planet, planet-relative movement, swipe controls and a simple settings menu. Minimum physical target: Sony Xperia L3 / Android 8.1 (API 27).
 
-## Evidence-weighted sprint completion
-**90 / 100 acceptance points (90%).** This measures the completed prototype implementation and automated evidence, not a device-tested APK.
+## Implemented in the Gen 2 branch
+- [x] Separate branch from the Gen 1 prototype.
+- [x] Low-cost spherical planet mesh and collision.
+- [x] Player radial gravity and surface-relative orientation.
+- [x] Left-side swipe movement and right-side swipe camera look.
+- [x] Settings menu to switch between swipe and D-pad.
+- [x] Local persistence for selected movement mode.
+- [x] Jump and grab/carry/drop/throw code retained.
+- [x] Six simple grabbable objects on the planet.
+- [x] Automated checks expanded for planet, controls, settings and interactions.
+- [x] Android APK workflow changed to run on pull requests/manual dispatch only, avoiding duplicate push + pull-request APK builds.
 
-| Area | Points |
-|---|---:|
-| Core scene, player and physics interaction | 35 / 35 |
-| Automated Godot and Android configuration checks | 30 / 30 |
-| Touchscreen controls and mobile defaults | 15 / 15 |
-| Development standard, build and milestone documentation | 10 / 10 |
-| Debug APK exported and inspected | 0 / 5 |
-| Xperia L3 installation and physical acceptance | 0 / 5 |
-| **Total** | **90 / 100** |
+## Verification pending
+- [ ] Godot 4.8 project import and script parsing on the Gen 2 branch.
+- [ ] Main scene and planet smoke test.
+- [ ] Touch/settings/interaction automated test.
+- [ ] Android debug APK export and archive verification.
+- [ ] Owner installation and physical Xperia L3 acceptance.
 
-## Implemented
-- [x] Project and main scene bootstrap.
-- [x] Runtime-generated floor, lighting and eight physics props.
-- [x] First-person movement and jump logic.
-- [x] Grab, carry, drop and throw physics interaction.
-- [x] Touchscreen D-pad, touch-look, jump, grab and throw controls.
-- [x] Centre reticle.
-- [x] Reuse-first development standard and progressive Milestone 1 plan.
-- [x] Upstream candidate register and Android adoption gates.
-- [x] GitHub Actions Godot 4.8 import, launch and structural test workflow.
-- [x] Tracked Android debug export preset for the API 27 Xperia L3 target with armeabi-v7a and arm64-v8a; uses Godot's default minimum SDK.
-- [x] Explicit landscape orientation and 60 FPS cap for the mobile prototype.
-- [x] GitHub Actions Android debug-APK export workflow and seven-day build artifact upload configured (first run pending).
-
-## Automated verification
-- [x] Godot 4.8 project import passed in GitHub Actions.
-- [x] Headless main-scene launch passed in GitHub Actions.
-- [x] Structural test passed for one player, camera, interaction ray, eight props and seven touch controls.
-- [x] Interaction test passed for raycast grab, carry freeze, drop, re-grab and throw impulse.
-- [x] CI validated Android export preset, package ID, default minimum SDK, both ARM ABIs, ETC2/ASTC import, Compatibility renderer, landscape orientation and 60 FPS cap (workflow run `52885894297`, successful).
-
-## Android acceptance still outstanding
-- [ ] Configure Godot 4.8 Android export templates and Android SDK/JDK on an export machine.
-- [ ] Produce and inspect the debug APK.
-- [ ] Install and manually test on Xperia L3 / Android 8.1.
-- [ ] Verify touch layout, interaction feel, startup stability, memory use, frame pacing and thermal behaviour on device.
-
-## Not included in this first playable slice
-No AI agent, navigation graph, terrain generator, survival/needs, inventory/crafting, building or weather system has been integrated. Candidate research is recorded separately; no third-party source has been copied into the project.
+## Important limitation
+The planet is a simple sphere with basic surface patches. This is not yet a detailed procedural world. Automated CI evidence does not establish physical-device performance or acceptance.
 
 ## Approval boundary
-Work remains on `feature/first-playable-prototype` and draft PR #1. No merge, production signing, release, publication, deployment or device installation has occurred.
+No merge, production signing, release, publication, deployment or device installation has occurred.
