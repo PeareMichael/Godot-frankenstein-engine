@@ -1,5 +1,5 @@
 extends Node3D
-## Deterministic, metre-scaled low-poly island with a central survival camp.
+## Deterministic, metre-scaled natural island used by the resource-only new-start profile.
 ## Post-review hardening: coast wall, water recovery, reachable interactions and terrain-conforming trails.
 ## Camera setup is applied after the player enters the scene tree so onready references are valid.
 ## Opening and interaction camera pitches are negative so the view angles down toward the terrain.
@@ -26,7 +26,7 @@ const SEA_LEVEL := 0.0
 const OCEAN_SIZE := 800.0
 const COAST_WALL_BOTTOM := -12.0
 const DEEP_WATER_RECOVERY_TOP := -2.0
-const CAMP_CLEARING_RADIUS := 10.0
+const CAMP_CLEARING_RADIUS := 0.0
 const SHORE_FISHING_RADIUS_RATIO := 0.90
 const TRAIL_START_RADIUS := 7.0
 const TRAIL_SEGMENT_LENGTH := 3.5
@@ -45,12 +45,11 @@ func _ready() -> void:
 	_build_environment()
 	_build_island()
 	_build_ocean()
-	_build_props()
 	var gen16_resource_field := Node3D.new()
 	gen16_resource_field.name = "Gen16NaturalResources"
 	gen16_resource_field.set_script(NATURAL_RESOURCE_FIELD_SCRIPT)
 	add_child(gen16_resource_field)
-	_build_survival_world()
+	_build_natural_interactables()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	var spawn_point := Vector2(3.5, -5.5)
 	player.position = Vector3(spawn_point.x, _terrain_height(spawn_point) + 0.06, spawn_point.y)
@@ -59,7 +58,6 @@ func _ready() -> void:
 	resources.name = "ActorResources"
 	resources.set_script(RESOURCE_SCRIPT)
 	player.add_child(resources)
-	resources.call("add", "fishing_rod", 1)
 	add_child(player)
 	_player = player
 	_add_first_resident()
@@ -307,7 +305,7 @@ func _build_surface_life() -> void:
 		var angle := rng.randf_range(0.0, TAU)
 		var radius := sqrt(rng.randf_range(0.04, 0.77)) * ISLAND_RADIUS
 		var point := Vector2(cos(angle), sin(angle)) * radius
-		if point.length() < CAMP_CLEARING_RADIUS + 4.0:
+		if point.length() < CAMP_CLEARING_RADIUS:
 			continue
 		var normalized_radius := _normalized_coast_distance(point)
 		var height := _terrain_height(point)
@@ -445,60 +443,9 @@ func _build_props() -> void:
 		if world_state_manager != null:
 			world_state_manager.call("restore_object", body)
 
-func _build_survival_world() -> void:
-	var base := Node3D.new()
-	base.name = "CentralBaseCamp"
-	base.add_to_group("central_base_camp")
-	add_child(base)
-	_build_camp_shelter(base, Vector2(-4.2, 1.4))
-	var campfire := _new_interactable("campfire", "campfire_start", Vector2.ZERO, base)
-	campfire.name = "campfire_start"
-	var flame := MeshInstance3D.new()
-	var flame_mesh := SphereMesh.new()
-	flame_mesh.radius = 0.34
-	flame_mesh.height = 0.72
-	flame.mesh = flame_mesh
-	flame.position.y = 0.43
-	flame.material_override = _make_material(Color(1.0, 0.34, 0.055))
-	campfire.add_child(flame)
-	var fire_light := OmniLight3D.new()
-	fire_light.position.y = 0.62
-	fire_light.light_color = Color(1.0, 0.42, 0.12)
-	fire_light.light_energy = 0.85
-	fire_light.omni_range = 6.0
-	campfire.add_child(fire_light)
-	for stone_index in range(12):
-		var angle := TAU * float(stone_index) / 12.0
-		var stone := MeshInstance3D.new()
-		stone.name = "FireRingStone"
-		var stone_mesh := SphereMesh.new()
-		stone_mesh.radius = 0.22
-		stone_mesh.height = 0.20
-		stone.mesh = stone_mesh
-		stone.position = Vector3(cos(angle) * 0.92, 0.13, sin(angle) * 0.92)
-		stone.material_override = _make_material(Color(0.43, 0.43, 0.39))
-		campfire.add_child(stone)
-	_add_camp_bedroll(base, Vector2(-1.9, 4.0))
-	_add_camp_log_seat(base, Vector2(2.6, 2.2), 0.0)
-	_add_camp_log_seat(base, Vector2(2.7, -2.0), 0.25)
-	_add_camp_storage(base, Vector2(4.1, 0.0))
-	_add_camp_wood_stack(base, Vector2(-1.7, -3.6))
-	_build_camp_paths()
-	var fishing_angle := -PI * 0.5
-	var fishing_coast := _coast_radius(fishing_angle)
-	var fishing_point := Vector2(cos(fishing_angle), sin(fishing_angle)) * (fishing_coast * SHORE_FISHING_RADIUS_RATIO)
-	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fishing_point)
-	fishing.set_meta("shore_radius_ratio", SHORE_FISHING_RADIUS_RATIO)
-	var ripple := MeshInstance3D.new()
-	ripple.name = "FishingRipple"
-	var ripple_mesh := CylinderMesh.new()
-	ripple_mesh.top_radius = 1.05
-	ripple_mesh.bottom_radius = 1.05
-	ripple_mesh.height = 0.035
-	ripple.mesh = ripple_mesh
-	ripple.position = Vector3(0.0, SEA_LEVEL - _terrain_height(fishing_point) + 0.025, -(fishing_coast * 1.005 - fishing_point.length()))
-	ripple.material_override = _make_material(Color(0.10, 0.52, 0.72))
-	fishing.add_child(ripple)
+func _build_natural_interactables() -> void:
+	# New starts contain only naturally occurring, discoverable resources.
+	# No camp, shelter, fire, bedroll, seats, storage, trails or starter equipment.
 	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
 	_new_harvest_tree(Vector2(21.0, -13.0), "harvest_tree_oak_02")
 	_build_fruit_tree(Vector2(-1.0, -10.0))
@@ -790,4 +737,4 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 		var camera := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-		print("GEN10 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
+		print("GEN10 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f starting_world=resource_only trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
