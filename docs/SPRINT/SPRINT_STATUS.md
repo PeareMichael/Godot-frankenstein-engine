@@ -21,7 +21,7 @@ Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum d
 - [x] Headless main-scene launch passed in GitHub Actions.
 - [x] Structural test passed for one player, camera, interaction ray, eight props and seven touch controls.
 - [x] Interaction test passed for raycast grab, carry freeze, drop, re-grab and throw impulse.
-- [ ] CI validation of the new Android export preset (pending this commit's workflow run).
+- [x] CI validated Android export preset, package ID, API 27 minimum, both ARM ABIs, Compatibility renderer, landscape orientation and 60 FPS cap (workflow run `52885894297`, successful).
 
 ## Android acceptance still outstanding
 - [ ] Configure Godot 4.8 Android export templates and Android SDK/JDK on an export machine.
