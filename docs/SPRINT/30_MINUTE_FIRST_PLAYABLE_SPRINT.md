@@ -11,7 +11,7 @@ Create the smallest genuinely playable Godot 4.8 Android prototype, using the Co
 - Physics-object grab, carry, drop and throw.
 - Modular player scene/script so movement and interaction can be replaced independently.
 - Landscape orientation and 60 FPS cap.
-- Android debug export preset for API 27+ with 32-bit and 64-bit ARM ABIs.
+- Android debug export preset for the Xperia L3 / API 27 target with 32-bit and 64-bit ARM ABIs, using Godot's default minimum SDK.
 - GitHub Actions validation for project import, launch, Android preset, touch controls and physics interaction.
 
 ## Acceptance checks
