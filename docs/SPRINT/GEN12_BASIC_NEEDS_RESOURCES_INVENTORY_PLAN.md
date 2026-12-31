@@ -150,3 +150,13 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - Implementation begun on the Gen 12 branch: needs drain, temporary pass-out/death transitions, five-point sleep recovery, fruit/food inventory use, pond water collection/consumption, bedroll discovery, schema v1-to-v2 save migration and inventory restore validation.
 - Expanded smoke tests now cover Gen 12 needs, inventory water definition, bedroll/pond discovery, five-point sleep recovery, pass-out/wake, death at zero, and the existing autonomous fruit loop.
 - Still required: execute Godot 4.8 CI validation, inspect/fix every failure, complete protected deep review, and only then dispatch the manual Android debug build. No APK build has been started.
+
+
+## Deep-review checklist (in progress)
+- [x] Godot 4.8 project import and main-scene startup passed on the reviewed candidate.
+- [x] Gen 12 package version metadata advanced to 0.12.0 / version code 12; both Android ARM ABIs remain enabled.
+- [x] Smoke test verifies needs, inventory resources, sleep learning, pass-out/wake, death at zero and previous-generation controls/world/interaction regressions.
+- [x] Review caught and fixed a smoke-test parse error and stale Gen 11 Android version assertion; subsequent validation passed.
+- [x] Review added renewable fruit stock, in-world need warnings and an inventory chat response to close survival-loop usability gaps.
+- [ ] Rerun Godot 4.8 import/startup and full regression smoke test against the final post-review commit.
+- [ ] Inspect final workflow/artifact naming and Android export preset; do not start APK until all review items pass.
