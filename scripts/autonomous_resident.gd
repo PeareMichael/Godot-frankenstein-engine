@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## FRANKENSTEIN: persistent offline AI resident, upgraded from Gen 10.
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
+const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -13,6 +14,8 @@ var hydration := 82.0
 var energy := 92.0
 var curiosity := 58.0
 var survival_status := "alive"
+var health := 100.0
+var _survival_model: Variant
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
 var _sleep_clock := 0.0
@@ -64,6 +67,7 @@ func _ready() -> void:
 	add_to_group("autonomous_ai")
 	add_to_group("frankenstein_resident")
 	_rng.seed = 110031
+	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
 	_resources = Node.new()
 	_resources.name = "ActorResources"
 	_resources.set_script(RESOURCE_SCRIPT)
@@ -111,10 +115,12 @@ func _process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
-	hunger = maxf(0.0, hunger - 0.32 * delta)
-	hydration = maxf(0.0, hydration - 0.42 * delta)
-	if state != "sleep":
-		energy = maxf(0.0, energy - 0.12 * delta)
+	var movement_speed := Vector2(velocity.x, velocity.z).length()
+	var survival_result: Dictionary = _survival_model.call("advance", delta, hunger, hydration, energy, movement_speed, state == "carry_object", state == "rest", state == "sleep")
+	hunger = float(survival_result.get("hunger", hunger))
+	hydration = float(survival_result.get("hydration", hydration))
+	energy = float(survival_result.get("stamina", energy))
+	health = float(survival_result.get("health", health))
 	_water_retry_clock = maxf(0.0, _water_retry_clock - delta)
 	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
 	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
@@ -269,11 +275,11 @@ func _choose_goal() -> void:
 	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
 	var priorities: Array[Dictionary] = []
 	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
-		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.42)})
+		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.27)})
 	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
-		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.32)})
+		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.22)})
 	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
-		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
+		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.20)})
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
 	if not priorities.is_empty():
 		if state == "approach_object":
@@ -522,6 +528,7 @@ func _pass_out(reason: String) -> void:
 	_remember(reason)
 
 func _die_from_deprivation() -> void:
+	health = 0.0
 	survival_status = "dead"
 	state = "dead"
 	velocity = Vector3.ZERO
@@ -709,6 +716,8 @@ func receive_player_message(message: String) -> String:
 
 func _make_contextual_reply(message: String) -> String:
 	var lower := message.to_lower()
+	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
+		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
 	if lower.contains("what is my name") or lower.contains("do you know my name"):
 		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
 	if lower.begins_with("what did you learn about ") or lower.contains("what did i teach"):
@@ -769,11 +778,13 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> bool:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 3)
+	config.set_value("meta", "schema_version", 4)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
 	config.set_value("state", "hunger", hunger)
+	config.set_value("state", "health", health)
+	config.set_value("state", "survival_model", _survival_model.call("save_state"))
 	config.set_value("state", "hydration", hydration)
 	config.set_value("state", "stamina", energy)
 	config.set_value("state", "energy", energy)
@@ -796,7 +807,7 @@ func _load_memory() -> void:
 	if config.load(MEMORY_PATH) != OK:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
-	if schema_version not in [1, 2, 3]:
+	if schema_version not in [1, 2, 3, 4]:
 		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
@@ -807,6 +818,10 @@ func _load_memory() -> void:
 	if saved_facts is Dictionary:
 		_learned_facts = saved_facts.duplicate(true)
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
+	health = clampf(float(config.get_value("state", "health", 100.0)), 0.0, 100.0)
+	var saved_survival_model: Variant = config.get_value("state", "survival_model", {"health": health})
+	if saved_survival_model is Dictionary:
+		_survival_model.call("restore_state", saved_survival_model)
 	hydration = clampf(float(config.get_value("state", "hydration", 82.0)), 0.0, 100.0)
 	energy = clampf(float(config.get_value("state", "stamina", config.get_value("state", "energy", energy))), 0.0, 100.0)
 	curiosity = clampf(float(config.get_value("state", "curiosity", curiosity)), 0.0, 100.0)
