@@ -33,4 +33,7 @@ jobs:
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5
 
       - name: Verify planet, controls and interactions
-        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 20 2>&1 | tee /tmp/gen2-smoke.log
+          grep -q "PASS: planet scene, radial alignment, swipe/D-pad settings, touch actions and physics interactions" /tmp/gen2-smoke.log
