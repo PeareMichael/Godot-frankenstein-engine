@@ -499,6 +499,7 @@ func _build_camp_paths() -> void:
 			var midpoint: Vector2 = (start + finish) * 0.5
 			var path := MeshInstance3D.new()
 			path.name = "CampTrailSegment"
+			path.add_to_group("camp_trail_segment")
 			var mesh := BoxMesh.new()
 			mesh.size = Vector3(1.7, 0.055, 4.1)
 			path.mesh = mesh
