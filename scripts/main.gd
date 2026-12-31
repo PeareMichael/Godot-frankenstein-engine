@@ -53,9 +53,6 @@ func _build_environment() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.58, 0.72, 0.79)
 	environment.fog_density = 0.006
-	environment.fog_depth_enabled = true
-	environment.fog_depth_begin = 9.0
-	environment.fog_depth_end = 36.0
 	world.environment = environment
 	add_child(world)
 	var sun := DirectionalLight3D.new()
