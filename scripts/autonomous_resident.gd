@@ -346,12 +346,22 @@ func _best_food_item() -> String:
 				return item_id
 	return ""
 
+func _has_observed_available_resource(candidate: Node3D) -> bool:
+	if not is_instance_valid(candidate) or not candidate.has_method("get_observation"):
+		return false
+	var observation: Dictionary = candidate.call("get_observation", self)
+	var fact_id := str(observation.get("id", candidate.name))
+	var remembered_observation: Dictionary = _world_facts.get(fact_id, {})
+	return not remembered_observation.is_empty() and bool(remembered_observation.get("available", false))
+
 func _move_to_resource_target(group_name: String, arrival_state: String) -> void:
 	var candidates := get_tree().get_nodes_in_group(group_name)
 	var nearest: Node3D = null
 	var nearest_distance := INF
 	for candidate in candidates:
 		if not is_instance_valid(candidate) or not candidate is Node3D:
+			continue
+		if group_name == "inland_pond" and not _has_observed_available_resource(candidate):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		if distance < nearest_distance:
@@ -568,6 +578,11 @@ func _select_food() -> void:
 	var best_distance := INF
 	for candidate in get_tree().get_nodes_in_group("survival_interactables"):
 		if not is_instance_valid(candidate) or candidate.get("interaction_kind") != "fruit_tree":
+			continue
+		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
+		var fact_id := str(observation.get("id", candidate.name))
+		var remembered_observation: Dictionary = _world_facts.get(fact_id, {})
+		if remembered_observation.is_empty() or not bool(remembered_observation.get("available", false)):
 			continue
 		if not bool(candidate.call("can_interact", self)):
 			continue
