@@ -175,7 +175,8 @@ func _run() -> void:
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
 	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = deg_to_rad(-22.0)
+	var resource_ray_origin_y := player.global_position.y + player.camera_pivot.position.y
+	player.camera_pivot.rotation.x = -atan((resource_ray_origin_y - prop.global_position.y) / 2.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real natural resource")
