@@ -163,6 +163,10 @@ func _process(delta: float) -> void:
 				target = null
 				say("That fresh water helped. I feel better.")
 				_remember("I drank fresh water from my inventory to restore hydration.")
+			else:
+				state = "idle"
+				target = null
+				_water_retry_clock = 2.0
 	elif state == "seek_rest":
 		_move_to_resource_target("frank_rest_spot", "sleep")
 	elif state == "sleep":
@@ -235,29 +239,41 @@ func _scan_world() -> void:
 func _choose_goal() -> void:
 	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
-	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
+	# Compare time-to-critical for each active need so the fastest-deteriorating need wins.
+	# Carried consumables are treated as immediately actionable; sleep remains a learned priority.
 	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
+	var priorities: Array[Dictionary] = []
+	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
+		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.42)})
+	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
+		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.32)})
 	if energy <= sleep_threshold:
-		if state != "seek_rest":
-			say("My stamina is getting low. I need to sleep before I become exhausted.")
-		state = "seek_rest"
-		return
-	if hydration <= NEED_WARNING and _water_retry_clock <= 0.0:
-		if state != "seek_water":
-			say("I'm getting thirsty. I need to find fresh water.")
-		state = "seek_water"
-		return
-	if hunger <= NEED_WARNING and _food_retry_clock <= 0.0:
-		if not _best_food_item().is_empty():
-			if state != "eat":
-				say("I'm hungry. I have food in my inventory.")
-			state = "eat"
-		else:
-			if state != "seek_food":
-				say("I'm getting hungry. I need to find food.")
-			state = "seek_food"
-			if not is_instance_valid(target):
-				_select_food()
+		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
+	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
+	if not priorities.is_empty():
+		match str(priorities[0]["need"]):
+			"water":
+				if bool(_resources.call("has", "water")):
+					state = "drink"
+				else:
+					if state != "seek_water":
+						say("I'm getting thirsty. I need to find fresh water.")
+					state = "seek_water"
+			"food":
+				if not _best_food_item().is_empty():
+					if state != "eat":
+						say("I'm hungry. I have food in my inventory.")
+					state = "eat"
+				else:
+					if state != "seek_food":
+						say("I'm getting hungry. I need to find food.")
+					state = "seek_food"
+					if not is_instance_valid(target):
+						_select_food()
+			"rest":
+				if state != "seek_rest":
+					say("My stamina is getting low. I need to sleep before I become exhausted.")
+				state = "seek_rest"
 		return
 	if state == "seek_food":
 		state = "idle"
