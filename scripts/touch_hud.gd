@@ -55,6 +55,7 @@ func setup(player: Node) -> void:
 	column.add_child(mode_picker)
 	settings_button.pressed.connect(func() -> void: panel.visible = not panel.visible)
 	mode_picker.item_selected.connect(_on_mode_selected)
+	_apply_movement_mode(mode)
 
 func _on_mode_selected(index: int) -> void:
 	var mode := "dpad" if index == 1 else "swipe"
@@ -62,7 +63,13 @@ func _on_mode_selected(index: int) -> void:
 	var config := ConfigFile.new()
 	config.set_value("controls", "movement_mode", mode)
 	config.save("user://settings.cfg")
-	# Keep all on-screen controls visible in either movement mode.
+	_apply_movement_mode(mode)
+
+func _apply_movement_mode(mode: String) -> void:
+	# Buttons stay visible, but do not intercept swipe gestures in swipe mode.
+	for button in movement_buttons:
+		button.visible = true
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE if mode == "swipe" else Control.MOUSE_FILTER_STOP
 
 func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float) -> void:
 	var button := Button.new()
