@@ -86,7 +86,7 @@ The sprint clock starts only after the Gen 11 work branch has been refreshed ont
 - If the Gen 10 implementation is missing or cannot be integrated safely, stop and report the blocker; do not duplicate Gen 10 systems.
 
 ### 06–16 — FRANKENSTEIN identity and avatar presentation
-- Promote/upgrade the existing Gen 10 autonomous resident into FRANKENSTEIN rather than spawning a duplicate AI resident. Preserve its compatible movement/controller and shared ActorResources; replace the generic stick-person presentation with the owner-approved friendly low-poly Frankenstein avatar.
+- Promote/upgrade the existing Gen 10 autonomous resident into FRANKENSTEIN rather than spawning a duplicate AI resident. Preserve its compatible movement/controller and shared ActorResources; replace the generic stick-person presentation with the owner-approved friendly low-poly Frankenstein avatar: full humanoid body, green skin, visible Frankenstein-style bolts, approachable expression, readable silhouette and proportions coherent with the existing world. Keep geometry/materials lightweight for Compatibility renderer and Android.
 - Add a stable two-line nameplate above his head, oriented toward the camera, distance-scaled/clamped for readability and not occluding the character. The first/top line displays the full name exactly **FRANKENSTEIN**; the second line directly underneath displays the nickname exactly **"Frank"**, including the quotation marks.
 - Give him a stable unique actor ID and versioned persona configuration.
 - Ensure he is a world resident and does not inherit player camera, player input or touch HUD.
@@ -122,7 +122,7 @@ The sprint clock starts only after the Gen 11 work branch has been refreshed ont
 
 ### 60–70 — Protected deep review, fix checklist and verification
 - Review the entire Gen 11 diff and runtime behaviour against the owner-approved requirements. Inspect for broken scenes/scripts, incorrect actor lifecycle, duplicated Gen 10 residents/systems, regressions, unsafe assumptions, unbounded loops, per-frame AI work, stale references, save-data hazards, UI/touch conflicts, offline/network dependencies and Android API/ABI risks.
-- Produce an explicit checklist of every defect, regression, incomplete acceptance item and performance concern found. Prioritise blockers and high-impact issues; do not hide or silently waive failures.
+- Produce and present to the owner an explicit checklist of every defect, regression, incomplete acceptance item and performance concern found. Prioritise blockers and high-impact issues; do not hide or silently waive failures. The checklist is the work queue for the remaining fixes before any APK build.
 - Fix required issues within this protected window where safely possible. Re-run the exact tests affected by each fix, then rerun the full smoke/regression suite and headless import/startup check.
 - If a critical issue cannot be fixed and verified in the window, mark the sprint as not APK-ready, record the remaining checklist items and stop. Do not build an APK with known critical defects.
 - Do not add new features, broaden scope or start the Android APK workflow during minutes 60–70.
@@ -146,17 +146,18 @@ The sprint clock starts only after the Gen 11 work branch has been refreshed ont
 
 ## Acceptance definition
 Gen 11 is complete only when:
-1. FRANKENSTEIN appears in the world with a two-line nameplate above his head: **FRANKENSTEIN** on the first line and **Frank** directly underneath.
-2. He independently perceives nearby world facts and distinguishes stale/unknown information.
-3. His supported needs and stable personality traits influence his decisions.
-4. He selects and performs at least two different useful goals autonomously using real world interactions.
-5. He remembers relevant past events across save/load.
-6. He can acknowledge/interact with the player using context-grounded responses; his speech appears in an in-world bubble and the player can message him through the HUD chat option (text-based hearing).
-7. His initial three channels work: sight, speech output and text-based hearing/input. The sensory architecture permits future expansion to audio hearing and the other two senses.
-8. He continues operating with networking disabled.
-9. Existing player gameplay and Gen 10 systems remain intact.
-10. The deep-review checklist is resolved, Godot validation passes, and only then a correctly named Gen 11 Android APK is built and uploaded.
-11. Device performance and offline operation are clearly labelled as automated or physically tested; no unverified claim of Xperia L3 compatibility.
+1. FRANKENSTEIN appears as the owner-approved friendly low-poly full-body humanoid avatar: green skin, visible bolts and an approachable expression, matching the world's visual style.
+2. His two-line nameplate is above his head: **FRANKENSTEIN** on the first line and exactly **\"Frank\"** directly underneath, including the quotation marks.
+3. He independently perceives nearby world facts and distinguishes stale/unknown information.
+4. His supported needs and stable personality traits influence his decisions.
+5. He selects and performs at least two different useful goals autonomously using real world interactions.
+6. He remembers relevant past events across save/load.
+7. He can acknowledge/interact with the player using context-grounded responses; his speech appears in an in-world bubble and the player can message him through the HUD chat option (text-based hearing).
+8. His initial three channels work: sight, speech output and text-based hearing/input. The sensory architecture permits future expansion to audio hearing and the other two senses.
+9. He continues operating with networking disabled.
+10. Existing player gameplay and Gen 10 systems remain intact.
+11. The deep-review checklist is resolved, Godot validation passes, and only then a correctly named Gen 11 Android APK is built and uploaded.
+12. Device performance and offline operation are clearly labelled as automated or physically tested; no unverified claim of Xperia L3 compatibility.
 
 ## Priority and fallback order
 1. Must deliver: named AI actor, offline perception/world model, needs/personality, autonomous goal selection/action through real interfaces, persistent memory, context-grounded text interaction through the HUD chat, with speech-bubble output and text-based hearing input.
