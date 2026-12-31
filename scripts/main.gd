@@ -17,6 +17,7 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_instructions()
+	_add_reticle()
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -87,3 +88,18 @@ func _add_instructions() -> void:
 	hint.pixel_size = 0.006
 	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(hint)
+
+func _add_reticle() -> void:
+	var overlay := CanvasLayer.new()
+	var reticle := Label.new()
+	reticle.text = "+"
+	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	reticle.set_anchors_preset(Control.PRESET_CENTER)
+	reticle.offset_left = -16
+	reticle.offset_top = -16
+	reticle.offset_right = 16
+	reticle.offset_bottom = 16
+	reticle.add_theme_font_size_override("font_size", 24)
+	overlay.add_child(reticle)
+	add_child(overlay)
