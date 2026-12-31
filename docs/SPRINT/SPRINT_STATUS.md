@@ -18,6 +18,7 @@ A small Godot 4.8 3D prototype, using the Compatibility renderer, with a replace
 - [x] Godot 4.8 project import passed in GitHub Actions.
 - [x] Headless main-scene launch passed in GitHub Actions.
 - [x] Structural test passed for one player, camera, interaction ray, eight props and seven touch controls.
+- [x] Interaction test passed for raycast grab, frozen carry state, drop, re-grab and throw impulse.
 - [x] Final CI run for the extended touch-input assertion passed.
 - [ ] Manual desktop gameplay testing.
 - [ ] Manual touchscreen testing.
