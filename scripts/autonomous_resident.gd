@@ -132,11 +132,13 @@ func _process(delta: float) -> void:
 		_survival_action_clock += delta
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
-			hydration = minf(100.0, hydration + WATER_RESTORE)
-			state = "idle"
-			target = null
-			say("That water helped. I feel better.")
-			_remember("I drank fresh water from the island pond.")
+			_resources.call("add", "water", 1)
+			if bool(_resources.call("consume", "water")):
+				hydration = minf(100.0, hydration + WATER_RESTORE)
+				state = "idle"
+				target = null
+				say("I collected and drank fresh water.")
+				_remember("I collected fresh water from the pond, carried it in my inventory and drank it.")
 	elif state == "seek_rest":
 		_move_to_resource_target("frank_rest_spot", "sleep")
 	elif state == "sleep":
@@ -152,9 +154,12 @@ func _process(delta: float) -> void:
 		_eat_clock += delta
 		if _eat_clock >= 0.8:
 			_eat_clock = 0.0
-			if bool(_resources.call("consume", "fruit")):
-				hunger = minf(100.0, hunger + FOOD_RESTORE)
-				_remember("I collected and ate fruit to satisfy my hunger.")
+			var food_item := _best_food_item()
+			if not food_item.is_empty() and bool(_resources.call("consume", food_item)):
+				var food_definition: Dictionary = _resources.call("get_definition", food_item)
+				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
+				hunger = minf(100.0, hunger + restore)
+				_remember("I used food from my inventory to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
@@ -210,7 +215,7 @@ func _choose_goal() -> void:
 		state = "seek_water"
 		return
 	if hunger <= NEED_WARNING:
-		if bool(_resources.call("has", "fruit")) or bool(_resources.call("has", "cooked_fish")) or bool(_resources.call("has", "raw_fish")):
+		if not _best_food_item().is_empty():
 			state = "eat"
 		else:
 			state = "seek_food"
@@ -228,6 +233,14 @@ func _choose_goal() -> void:
 		state = "explore"
 	else:
 		_explore_clock -= 0.5
+
+func _best_food_item() -> String:
+	for item_id in ["cooked_fish", "fruit", "raw_fish"]:
+		if bool(_resources.call("has", item_id)):
+			var definition: Dictionary = _resources.call("get_definition", item_id)
+			if float(definition.get("hunger_restore", 0.0)) > 0.0:
+				return item_id
+	return ""
 
 func _move_to_resource_target(group_name: String, arrival_state: String) -> void:
 	var candidates := get_tree().get_nodes_in_group(group_name)
