@@ -18,7 +18,9 @@ position = Vector3(0, 1.55, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head"]
 current = true
-near = 0.05
+fov = 70.0
+near = 0.08
+far = 80.0
 
 [node name="InteractionRay" type="RayCast3D" parent="Head/Camera3D"]
 target_position = Vector3(0, 0, -3.2)
