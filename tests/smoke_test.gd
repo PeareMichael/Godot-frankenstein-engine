@@ -116,7 +116,7 @@ func _run() -> void:
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
 	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = deg_to_rad(3.0)
+	player.camera_pivot.rotation.x = deg_to_rad(8.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real grabbable prop")
