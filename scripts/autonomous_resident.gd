@@ -396,8 +396,12 @@ func _try_autonomous_material_experiment() -> bool:
 	for stick in get_tree().get_nodes_in_group("natural_resources"):
 		if not is_instance_valid(stick) or str(stick.get_meta("material_kind", "")) != "wood" or bool(stick.get_meta("transformed", false)):
 			continue
+		if not _has_observed_available_resource(stick):
+			continue
 		for stone in get_tree().get_nodes_in_group("natural_resources"):
 			if not is_instance_valid(stone) or str(stone.get_meta("material_kind", "")) != "stone":
+				continue
+			if not _has_observed_available_resource(stone):
 				continue
 			if global_position.distance_to(stick.global_position) > 2.4 or global_position.distance_to(stone.global_position) > 2.4:
 				continue
@@ -416,6 +420,8 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 		if not is_instance_valid(candidate) or not candidate is RigidBody3D:
 			continue
 		if not candidate.has_method("get_world_affordances") or not candidate.has_method("can_be_manipulated_by"):
+			continue
+		if candidate.is_in_group("natural_resources") and not _has_observed_available_resource(candidate):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
 		var affordances: Dictionary = candidate.call("get_world_affordances", self)
