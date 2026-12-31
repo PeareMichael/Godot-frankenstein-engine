@@ -45,7 +45,7 @@ func _run() -> void:
 	assert(world_environment != null and world_environment.environment.fog_enabled, "Lightweight atmospheric depth haze must be enabled")
 	assert(world_environment.environment.fog_depth_enabled, "Atmospheric depth haze must use depth distance")
 	assert(world_environment.environment.fog_depth_begin < world_environment.environment.fog_depth_end, "Atmospheric depth range must be ordered")
-	assert(is_equal_approx(main.get("PLANET_RADIUS"), 12.0), "Gen 5 must preserve the authoritative planet radius")
+	assert(is_equal_approx(main.get("terrain_surface_radius"), 12.0), "Gen 5 must preserve the authoritative planet surface radius")
 	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
 	print("CHECKPOINT: procedural planet, matching collision and player radial alignment passed")
