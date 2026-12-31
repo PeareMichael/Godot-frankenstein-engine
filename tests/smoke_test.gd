@@ -41,8 +41,13 @@ func _run() -> void:
 	var camera := player.get_node("Head/Camera3D") as Camera3D
 	assert(is_equal_approx(camera.fov, 70.0), "Gen 5 camera must use a measured natural perspective FOV")
 	assert(is_equal_approx(camera.near, 0.08) and is_equal_approx(camera.far, 80.0), "Camera clipping range must be explicit and safe")
-	var world_environment := main.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	assert(world_environment != null and world_environment.environment.fog_enabled, "Lightweight atmospheric depth haze must be enabled")
+	var world_environment: WorldEnvironment = null
+	for child in main.get_children():
+		if child is WorldEnvironment:
+			world_environment = child as WorldEnvironment
+			break
+	assert(world_environment != null, "World environment node must exist")
+	assert(world_environment.environment.fog_enabled, "Lightweight atmospheric depth haze must be enabled")
 	assert(world_environment.environment.fog_density > 0.0, "Atmospheric depth haze must use a non-zero distance fog density")
 	assert(is_equal_approx(main.get("terrain_surface_radius"), 12.0), "Gen 5 must preserve the authoritative planet surface radius")
 	assert(player.get("control_mode") == "dpad", "D-pad movement must be the default control mode")
