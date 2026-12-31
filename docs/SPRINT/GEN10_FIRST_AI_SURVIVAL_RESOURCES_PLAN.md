@@ -1,107 +1,142 @@
-# Gen 10 — First AI, Survival Resources & Compact Island (20-minute sprint)
+# Gen 10 — First AI, Survival Resources & Compact Island (60-minute sprint)
 
 ## Status
-**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation.
+**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation. This 60-minute plan supersedes the earlier 20-minute preparation.
 
 ## Goal
-Introduce the first autonomous AI character and make the island's core survival objects into usable, data-defined resources. The AI must experience hunger, recognise that it needs food, seek a nearby food source, collect food through the same actor interaction interface as the player, and eat it. The player must have a fishing rod in their starting inventory and be able to catch fish from a real pond.
+Deliver the first small autonomous AI and a reusable resource/inventory foundation. The AI experiences hunger, chooses a nearby edible resource, approaches it, collects it through the same actor interaction contract used by the player, and eats it. The player starts with a fishing rod and can catch fish from a real inland pond. The island becomes more compact without changing the metre scale of the player, buildings, props or interactions.
+
+This is the foundational AI/resource slice required before Gen 11 Frankenstein. It is not the full Frankenstein cognitive system.
 
 ## Starting point and protection
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Gen 10 branch: `feature/gen10-first-ai-survival-resources`.
-- Preparation branch created from Gen 9 source head: `31936ddf252226f007b1a078fb066d25e7f5eeda`.
-- Parent work remains isolated: Gen 9 draft PR #10 is open and unmerged; Gen 8 remains unaccepted. Gen 10 does not merge either generation or promote an accepted baseline.
-- The successful Gen 9 Android artifact was built from `1a92174b902a2254f5de92c97b014ce00a37337f`. The two commits between that build and current Gen 9 head `31936dd` are documentation-only; no gameplay source changed.
-- Preserve Gen 9 joystick, D-pad/swipe fallback, character rig, house/shelter, central campfire, cooking, wood gathering, physics props, island collision, camera and touch controls.
-- Android-first: Godot 4.8, Compatibility renderer, Xperia L3 / Android 8.1 API 27 minimum, both ARM ABIs. 1 world unit = 1 metre; keep the player at 1.8 m and do not shrink objects/actors to make the island smaller.
+- Current preparation branch head before this plan revision: `e133cde236f8e4f705f1561f345fed7f54b53236`.
+- Branch originally derives from Gen 9 source head `31936ddf252226f007b1a078fb066d25e7f5eeda`. Gen 9 Android APK was built from `1a92174b902a2254f5de92c97b014ce00a37337f`; the two later Gen 9 commits are documentation-only, so the playable source is equivalent.
+- Gen 9 draft PR #10 remains open and unmerged. Gen 8 remains unaccepted. Do not merge either generation or promote an accepted baseline.
+- Preserve Gen 9 joystick default, D-pad/swipe fallbacks, character rig, house/shelter, central campfire, cooking, wood gathering, physics props, island collision, camera and touch controls.
+- Android-first: Godot 4.8, Compatibility renderer, Xperia L3 / Android 8.1 API 27 minimum, both ARM ABIs. 1 world unit = 1 metre. Keep player height at 1.8 m and retain real-world dimensions of buildings, trees, props and interaction distances.
 
-## Current systems found during inspection
-- `ActorResources` is already attached to the player, but currently stores only counts for wood, raw fish and cooked fish; it has no item definitions or inventory/equipment model.
-- `survival_interactable.gd` already exposes `can_interact`, `get_interaction_prompt`, `get_observation` and `interact(actor)`, specifically designed to be shared by players and future AI.
-- Existing harvest trees produce wood; the campfire cooks raw fish.
-- Existing shore fishing returns raw fish on a cooldown.
-- The current inland pond is visual-only (`DecorativePond`); it has no water interaction, fish stock or catchable fish.
-- The current island radius is 60 m (about 120 m across). The shelter, campfire and player use real metre-scale dimensions.
-- The existing humanoid visual is a reusable `CharacterVisual` child that can be attached to a separate AI CharacterBody3D.
+## Current implementation findings
+- `ActorResources` is attached to the player but only tracks counts for wood, raw fish and cooked fish. There is no item catalogue, tool/equipment model or generic inventory API.
+- `survival_interactable.gd` already exposes `can_interact(actor)`, `get_interaction_prompt(actor)`, `get_observation(actor)` and `interact(actor)`; this is the shared player/future-AI boundary.
+- Existing harvest trees produce wood after repeated interactions. The campfire consumes raw fish and produces cooked fish.
+- Shore fishing currently produces raw fish on a cooldown; retain it and make the fishing tool requirement explicit.
+- The inland `DecorativePond` is only a visual cylinder at approximately (-29, 25); it has no collision, stock, fish or interaction.
+- The island radius is 60 m. The terrain's hill centres, pond and resource-tree positions include hard-coded world-space coordinates; the random decoration placement already scales from the island radius.
+- `CharacterVisual` is reusable. The AI must be a separate `CharacterBody3D` with its own lightweight controller, not a second player instance with camera/HUD/input.
+- Existing Android and Godot workflows currently contain Gen 9-specific names/log success markers. They must be made generation-correct for Gen 10 before relying on them.
 
-## Reuse-first research and design decisions
-- Reuse the project's existing actor resource ledger and shared interactable contract rather than adding a parallel AI-only resource API.
-- Reuse the existing humanoid visual rig for the AI; do not import a second character framework or external art pack.
-- Keep the first AI as a small explicit state machine (idle / hungry-seeking / collecting / eating). This is enough for one demonstrable agent and can later be expanded without locking the architecture.
-- Godot 4.8's NavigationAgent3D is available, but it requires valid navigation data and only calculates paths; the parent actor still performs movement. A navigation mesh and bake pipeline do not currently exist in this procedural island. For this first single-agent slice, use bounded direct target steering over the small island, with a clear movement/interaction interface that can later be replaced by NavigationAgent3D or a richer planner. Do not claim obstacle-aware pathfinding.
-- A third-party MIT finite-state-machine project was considered, but is unnecessary dependency weight for four small states. No external code or assets are required for this sprint; use built-in Godot nodes and procedural low-poly visuals.
-- Keep new systems replaceable: resource definitions/catalogue, actor inventory, interactable resource sources and AI decision/movement logic remain separate responsibilities.
+## Reuse-first decisions and architecture
+- No third-party dependencies or assets are needed for this vertical slice. Use built-in Godot 4.8 nodes, GDScript and procedural low-poly meshes. This avoids unverified native extensions and ABI/package risk on Android 8.1.
+- Keep LimboAI and third-party inventory projects in the upstream candidate register only; do not import them for this sprint. Four explicit AI states do not justify a framework dependency.
+- Reuse the existing actor resource component, shared interactable contract and humanoid visual. Do not create an AI-only resource path.
+- Keep responsibilities replaceable: item definitions/catalogue, actor inventory/tools, world resource sources, AI needs/state/decision, and AI movement are separate components or clearly separated script sections.
+- The first AI uses a deterministic lightweight state machine: `idle`, `seek_food`, `collect_food`, `eat`. It has a clear controller interface that can later be replaced by a richer planner/navigation system.
+- There is no navigation mesh/bake pipeline. Use bounded direct target steering for this one agent; do not claim obstacle-aware pathfinding. Detect invalid/depleted targets, avoid tight retry loops, and retry on a timer.
+- The AI must call the same `can_interact` / `interact(actor)` world contract as the player. It must not change inventory or resource stock by bypassing the interactable.
 
-## Planned resource model
-Introduce a small data-driven resource definition/catalogue for:
-- `wood`: stackable crafting/building material.
+## Resource and inventory design
+Provide a small data-defined catalogue (GDScript definitions or lightweight Resources; choose the simplest robust Godot 4.8 implementation) for:
+- `wood`: stackable material.
 - `fruit`: stackable edible food with a hunger-restoration value.
-- `raw_fish`: stackable food resource from fishing.
-- `cooked_fish`: stackable prepared food produced by the existing campfire.
-- `fishing_rod`: non-consumable inventory tool; supplied to the player at game start.
+- `raw_fish`: stackable food.
+- `cooked_fish`: stackable prepared food, preserving campfire behaviour.
+- `fishing_rod`: non-consumable tool/equipment item.
 
-The player and AI each receive an actor-owned inventory/resource component. The player starts with one fishing rod. Resource collection, consumption and tool checks go through that component; do not represent the rod as a loose world prop or a fish count.
+Extend `ActorResources` with safe add/remove/has/count/consume and tool-check operations. Preserve existing public calls used by current systems/tests (`add`, `has`, `remove`, `get_count`) or provide compatibility wrappers. Seed the player with exactly one fishing rod at spawn. The AI receives its own ActorResources component. The rod is an inventory tool, not a loose prop or fish count.
 
-## 20-minute implementation workload
+## World and gameplay design
+- Reduce island radius from 60 m to approximately 42 m (about 84 m across), but preserve 1 m = 1 unit and all object/actor dimensions.
+- Scale manually authored island-relative X/Z landmark coordinates by approximately 0.70: hill centres, pond centre, resource-tree locations, decorative/resource placement anchors, and any fixed world landmarks/path endpoints outside the central camp. Keep the camp itself centred and its shelter/fire/props unchanged. Audit all hard-coded world coordinates rather than scaling only the coast constant.
+- Preserve coastline variation, terrain mesh/collision agreement, cliff wall, deep-water recovery, ocean, shore fishing and reachable camp.
+- Turn the existing inland pond into a real fishing source: visible low-cost fish, finite fish stock, a shared interactable, and a rod-gated catch action that adds one raw fish and reduces stock. No expensive water simulation or complex fish AI.
+- Add one clearly identifiable fruit-bearing tree with visible fruit and a shared interactable action. Fruit can be depleted; use a simple restock timer or fixed stock with clear behaviour. Existing wood trees continue working independently.
+- Keep the campfire's raw-fish-to-cooked-fish flow intact.
 
-### 0:00–2:00 — Compact island without changing scale
-- Reduce the island radius from 60 m to approximately 42 m (about 84 m across).
-- Proportionally reposition terrain hill centres, decorative placement bounds, pond and resource-tree positions, and other island-relative landmarks.
-- Keep the central camp clearing, existing house/shelter, campfire, player capsule, trees/props and interaction distances in metre scale. Keep 1 unit = 1 m.
-- Preserve collision, coastline wall, water recovery and ocean boundary.
-- Minimum check: smaller terrain bounds with the player, house and fire retaining their existing dimensions and collision.
+## 60-minute implementation workload
 
-### 2:00–6:00 — Proper item definitions and actor inventory
-- Add a lightweight resource-definition/catalogue with IDs, display names, stackability, edible status and hunger value.
-- Extend `ActorResources` to own item counts and inventory tools; seed the player's inventory with one fishing rod.
-- Keep existing wood/raw-fish/cooked-fish APIs compatible so the campfire, harvest and Gen 8/9 regression tests continue to work.
-- Add explicit add/remove/has/consume operations with safe failure for missing items or tools.
+### 00:00–05:00 — Integration gate and baseline protection
+- Confirm branch head, Gen 9 source equivalence and working directory/project import.
+- Inspect current player resource setup, interactable enum/dispatch, scene startup order, terrain coordinate literals, AI visual rig and CI workflow names.
+- If the shared resource/interactable contracts or Gen 9 gameplay source differ materially from this preparation, stop the affected feature and report the exact dependency; do not silently build a parallel API.
+- Record the actual starting commit and begin changes only on this Gen 10 branch.
 
-### 6:00–10:00 — Fruit source and real fishing pond
-- Add a clearly visible fruit-bearing tree with visible fruit and a shared interactable action to collect ripe fruit. Fruit is a real inventory resource and can be depleted/regrown on a simple timer or finite stock.
-- Convert the existing decorative inland pond into a gameplay fishing pond with visible fish and bounded fish stock.
-- Fishing must require the player's fishing rod, consume one available fish from pond stock, and add one raw-fish resource. Keep the existing shore-fishing interaction working if possible.
-- Preserve the campfire's existing raw-fish-to-cooked-fish behaviour.
+### 05:00–13:00 — Compact island, unchanged object scale
+- Set island radius to approximately 42 m.
+- Scale all manually authored island-relative X/Z landmarks consistently (target factor about 0.70), including hill centres, pond and resource-source anchors, and any non-central fixed placements/path endpoints.
+- Keep central camp layout and all object dimensions, player capsule, physics props, collision shapes and interaction ranges unchanged.
+- Preserve procedural terrain/collision, coastal cliff, recovery volume and shore fishing.
+- Add/adjust structural checks proving the new radius and confirming player/shelter/fire dimensions remain unchanged.
 
-### 10:00–15:00 — First autonomous hungry AI
-- Spawn one visible AI character using the existing humanoid visual and a separate CharacterBody3D/controller; do not attach the player camera or touch HUD.
-- Give it a hunger value that decreases over time, with a visible state/hunger indicator for debugging.
-- When hunger crosses a threshold, choose the nearest available edible source, move toward it, use the same `can_interact` / `interact(actor)` contract as the player, collect fruit and consume it to restore hunger.
-- Include simple idle / seek / collect / eat states, target-loss handling and a no-food fallback (idle/search retry rather than looping or crashing).
-- Keep the AI deterministic and low-cost. First-slice movement is direct target steering, not full navmesh pathfinding, social AI or survival simulation.
+### 13:00–23:00 — Data-defined items and actor inventory
+- Add the small item catalogue and generic actor inventory/tool representation.
+- Extend ActorResources while preserving existing wood/raw-fish/cooked-fish method compatibility.
+- Give the player one fishing rod at spawn; attach an independent inventory to the AI actor later in the sequence.
+- Add deterministic tests for add, count, has, remove, consume, invalid IDs, insufficient stock and tool checks.
+- Keep inventory UI out of scope; this sprint needs working data and gameplay, not a redesign of the HUD.
 
-### 15:00–18:00 — Automated acceptance and regressions
-- Verify island radius and metre-scale player/house/fire dimensions.
-- Verify the starting fishing rod, item definitions, inventory add/remove and food consumption.
-- Verify fruit is visibly present, collectible and depletes/restocks as designed.
-- Verify pond fish are visible, catchable only with a rod, and pond stock decreases; verify raw fish still cooks at the campfire.
-- Verify AI hunger decreases, selects fruit, reaches the source, uses the shared interaction API and restores hunger by eating.
-- Re-run existing Gen 7/8/9 checks: movement/joystick, camera/raycast, island/coast collision and recovery, house/camp collision, wood gathering, fishing, cooking, physics props and touch HUD.
+### 23:00–35:00 — Fruit source and functional fishing pond
+- Add one visible fruit-bearing tree and fruit meshes. Its shared interactable must check actor inventory, add fruit only on successful interaction, and expose availability/stock through observations.
+- Convert DecorativePond into an actual pond source with visible fish and a small finite stock.
+- Gate pond fishing on the fishing rod; a successful catch consumes one fish from pond stock and adds one raw fish. Missing rod or empty stock must fail cleanly with a useful prompt.
+- Preserve shore fishing and verify the campfire still cooks fish.
+- Prefer simple fixed stock/restock behaviour over animation or simulation if time is tight.
 
-### 18:00–20:00 — Android delivery
-- Run Godot 4.8 import/headless smoke validation and Android preset checks.
-- Start Android debug APK workflow with generation-first filename: `Gen10-Godot-Frankenstein-Engine.apk`; uploaded artifact name begins `Gen10-`.
-- Verify APK archive integrity and artifact upload. CI may finish after the 20-minute implementation window; report its real status.
-- Physical Xperia L3 / Android 8.1 installation, visuals, AI movement, touch interaction, frame rate, memory and thermal checks remain owner acceptance.
+### 35:00–47:00 — First autonomous hungry AI
+- Spawn exactly one separate AI CharacterBody3D using the existing CharacterVisual. Do not attach player camera, player input, joystick or touch HUD.
+- Add its own ActorResources, hunger value that decreases over time, and a small debug-readable state/hunger indicator.
+- Implement idle / seek_food / collect_food / eat states. On hunger threshold, observe available edible interactables, choose a nearby valid fruit source, approach it with bounded direct steering, interact through the shared contract, and consume fruit to restore hunger.
+- Add grounded movement/gravity and safe arrival/interaction distance. Detect target depletion, failed interaction and no-food conditions; back off and retry rather than looping every frame.
+- Keep updates timer-driven/bounded; no per-frame full-world scans, navmesh bake, social AI, planning framework or second AI.
 
-## Priority and fallbacks
-1. Mandatory: resource catalogue/inventory, player starting rod, fruit as edible resource, one hungry AI that finds and eats fruit, and preserved house/fire.
-2. Mandatory: pond with visible catchable fish and rod-gated fishing if integration remains stable.
-3. Mandatory: smaller island while preserving metre-scale actors and structures.
-4. If the clock becomes tight, keep one fruit-bearing tree and one pond with a small fixed fish stock; defer fish animation, complex respawn cycles and extra resource types.
-5. If AI navigation around scenery becomes unreliable, keep the AI's target steering simple and document that obstacle-aware navigation is deferred; do not add a navmesh late in the sprint.
-6. If the full item-definition asset approach threatens compatibility, use one typed, data-driven catalogue in GDScript while preserving a replaceable definition interface.
-7. Never drop baseline regression checks or Android export. Drop optional animation/visual polish first.
+### 47:00–54:00 — Automated acceptance and regressions
+- Test island radius, scaled landmark placement, metre-scale player and camp dimensions, terrain/collision and safe spawn.
+- Test catalogue, starting rod, inventory compatibility, fruit availability/collection/depletion/restock, pond stock and rod-gated fishing.
+- Test AI hunger decay, food selection, approach, shared interaction, inventory collection and hunger restoration; test no-food/target-depleted fallback.
+- Re-run Gen 7/8/9 regressions: character rig/animation, joystick forward/lateral/release, D-pad/swipe fallback, camera/raycast, island/coast collision and recovery, camp/shelter collision, wood gathering, shore fishing, cooking, physics props and touch HUD.
+- Fix workflow labels/success markers so validation is explicitly Gen 10-aware, not a false Gen 9 marker.
+
+### 54:00–60:00 — Android validation and delivery
+- Run Godot 4.8 headless import, main-scene startup, dedicated smoke tests and Android preset checks.
+- Confirm both ARMv7 and ARM64 remain selected and Compatibility renderer remains configured.
+- Update Android workflow output/artifact names to `Gen10-Godot-Frankenstein-Engine.apk` and `Gen10-Godot-Frankenstein-Engine-Android`; verify APK archive integrity before upload.
+- Start the Android debug build workflow. CI may finish after the 60-minute implementation window; report its actual state and wait for evidence rather than claiming an APK prematurely.
+- Physical Xperia L3 / Android 8.1 installation, visuals, AI movement, fishing touch interaction, frame rate, memory and thermal checks remain owner acceptance.
+
+## Acceptance criteria
+1. Island is approximately 84 m across, with the same 1 m/unit scale and unchanged player/building/prop dimensions.
+2. Player starts with one usable fishing rod.
+3. Item catalogue and actor inventory handle wood, fruit, raw fish, cooked fish and fishing rod without breaking existing calls.
+4. Fruit is visibly present, collectable and represented in inventory.
+5. Pond is visibly a pond with fish stock; fishing requires a rod, consumes stock and grants raw fish.
+6. Existing shore fishing and campfire cooking still work.
+7. One autonomous AI visibly becomes hungry, selects fruit, approaches, collects through the shared interaction interface and eats it to restore hunger.
+8. AI has no player camera/input/HUD and no per-frame global scans.
+9. Gen 7/8/9 automated regressions pass.
+10. Gen 10 Godot validation and Android debug APK export/archive verification succeed, or any blocker is precisely documented. CI success is not physical-device acceptance.
+
+## Priorities and fallbacks
+1. Protect Gen 9 movement, touch controls, character rig, camp, physics, fishing and cooking.
+2. Mandatory vertical slice: catalogue/inventory, starting rod, one fruit source, one hungry AI that finds and eats fruit.
+3. Mandatory world feature: functional pond with visible fish and rod-gated catch, provided integration remains stable.
+4. Compact island must retain metre-scale objects; if coordinate scaling destabilises collision or camp access, revert only the risky landmark moves and report the reduced scope rather than shrinking objects.
+5. If fruit restock is unstable, use fixed finite stock with explicit depletion.
+6. If pond fishing integration is unstable, retain the real pond and fish stock with a simple single catch interaction; defer fish animation, not rod gating or inventory correctness.
+7. If direct steering meets obstacles, stop safely and retry/reselect; obstacle-aware navigation is deferred, not simulated.
+8. If time tightens, drop animation and visual polish first. Do not drop automated regression coverage or Android export.
+9. If a source/API mismatch appears at the integration gate, stop and report it; do not conceal it by implementing an incompatible parallel system.
 
 ## Device/performance budgets
-- Keep primitive low-poly fruit/fish meshes, a single additional AI actor, a small number of physics bodies and no new high-resolution textures.
-- Keep the existing 60 FPS cap and Compatibility renderer.
-- Avoid per-frame world scans: refresh AI food targets on a modest timer and use the existing interaction/resource APIs.
-- These are design budgets, not measured Xperia L3 performance claims.
+- One additional AI actor only; primitive low-poly fruit/fish meshes; small fixed fish stock; few extra physics bodies; no new high-resolution textures.
+- Keep Compatibility renderer, current 60 FPS cap and both Android ABIs.
+- Refresh AI target observations on a modest timer; no per-frame full-scene scans.
+- Avoid native extensions, external models, network services, microphone/audio dependencies and mandatory LLMs.
+- These are conservative design budgets, not measured Xperia L3 performance claims.
 
 ## Delivery and approval boundaries
-- Expected: Gen 10 source branch, preparation/sprint documentation, Godot validation evidence, and a debug APK/artifact named with the `Gen10-` prefix.
-- Draft PR only if a runnable increment and CI evidence are available.
+- Expected: Gen 10 source changes on the isolated branch, updated sprint documentation, Godot validation evidence and a debug APK artifact with `Gen10-` prefix.
+- Open a draft PR only if a coherent runnable increment and CI evidence are available.
 - No merge, production signing, release, publication, deployment or installation without separate explicit owner approval.
 - Gen 8 and Gen 9 acceptance/baselines remain unchanged until the owner explicitly accepts them.
-- Report weighted evidence-backed completion, commit, validation/workflow links, APK artifact, known limitations and remaining physical-device checks.
+- Report weighted evidence-backed completion, source commit, branch/PR, test and workflow links, APK artifact, known limitations and remaining physical-device checks.
