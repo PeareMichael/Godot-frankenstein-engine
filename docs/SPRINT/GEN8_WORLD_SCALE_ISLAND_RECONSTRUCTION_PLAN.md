@@ -1,6 +1,6 @@
 # Gen 8 — World Scale & Island Reconstruction (30-Minute Sprint)
 
-Status: IMPLEMENTATION IN PROGRESS — owner authorised Start on 2026-12-31.
+Status: IMPLEMENTATION COMPLETE — automated validation and Android APK succeeded; owner-device acceptance pending.
 
 ## Agreed goal
 
@@ -170,4 +170,4 @@ Do not change the package identity, Android ABI targets, landscape mode, touch-f
 
 ## Implementation checkpoint and acceptance status
 
-This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. The owner authorised Gen 8 implementation on 2026-12-31. Implementation is underway on this branch. Record actual commits, CI runs, artifact evidence and any remaining device acceptance below.
+This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. The owner authorised Gen 8 implementation on 2026-12-31. The implementation checkpoint is complete on this branch. Automated validation and Android APK export passed; physical Xperia L3 / Android 8.1 visual and gameplay acceptance remains with the owner.\n\n### Implementation evidence\n\n- Draft PR #8: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/8\n- Implementation head at the time of the CI pass: `b55e2b753820bc0c1648fda5c5ac17e6a454e758`.\n- Godot 4.8 validation run `52908529480` — SUCCESS (import/resource validation, main scene and full regression suite).\n- Android debug APK run `52908529520` — SUCCESS (export, archive verification and upload).\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact ID `18306736686`; artifact ZIP size 55,097,649 bytes; SHA-256 `4ec6f14c138ae796e6db15b3870093f1d8ca08eeb76c031bf860ac6a4766e82c`.\n- Download: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908529520/artifacts/18306736686\n- Physical installation and visual inspection have not been performed by the owner; do not mark device acceptance complete until the owner reports results.
