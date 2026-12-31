@@ -2,7 +2,7 @@
 
 ## Sprint
 - Planned duration: 70 minutes.
-- Status: Implementation and automated validation complete; signed debug APK export is running.
+- Status: Sprint implementation, automated validation and signed debug APK export complete.
 - Branch: `feature/gen16-integrated-survival-discovery`.
 - Base: Gen 15 autonomous-world-foundations.
 - Base commit: `cfc698121d89454e9b8051ab3cb31ff769415761`.
@@ -51,9 +51,9 @@ Make Frank's hunger, hydration, stamina and health respond to his actual physica
 - [x] Main scene starts without script/runtime errors.
 - [x] Full existing smoke/regression suite passes.
 - [x] Gen 16 survival/material experiment test passes.
-- [ ] Android debug APK export succeeds (workflow running).
-- [ ] APK signature verification succeeds.
-- [ ] APK artifact and SHA-256 are available.
+- [x] Android debug APK export succeeds.
+- [x] APK signature verification succeeds.
+- [x] APK artifact and SHA-256 are available.
 - [ ] Final sprint report records tested behaviour and known limitations.
 
 ## Boundaries
@@ -68,3 +68,12 @@ Make Frank's hunger, hydration, stamina and health respond to his actual physica
 - Natural resource population is intentionally small and primitive.
 - Frank's material experiment currently requires both materials to be within interaction range at the same time.
 - Health is a foundation; the existing fatal hunger/hydration policy remains in place.
+
+## Final build evidence
+- Godot validation workflow: run `53001458736` — passed.
+- Pull request validation: run `53001467098` — passed.
+- Android APK workflow: run `53001458854` — passed, including APK signature verification.
+- Artifact: `Gen16-Godot-Frankenstein-Engine-Android` (artifact ID `18343184864`).
+- APK: `Gen16-Godot-Frankenstein-Engine.apk`, version `0.16.0`, version code `16`.
+- APK SHA-256: `52015b755198e663c32815a4fa153501b875118a7089990162ae231bb598e8a5`.
+- The APK is debug-signed for testing; it is not a production-signed release.
