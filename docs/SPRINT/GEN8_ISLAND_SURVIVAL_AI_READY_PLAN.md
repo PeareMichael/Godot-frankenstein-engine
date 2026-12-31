@@ -19,7 +19,7 @@ Deliver an Android debug APK while preserving Gen 7 character animation and all 
 The world is being prepared for an AI agent that will later inhabit and interact with it. Gen 8 must not implement the AI agent, but it must avoid player-only, hard-coded survival actions.
 
 - Build a small reusable world-interaction contract. World objects expose whether an actor can interact, a human-readable action prompt, an interaction method that accepts an actor, and a compact structured observation of their identity, state and available affordances.
-- Player controls and the future AI must invoke the same world-object interaction methods. Do not duplicate fishing, chopping, building, lighting or cooking rules in an AI-only code path.
+- Player controls and the future AI must invoke the same world-object interaction methods. Do not duplicate fishing, chopping or cooking rules in an AI-only code path; future build/lighting actions should also use this contract when introduced.
 - Keep resource ownership on the actor through a reusable inventory/resource component, not in the HUD or a player-only global singleton. The player and a future AI actor can each own the same component.
 - Keep world-object state authoritative on the world objects: tree remaining resources, fishing availability/cooldown, prebuilt campfire lit/cooking state and cooking state.
 - Make interactions discoverable through stable groups/IDs and structured state. Do not make the future agent depend on screen coordinates, button labels, reticle colour or UI text.
@@ -80,7 +80,7 @@ Inspected on `feature/gen6-third-person-island` at Gen 6 head `4d869da2cd3902a89
 ### Wood gathering
 
 - Replace or augment a small number of existing decorative trees with harvestable tree objects using simple low-cost trunk/canopy meshes and a targetable collision body.
-- A tree exposes a `chop` affordance. Three successful chop interactions deplete it and add 2 wood to the actor's ledger; the tree visibly changes/removes when depleted. Two trees therefore provide the 4 wood needed for one campfire build and ignition.
+- A tree exposes a `chop` affordance. Three successful chop interactions deplete it and add 2 wood to the actor's ledger; the tree visibly changes/removes when depleted. Wood is gathered as a survival resource for later systems; it is not required to build, light or fuel the ready-made campfire in Gen 8.
 - Preserve most existing island vegetation and deterministic placement. Do not make every decorative plant harvestable.
 - No tool durability, axe crafting, tree regrowth or complex falling-tree physics in this sprint.
 
