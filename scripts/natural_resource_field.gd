@@ -1,15 +1,54 @@
 extends Node3D
-## Small natural-material patch near the existing camp, created with low-cost primitive meshes.
+## Deterministic natural resource placement distributed across the island.
+## Resources are world objects: Frank and the player must discover and gather them.
 
 const RESOURCE_SCRIPT = preload("res://scripts/natural_resource.gd")
+const RESOURCE_SEED := 19019
+const RESOURCE_COUNT := 18
+const MIN_RESOURCE_SPACING := 4.0
+const MAX_PLACEMENT_ATTEMPTS := 240
+
+var _placed_points: Array[Vector2] = []
 
 func _ready() -> void:
-	_create_resource("gen16_stick_01", "wood", Vector3(-3.8, 0.0, 2.8), 0.42, 18.0, 42.0)
-	_create_resource("gen16_stick_02", "wood", Vector3(-4.4, 0.0, 3.0), 0.38, 16.0, 38.0)
-	_create_resource("gen16_stone_01", "stone", Vector3(-3.9, 0.0, 3.8), 1.25, 72.0, 85.0)
-	_create_resource("gen16_stone_02", "stone", Vector3(-5.0, 0.0, 4.1), 1.05, 68.0, 78.0)
+	var world := get_parent()
+	if world == null or not world.has_method("_terrain_height") or not world.has_method("_normalized_coast_distance"):
+		push_error("Gen19 resource field requires a world terrain provider.")
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RESOURCE_SEED
+	var placed := 0
+	var attempts := 0
+	while placed < RESOURCE_COUNT and attempts < MAX_PLACEMENT_ATTEMPTS:
+		attempts += 1
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := sqrt(rng.randf_range(0.035, 0.49)) * 39.0
+		var point := Vector2(cos(angle), sin(angle)) * radius
+		var coast_distance := float(world.call("_normalized_coast_distance", point))
+		var ground_height := float(world.call("_terrain_height", point))
+		if coast_distance > 0.78 or ground_height < 0.25 or point.length() < 5.5:
+			continue
+		var too_close := false
+		for existing_point in _placed_points:
+			if existing_point.distance_to(point) < MIN_RESOURCE_SPACING:
+				too_close = true
+				break
+		if too_close:
+			continue
+		_placed_points.append(point)
+		var kind := "wood" if rng.randf() < 0.58 else "stone"
+		var index := placed + 1
+		var resource_id := "gen19_natural_%s_%03d" % [kind, index]
+		var mass := rng.randf_range(0.28, 0.62) if kind == "wood" else rng.randf_range(0.85, 1.55)
+		var hardness := rng.randf_range(12.0, 24.0) if kind == "wood" else rng.randf_range(58.0, 82.0)
+		var durability := rng.randf_range(32.0, 52.0) if kind == "wood" else rng.randf_range(65.0, 92.0)
+		_create_resource(resource_id, kind, point, mass, hardness, durability, ground_height)
+		placed += 1
+	if placed < RESOURCE_COUNT:
+		push_warning("Gen19 resource field placed %d of %d resources." % [placed, RESOURCE_COUNT])
+	print("GEN19 WORLD: natural_resources=%d seed=%d attempts=%d" % [placed, RESOURCE_SEED, attempts])
 
-func _create_resource(resource_id: String, kind: String, offset: Vector3, resource_mass: float, resource_hardness: float, resource_durability: float) -> void:
+func _create_resource(resource_id: String, kind: String, point: Vector2, resource_mass: float, resource_hardness: float, resource_durability: float, ground_height: float) -> void:
 	var body := RigidBody3D.new()
 	body.name = resource_id
 	body.set_script(RESOURCE_SCRIPT)
@@ -19,7 +58,9 @@ func _create_resource(resource_id: String, kind: String, offset: Vector3, resour
 	body.set("hardness", resource_hardness)
 	body.set("durability", resource_durability)
 	body.mass = resource_mass
-	body.position = offset
+	body.position = Vector3(point.x, ground_height + (0.55 if kind == "wood" else 0.35), point.y)
+	body.add_to_group("gen19_natural_resources")
+
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "NaturalResourceMesh"
 	var collision := CollisionShape3D.new()
@@ -47,10 +88,7 @@ func _create_resource(resource_id: String, kind: String, offset: Vector3, resour
 	body.add_child(mesh_instance)
 	body.add_child(collision)
 	add_child(body)
-	var parent_world := get_parent()
-	if parent_world != null and parent_world.has_method("_terrain_height"):
-		var ground_height := float(parent_world.call("_terrain_height", Vector2(offset.x, offset.z)))
-		body.global_position.y = ground_height + (0.55 if kind == "wood" else 0.35)
+
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_manager != null and world_manager.has_method("restore_object"):
 		world_manager.call("restore_object", body)
