@@ -18,6 +18,12 @@ var _passout_grace_clock := 0.0
 var _sleep_clock := 0.0
 var _knows_sleep_restores_stamina := false
 var _sleep_gain_target := 0.0
+var _water_retry_clock := 0.0
+var _food_retry_clock := 0.0
+var _rest_retry_clock := 0.0
+var _travel_watch_clock := 0.0
+var _travel_stuck_clock := 0.0
+var _last_travel_position := Vector3.ZERO
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
@@ -86,6 +92,7 @@ func _ready() -> void:
 	up_direction = Vector3.UP
 	floor_snap_length = 0.3
 	_load_memory()
+	_last_travel_position = global_position
 	_remember("I woke up in the island camp.")
 
 func _process(delta: float) -> void:
@@ -95,7 +102,11 @@ func _process(delta: float) -> void:
 		return
 	hunger = maxf(0.0, hunger - 0.32 * delta)
 	hydration = maxf(0.0, hydration - 0.42 * delta)
-	energy = maxf(0.0, energy - 0.12 * delta)
+	if state != "sleep":
+		energy = maxf(0.0, energy - 0.12 * delta)
+	_water_retry_clock = maxf(0.0, _water_retry_clock - delta)
+	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
+	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
@@ -135,11 +146,18 @@ func _process(delta: float) -> void:
 	elif state == "seek_water":
 		_move_to_resource_target("inland_pond", "collect_water")
 	elif state == "collect_water":
-		_resources.call("add", "water", 1)
-		state = "drink"
-		_survival_action_clock = 0.0
-		say("I've collected fresh water. I can carry this and drink when I need it.")
-		_remember("I collected fresh water from the pond and stored it in my inventory.")
+		var water_collected := false
+		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
+			water_collected = bool(target.call("collect_fresh_water", self))
+		if water_collected:
+			state = "drink"
+			_survival_action_clock = 0.0
+			say("I've collected fresh water. I can carry this and drink when I need it.")
+			_remember("I collected fresh water from the pond and stored it in my inventory.")
+		else:
+			target = null
+			state = "seek_water"
+			_water_retry_clock = 4.0
 	elif state == "drink":
 		_survival_action_clock += delta
 		if _survival_action_clock >= 1.0:
@@ -151,6 +169,10 @@ func _process(delta: float) -> void:
 				target = null
 				say("That fresh water helped. I feel better.")
 				_remember("I drank fresh water from my inventory to restore hydration.")
+			else:
+				state = "idle"
+				target = null
+				_water_retry_clock = 2.0
 	elif state == "seek_rest":
 		_move_to_resource_target("frank_rest_spot", "sleep")
 	elif state == "sleep":
@@ -159,7 +181,7 @@ func _process(delta: float) -> void:
 		_sleep_clock += delta
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
-			energy = minf(100.0, energy + SLEEP_RECOVERY)
+			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
 			_knows_sleep_restores_stamina = true
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
@@ -188,6 +210,7 @@ func _process(delta: float) -> void:
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
 		_move_toward_player()
+	_update_travel_watchdog(delta)
 	if _save_clock >= 30.0:
 		_save_clock = 0.0
 		_save_memory()
@@ -223,29 +246,41 @@ func _scan_world() -> void:
 func _choose_goal() -> void:
 	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
-	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
+	# Compare time-to-critical for each active need so the fastest-deteriorating need wins.
+	# Carried consumables are treated as immediately actionable; sleep remains a learned priority.
 	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
-	if energy <= sleep_threshold:
-		if state != "seek_rest":
-			say("My stamina is getting low. I need to sleep before I become exhausted.")
-		state = "seek_rest"
-		return
-	if hydration <= NEED_WARNING:
-		if state != "seek_water":
-			say("I'm getting thirsty. I need to find fresh water.")
-		state = "seek_water"
-		return
-	if hunger <= NEED_WARNING:
-		if not _best_food_item().is_empty():
-			if state != "eat":
-				say("I'm hungry. I have food in my inventory.")
-			state = "eat"
-		else:
-			if state != "seek_food":
-				say("I'm getting hungry. I need to find food.")
-			state = "seek_food"
-			if not is_instance_valid(target):
-				_select_food()
+	var priorities: Array[Dictionary] = []
+	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
+		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.42)})
+	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
+		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.32)})
+	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
+		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
+	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
+	if not priorities.is_empty():
+		match str(priorities[0]["need"]):
+			"water":
+				if bool(_resources.call("has", "water")):
+					state = "drink"
+				else:
+					if state != "seek_water":
+						say("I'm getting thirsty. I need to find fresh water.")
+					state = "seek_water"
+			"food":
+				if not _best_food_item().is_empty():
+					if state != "eat":
+						say("I'm hungry. I have food in my inventory.")
+					state = "eat"
+				else:
+					if state != "seek_food":
+						say("I'm getting hungry. I need to find food.")
+					state = "seek_food"
+					if not is_instance_valid(target):
+						_select_food()
+			"rest":
+				if state != "seek_rest":
+					say("My stamina is getting low. I need to sleep before I become exhausted.")
+				state = "seek_rest"
 		return
 	if state == "seek_food":
 		state = "idle"
@@ -280,22 +315,57 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			nearest = candidate
 	if nearest == null:
 		state = "idle"
+		if arrival_state == "collect_water":
+			_water_retry_clock = 4.0
+		elif arrival_state == "sleep":
+			state = "idle"
 		return
 	var offset := nearest.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		target = nearest
 		state = arrival_state
 		_survival_action_clock = 0.0
 		_sleep_clock = 0.0
 		if arrival_state == "sleep":
+			_sleep_gain_target = energy
 			say("I am tired. I'll sleep here for a moment.")
 		return
 	var direction := offset.normalized()
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
+
+func _update_travel_watchdog(delta: float) -> void:
+	if state not in ["seek_food", "seek_water", "seek_rest"]:
+		_travel_watch_clock = 0.0
+		_travel_stuck_clock = 0.0
+		_last_travel_position = global_position
+		return
+	_travel_watch_clock += delta
+	if _travel_watch_clock < 2.0:
+		return
+	_travel_watch_clock = 0.0
+	if global_position.distance_to(_last_travel_position) < 0.25:
+		_travel_stuck_clock += 2.0
+	else:
+		_travel_stuck_clock = 0.0
+	_last_travel_position = global_position
+	if _travel_stuck_clock < 4.0:
+		return
+	var failed_state := state
+	state = "idle"
+	target = null
+	_travel_stuck_clock = 0.0
+	if failed_state == "seek_food":
+		_food_retry_clock = 8.0
+	elif failed_state == "seek_water":
+		_water_retry_clock = 8.0
+	else:
+		_rest_retry_clock = 8.0
+	say("I can't reach that place right now. I'll reconsider what to do.")
 
 func _pass_out(reason: String) -> void:
 	if survival_status != "alive":
@@ -332,6 +402,7 @@ func _select_food() -> void:
 			target = candidate
 	if target == null:
 		state = "idle"
+		_food_retry_clock = 5.0
 
 func _move_to_food() -> void:
 	if not is_instance_valid(target):
@@ -460,7 +531,7 @@ func _remember(event_text: String) -> void:
 	if _resources != null:
 		_save_memory()
 
-func _save_memory() -> void:
+func _save_memory() -> bool:
 	var config := ConfigFile.new()
 	config.set_value("meta", "schema_version", 2)
 	config.set_value("identity", "actor_id", stable_actor_id)
@@ -475,7 +546,11 @@ func _save_memory() -> void:
 	config.set_value("inventory", "counts", _resources.call("get_inventory_snapshot"))
 	config.set_value("memory", "episodes", _memories)
 	config.set_value("knowledge", "sleep_restores_stamina", _knows_sleep_restores_stamina)
-	config.save(MEMORY_PATH)
+	var save_error := config.save(MEMORY_PATH)
+	if save_error != OK:
+		push_error("Frank memory save failed (%s): %s" % [MEMORY_PATH, error_string(save_error)])
+		return false
+	return true
 
 func _load_memory() -> void:
 	var config := ConfigFile.new()
@@ -483,6 +558,7 @@ func _load_memory() -> void:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
 	if schema_version not in [1, 2]:
+		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	_knows_sleep_restores_stamina = bool(config.get_value("knowledge", "sleep_restores_stamina", false))

@@ -69,6 +69,9 @@ func get_observation(actor: Node) -> Dictionary:
 	var actions: Array[String] = []
 	if available:
 		actions.append("interact")
+	if interaction_kind == "pond_fishing" and can_collect_fresh_water(actor):
+		available = true
+		actions.append("collect_water")
 	return {
 		"id": stable_id,
 		"kind": interaction_kind,
@@ -80,6 +83,22 @@ func get_observation(actor: Node) -> Dictionary:
 		"is_cooking": is_cooking,
 		"resources": resources.get("counts").duplicate(true) if resources != null else {}
 	}
+
+func can_collect_fresh_water(actor: Node) -> bool:
+	if interaction_kind != "pond_fishing" or actor == null or not actor is Node3D:
+		return false
+	var resources := _resources_for(actor)
+	if resources == null or not resources.has_method("add"):
+		return false
+	if (actor as Node3D).global_position.distance_to(global_position) > 2.1:
+		return false
+	return int(resources.call("get_count", "water")) < 99
+
+func collect_fresh_water(actor: Node) -> bool:
+	if not can_collect_fresh_water(actor):
+		return false
+	var resources := _resources_for(actor)
+	return bool(resources.call("add", "water", 1))
 
 func interact(actor: Node) -> bool:
 	if not can_interact(actor):

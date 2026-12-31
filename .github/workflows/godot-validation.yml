@@ -1,8 +1,11 @@
 name: Godot 4.8 validation
-# Gen 11 FRANKENSTEIN final-review validation plus Gen 10/9/8/7 regression validation.
+# Gen 13 source validation plus Gen 12/11/10/9/8/7 regression validation.
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/gen13-deep-review-fixes
   pull_request:
     paths:
       - "project.godot"

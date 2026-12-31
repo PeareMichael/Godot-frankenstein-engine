@@ -10,15 +10,19 @@ const ITEM_DEFINITIONS := {
 	"fishing_rod": {"display_name": "Fishing Rod", "stackable": false, "edible": false, "hunger_restore": 0.0, "tool": true}
 }
 
+const MAX_STACK_SIZE := 99
+
 var counts: Dictionary = {"wood": 0, "fruit": 0, "water": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0}
 
-func add(resource: String, amount: int = 1) -> void:
+func add(resource: String, amount: int = 1) -> bool:
 	if not ITEM_DEFINITIONS.has(resource) or amount <= 0:
-		return
-	if not bool(ITEM_DEFINITIONS[resource]["stackable"]):
-		counts[resource] = mini(1, int(counts.get(resource, 0)) + amount)
-	else:
-		counts[resource] = int(counts.get(resource, 0)) + amount
+		return false
+	var current := int(counts.get(resource, 0))
+	var maximum := MAX_STACK_SIZE if bool(ITEM_DEFINITIONS[resource]["stackable"]) else 1
+	if current + amount > maximum:
+		return false
+	counts[resource] = current + amount
+	return true
 
 func has(resource: String, amount: int = 1) -> bool:
 	return ITEM_DEFINITIONS.has(resource) and amount >= 0 and int(counts.get(resource, 0)) >= amount
@@ -49,8 +53,8 @@ func get_inventory_snapshot() -> Dictionary:
 func restore_inventory_snapshot(snapshot: Dictionary) -> void:
 	var restored: Dictionary = {}
 	for item_id in ITEM_DEFINITIONS.keys():
-		var amount := maxi(0, int(snapshot.get(item_id, 0)))
-		if not bool(ITEM_DEFINITIONS[item_id].get("stackable", true)):
-			amount = mini(amount, 1)
-		restored[item_id] = amount
+		var raw_amount: Variant = snapshot.get(item_id, 0)
+		var amount := maxi(0, int(raw_amount)) if raw_amount is int or raw_amount is float else 0
+		var maximum := MAX_STACK_SIZE if bool(ITEM_DEFINITIONS[item_id].get("stackable", true)) else 1
+		restored[item_id] = mini(amount, maximum)
 	counts = restored
