@@ -1,11 +1,12 @@
 name: Godot 4.8 validation
-# Gen 13 source validation plus Gen 12/11/10/9/8/7 regression validation.
+# Gen 14 social-learning validation plus Gen 13/12/11/10/9/8/7 regression validation.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - feature/gen13-deep-review-fixes
+      - feature/gen14-curiosity-social-learning
   pull_request:
     paths:
       - "project.godot"
@@ -55,4 +56,4 @@ jobs:
             echo "Gen 11 / Gen 10 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 12 hunger, hydration, stamina sleep, pass-out/death, inventory persistence and Gen 11/10/9/8/7 regressions" /tmp/gen10-smoke.log
+          grep -q "PASS: Gen 14 social learning, player identity, teaching, item transfer plus Gen 13/12/11/10/9/8/7 regressions" /tmp/gen10-smoke.log
