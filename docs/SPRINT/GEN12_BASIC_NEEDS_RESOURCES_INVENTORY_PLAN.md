@@ -1,7 +1,7 @@
 # Gen 12 — Frank's Basic Needs, Resources & Inventory (60-minute advanced sprint)
 
 ## Status
-**IN PROGRESS — OWNER STARTED.** Owner started the 60-minute sprint and clarified the survival state rules. Implementation is underway on the isolated Gen 12 branch. The final 10-minute review gate remains mandatory; no APK build is permitted before review fixes and validation.
+**IMPLEMENTATION COMPLETE — AWAITING OWNER-DEVICE ACCEPTANCE.** Owner started the 60-minute sprint and clarified the survival state rules. Gen 12 implementation, protected deep review, final validation and Android debug APK export have completed on the isolated branch. Physical Xperia L3 testing remains outstanding.
 
 ## Goal
 Turn the existing FRANKENSTEIN resident into a basic autonomous survival agent. He must monitor hunger, hydration and stamina; understand the consequences of neglecting them; discover and use real world resources; collect and consume food through his own inventory; drink from the freshwater pond; and rest at the camp bedroll. His needs and inventory must persist locally.
@@ -164,9 +164,23 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - [x] Android artifact workflow verified to upload only the generation-first Gen12 debug APK after its protected gate.
 - [x] Reran Godot 4.8 import/startup and full regression smoke test against the final post-review code; all passed.
 - [x] Inspected final workflow/artifact naming and Android export preset.
-- [ ] Run the post-review Android debug export, verify APK archive and artifact upload. This remains blocked until the controlled build trigger is committed.
+- [x] Ran the post-review Android debug export; APK archive integrity and artifact upload passed.
+- [x] Downloaded the workflow artifact and independently rechecked the APK ZIP structure; both ARM libraries are present.
 
 
 ## Final review result
 - Review and code/test fixes are complete. The final post-review validation run passed.
 - Remaining delivery gate: produce and archive-verify the Gen12 Android debug APK. No merge, production release, publication, deployment or owner-device installation is authorized by this sprint.
+
+
+## Final Gen 12 build and delivery
+- Controlled post-review build trigger commit: `b356671b3ee6260b3f7423951b2451821722043d`. The connected GitHub actions interface did not expose manual workflow dispatch, so the workflow was given a narrowly gated push marker `[build-gen12-apk]`; ordinary pushes and pull requests cannot export APKs.
+- Android build workflow run: `52983733469` — success.
+- Artifact: `Gen12-Godot-Frankenstein-Engine-Android`, artifact ID `18337247341`, uploaded 2026-12-31, expires 2027-01-07.
+- APK: `Gen12-Godot-Frankenstein-Engine.apk`, 55,593,757 bytes.
+- APK SHA-256: `de307bb0fc2c06f77eb8c68246746f4db10f2e42c39a6009e29ca703923afb1f`.
+- APK ZIP integrity: passed; no compressed archive errors.
+- APK contains both `lib/armeabi-v7a` and `lib/arm64-v8a` native libraries.
+- Android version name/code: `0.12.0` / `12`.
+- This is an Android debug build, not a production release. Owner-device install, survival-loop play test, battery/performance behaviour and save migration on the Xperia L3 remain untested.
+- PR #14 remains draft and unmerged. Gen 11 PR #13 remains separate, open and unmerged. No production signing/release, publication, deployment or installation occurred.
