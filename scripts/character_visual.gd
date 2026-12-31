@@ -32,16 +32,19 @@ func _process(delta: float) -> void:
 	var moving := clampf(speed / 4.5, 0.0, 1.0)
 	var swing := sin(_phase) * moving * (0.48 if speed < 3.0 else 0.62)
 	var airborne := not grounded
+	var rising := airborne and actor.velocity.y > 0.15
+	var falling := airborne and actor.velocity.y <= 0.15
 	var landing := _landing_time / 0.22
 	var leg_tuck := 0.42 if airborne else 0.0
+	var arm_air_pose := 0.62 if rising else (-0.22 if falling else 0.0)
 	var carry_arm := -0.85 if carrying else 0.0
 	skeleton.reset_bone_poses()
 	_set_pose("upper_leg.L", Vector3.RIGHT, swing + leg_tuck + landing * 0.24)
 	_set_pose("upper_leg.R", Vector3.RIGHT, -swing + leg_tuck + landing * 0.24)
 	_set_pose("lower_leg.L", Vector3.RIGHT, -leg_tuck * 0.7)
 	_set_pose("lower_leg.R", Vector3.RIGHT, -leg_tuck * 0.7)
-	_set_pose("upper_arm.L", Vector3.RIGHT, carry_arm - swing * 0.65 + (0.5 if airborne else 0.0))
-	_set_pose("upper_arm.R", Vector3.RIGHT, carry_arm + swing * 0.65 + (0.5 if airborne else 0.0))
+	_set_pose("upper_arm.L", Vector3.RIGHT, carry_arm - swing * 0.65 + arm_air_pose)
+	_set_pose("upper_arm.R", Vector3.RIGHT, carry_arm + swing * 0.65 + arm_air_pose)
 	_set_pose("lower_arm.L", Vector3.RIGHT, 0.25 if carrying else 0.0)
 	_set_pose("lower_arm.R", Vector3.RIGHT, 0.25 if carrying else 0.0)
 	_set_pose("spine", Vector3.RIGHT, sin(_phase * 0.5) * (0.025 if speed < 0.15 else 0.0) - landing * 0.12)
