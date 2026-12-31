@@ -524,7 +524,7 @@ func _add_first_resident() -> void:
 	var resident := CharacterBody3D.new()
 	resident.name = "FirstAutonomousResident"
 	resident.set_script(load("res://scripts/autonomous_resident.gd"))
-	var spawn := Vector2(-10.0, -10.0)
+	var spawn := Vector2(-7.0, -10.0)
 	resident.position = Vector3(spawn.x, _terrain_height(spawn) + 0.06, spawn.y)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
