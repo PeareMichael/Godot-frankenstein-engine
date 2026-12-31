@@ -23,7 +23,7 @@ func _run() -> void:
 	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
 	var terrain_mesh := island.get_node("ProceduralIslandMesh") as MeshInstance3D
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
-	assert(terrain_mesh.mesh.get_aabb().size.x >= 73.0 and terrain_mesh.mesh.get_aabb().size.z >= 73.0, "Island must be substantially larger than Gen 7's 36 m disc")
+	assert(terrain_mesh.mesh.get_aabb().size.x >= 80.0 and terrain_mesh.mesh.get_aabb().size.x <= 88.0 and terrain_mesh.mesh.get_aabb().size.z >= 76.0 and terrain_mesh.mesh.get_aabb().size.z <= 86.0, "Irregular island bounds must measure approximately 84 m across")
 	assert(world.get_node_or_null("SurroundingOcean") != null, "Surrounding ocean must exist")
 	assert(world.get_node_or_null("DeepWaterRecovery") is Area3D, "Deep water must have a player recovery boundary")
 	var ocean := world.get_node("SurroundingOcean") as MeshInstance3D
