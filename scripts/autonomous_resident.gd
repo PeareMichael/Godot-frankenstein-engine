@@ -48,6 +48,10 @@ var _explore_clock := 0.0
 var _explore_target := Vector3.ZERO
 var _memories: Array[Dictionary] = []
 var _world_facts: Dictionary = {}
+var _learned_facts: Dictionary = {}
+var player_name := ""
+var _asked_player_name := false
+var _social_intro_clock := 2.5
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -93,6 +97,7 @@ func _ready() -> void:
 	floor_snap_length = 0.3
 	_load_memory()
 	_last_travel_position = global_position
+	_social_intro_clock = 2.5
 	_remember("I woke up in the island camp.")
 
 func _process(delta: float) -> void:
@@ -127,6 +132,7 @@ func _process(delta: float) -> void:
 	elif hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
 		_pass_out("My hunger or thirst became overwhelming.")
 		return
+	_update_social_curiosity(delta)
 	_scan_clock += delta
 	_think_clock += delta
 	_save_clock += delta
@@ -460,16 +466,91 @@ func _move_toward_player() -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		state = "idle"
+		if player_name.is_empty() and not _asked_player_name:
+			_asked_player_name = true
+			say("Hello! I've never met you before. What is your name?")
 		return
 	var direction := offset.normalized()
 	velocity.x = direction.x * MOVE_SPEED * 0.7
 	velocity.z = direction.z * MOVE_SPEED * 0.7
 	rotation.y = atan2(-direction.x, -direction.z)
 
+func _update_social_curiosity(delta: float) -> void:
+	if not player_name.is_empty() or _asked_player_name or survival_status != "alive":
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var distance := global_position.distance_to(player.global_position)
+	if distance > 18.0:
+		return
+	_social_intro_clock = maxf(0.0, _social_intro_clock - delta)
+	if _social_intro_clock > 0.0:
+		return
+	if state in ["seek_food", "collect_food", "eat", "seek_water", "collect_water", "drink", "seek_rest", "sleep"]:
+		return
+	if distance > 2.6:
+		state = "approach_player"
+		say("Someone is here! I want to meet them.")
+	else:
+		_asked_player_name = true
+		say("Hello! I've never met you before. What is your name?")
+
+func _extract_player_name(message: String) -> String:
+	var candidate := message.strip_edges()
+	var lower := candidate.to_lower()
+	for prefix in ["my name is ", "i am ", "i'm ", "call me "]:
+		if lower.begins_with(prefix):
+			candidate = candidate.substr(prefix.length()).strip_edges()
+			break
+	candidate = candidate.trim_suffix(".").trim_suffix("!").trim_suffix("?").strip_edges()
+	if candidate.is_empty() or candidate.length() > 32:
+		return ""
+	var pattern := RegEx.new()
+	pattern.compile("^[A-Za-z][A-Za-z '\\-]{0,31}$")
+	var match_result := pattern.search(candidate)
+	if match_result == null:
+		return ""
+	return candidate
+
+func get_player_name() -> String:
+	return player_name
+
+func receive_item_from_player(item_id: String, amount: int = 1) -> bool:
+	if amount < 1 or amount > 99 or not _resources.call("add", item_id, amount):
+		return false
+	_remember("The player gave me %d %s. I should remember this gift." % [amount, item_id])
+	say("Thank you. I'll keep this %s safe." % item_id.replace("_", " "))
+	return true
+
+func receive_teaching(topic: String, explanation: String) -> String:
+	var clean_topic := topic.strip_edges().to_lower().left(40)
+	var clean_explanation := explanation.strip_edges().left(180)
+	if clean_topic.is_empty() or clean_explanation.is_empty():
+		return "Could you explain that again? I want to learn it properly."
+	_learned_facts[clean_topic] = clean_explanation
+	while _learned_facts.size() > 32:
+		_learned_facts.erase(_learned_facts.keys()[0])
+	_remember("The player taught me about %s: %s" % [clean_topic, clean_explanation])
+	_save_memory()
+	var reply := "I think I understand. I'll remember that %s." % clean_topic.replace("_", " ")
+	say(reply)
+	return reply
+
 func receive_player_message(message: String) -> String:
 	var cleaned := message.strip_edges()
 	if cleaned.is_empty():
 		return ""
+	if player_name.is_empty():
+		var learned_name := _extract_player_name(cleaned)
+		if not learned_name.is_empty():
+			player_name = learned_name
+			_asked_player_name = true
+			_remember("I learned that the player's name is %s." % player_name)
+			_save_memory()
+			var greeting := "It's nice to meet you, %s. I'll remember your name." % player_name
+			say(greeting)
+			return greeting
 	_remember("The player told me: " + cleaned.left(150))
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
@@ -480,6 +561,13 @@ func receive_player_message(message: String) -> String:
 
 func _make_contextual_reply(message: String) -> String:
 	var lower := message.to_lower()
+	if lower.contains("what is my name") or lower.contains("do you know my name"):
+		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
+	if lower.begins_with("what did you learn about ") or lower.contains("what did i teach"):
+		if _learned_facts.is_empty():
+			return "I haven't learned any lessons from you yet."
+		var latest_topic: String = _learned_facts.keys().back()
+		return "You taught me about %s: %s" % [latest_topic, str(_learned_facts[latest_topic])]
 	if lower.contains("hello") or lower.contains("hi") or lower.contains("hey"):
 		return "Hello. I'm Frankenstein, though you can call me Frank."
 	if lower.contains("your name") or lower.contains("who are you"):
@@ -533,7 +621,7 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> bool:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 2)
+	config.set_value("meta", "schema_version", 3)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
@@ -546,6 +634,9 @@ func _save_memory() -> bool:
 	config.set_value("inventory", "counts", _resources.call("get_inventory_snapshot"))
 	config.set_value("memory", "episodes", _memories)
 	config.set_value("knowledge", "sleep_restores_stamina", _knows_sleep_restores_stamina)
+	config.set_value("knowledge", "learned_facts", _learned_facts)
+	config.set_value("social", "player_name", player_name)
+	config.set_value("social", "asked_player_name", _asked_player_name)
 	var save_error := config.save(MEMORY_PATH)
 	if save_error != OK:
 		push_error("Frank memory save failed (%s): %s" % [MEMORY_PATH, error_string(save_error)])
@@ -557,11 +648,16 @@ func _load_memory() -> void:
 	if config.load(MEMORY_PATH) != OK:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
-	if schema_version not in [1, 2]:
+	if schema_version not in [1, 2, 3]:
 		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	_knows_sleep_restores_stamina = bool(config.get_value("knowledge", "sleep_restores_stamina", false))
+	player_name = str(config.get_value("social", "player_name", ""))
+	_asked_player_name = bool(config.get_value("social", "asked_player_name", not player_name.is_empty()))
+	var saved_facts: Variant = config.get_value("knowledge", "learned_facts", {})
+	if saved_facts is Dictionary:
+		_learned_facts = saved_facts.duplicate(true)
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
 	hydration = clampf(float(config.get_value("state", "hydration", 82.0)), 0.0, 100.0)
 	energy = clampf(float(config.get_value("state", "stamina", config.get_value("state", "energy", energy))), 0.0, 100.0)
