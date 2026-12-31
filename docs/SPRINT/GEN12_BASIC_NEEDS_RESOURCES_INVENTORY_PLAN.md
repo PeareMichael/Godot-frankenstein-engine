@@ -1,7 +1,7 @@
 # Gen 12 — Frank's Basic Needs, Resources & Inventory (60-minute advanced sprint)
 
 ## Status
-**PREPARED — NOT STARTED.** The Gen 12 work branch and this preparation checkpoint are created. No gameplay implementation, validation build or APK export has started. Wait for the owner's separate **Start/Go** instruction.
+**IN PROGRESS — OWNER STARTED.** Owner started the 60-minute sprint and clarified the survival state rules. Implementation is underway on the isolated Gen 12 branch. The final 10-minute review gate remains mandatory; no APK build is permitted before review fixes and validation.
 
 ## Goal
 Turn the existing FRANKENSTEIN resident into a basic autonomous survival agent. He must monitor hunger, hydration and stamina; understand the consequences of neglecting them; discover and use real world resources; collect and consume food through his own inventory; drink from the freshwater pond; and rest at the camp bedroll. His needs and inventory must persist locally.
@@ -141,3 +141,12 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - The Gen 12 Android APK workflow is manual-dispatch-only and uses the Gen 12 artifact name. It has no push or pull-request trigger, so implementation commits cannot accidentally build an APK before the protected review.
 - Current preparation branch head after documentation and export-pipeline staging: `b0f711054f8b74112f57d35a9bf654e50482b61c`.
 - No gameplay source, scene or test implementation has been changed. No validation workflow or APK workflow has been started.
+
+
+## Owner clarification and implementation checkpoint (2026-12-31)
+- Hunger or hydration reaching the low/critical threshold causes temporary unconsciousness; Frank wakes after the short pass-out interval. If hunger OR hydration reaches exactly zero, he dies permanently.
+- Stamina does not cause deprivation death or the hunger/thirst pass-out. When stamina is low, Frank should seek the CampBedroll, sleep, recover exactly 5 percentage points, wake, and remember/learn that sleep restores stamina. This proactive learning is intended to help him avoid collapse while travelling for food and water.
+- Food and collected freshwater are consumable resources in Frank's own ActorResources inventory. Fresh water is an inventory item; he collects it at the inland pond and consumes it to hydrate.
+- Implementation begun on the Gen 12 branch: needs drain, temporary pass-out/death transitions, five-point sleep recovery, fruit/food inventory use, pond water collection/consumption, bedroll discovery, schema v1-to-v2 save migration and inventory restore validation.
+- Expanded smoke tests now cover Gen 12 needs, inventory water definition, bedroll/pond discovery, five-point sleep recovery, pass-out/wake, death at zero, and the existing autonomous fruit loop.
+- Still required: execute Godot 4.8 CI validation, inspect/fix every failure, complete protected deep review, and only then dispatch the manual Android debug build. No APK build has been started.
