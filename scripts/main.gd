@@ -397,7 +397,7 @@ func _build_pond() -> void:
 		fish.name = "VisiblePondFish_%d" % fish_index
 		fish.mesh = fish_mesh
 		fish.scale = Vector3(1.7, 0.55, 0.8)
-		fish.position = Vector3(cos(float(fish_index) * TAU / 4.0) * 1.35, 0.18, sin(float(fish_index) * TAU / 4.0) * 1.35)
+		fish.position = Vector3(cos(float(fish_index) * TAU / 6.0) * 1.35, 0.18, sin(float(fish_index) * TAU / 4.0) * 1.35)
 		fish.material_override = _make_material(Color(0.92, 0.72, 0.36))
 		pond.add_child(fish)
 
