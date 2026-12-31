@@ -16,6 +16,7 @@ func _run() -> void:
 	assert(ProjectSettings.get_setting("display/window/handheld/orientation") == 0, "Android build must use landscape orientation")
 	assert(ProjectSettings.get_setting("application/run/max_fps") == 60, "Mobile prototype must cap frame rate at 60 FPS")
 
+	print("CHECKPOINT: project and Android preset loaded")
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	assert(packed_scene != null, "Main scene must load")
 	var main := packed_scene.instantiate()
@@ -32,6 +33,7 @@ func _run() -> void:
 	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Player interaction ray must exist")
 	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
+	print("CHECKPOINT: planet and player radial alignment passed")
 
 	var touch_hud := CanvasLayer.new()
 	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
@@ -39,6 +41,7 @@ func _run() -> void:
 	touch_hud.call("setup", player)
 	await process_frame
 	var controls := touch_hud.get_child(0).get_children()
+	print("CHECKPOINT: touch HUD created with %d controls" % controls.size())
 	assert(controls.size() == 9, "Touch HUD must create movement, action, settings and menu controls")
 	var forward_button := controls[0] as Button
 	forward_button.button_down.emit()
@@ -52,6 +55,7 @@ func _run() -> void:
 	assert(player.get("control_mode") == "dpad", "Settings must switch to D-pad mode")
 	picker.item_selected.emit(0)
 	assert(player.get("control_mode") == "swipe", "Settings must switch back to swipe mode")
+	print("CHECKPOINT: settings mode switching passed")
 
 	var test_body := RigidBody3D.new()
 	test_body.add_to_group("grabbable")
@@ -59,12 +63,14 @@ func _run() -> void:
 	var test_box := BoxShape3D.new()
 	test_box.size = Vector3(0.5, 0.5, 0.5)
 	test_shape.shape = test_box
+	test_body.gravity_scale = 0.0
 	test_body.add_child(test_shape)
 	main.add_child(test_body)
 	test_body.global_position = player.camera.global_position - player.camera.global_basis.z * 3.0
 	await physics_frame
 	player.call("_toggle_grab")
 	assert(player.get("held_body") == test_body, "Player must grab a grabbable body in the interaction ray")
+	print("CHECKPOINT: grab interaction passed")
 	assert(test_body.freeze, "Grabbed body must be frozen while carried")
 	player.call("_drop_held")
 	assert(not test_body.freeze, "Dropped body must return to physics simulation")
