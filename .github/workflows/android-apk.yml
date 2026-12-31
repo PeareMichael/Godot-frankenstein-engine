@@ -11,6 +11,10 @@ on:
       - "tests/**"
       - ".github/workflows/android-apk.yml"
 
+concurrency:
+  group: android-apk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
