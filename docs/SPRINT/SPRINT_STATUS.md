@@ -17,17 +17,17 @@ Status: implementation and CI delivery complete; physical-device acceptance pend
 - APK source code matches current Gen 9 branch; two commits after the workflow SHA changed documentation only.
 - Gen 9 draft PR #10 remains open and unmerged. No production signing, release, publication, deployment or installation.
 
-## Prepared next generation: Gen 10 — First AI, Survival Resources & Compact Island
+## Current generation: Gen 10 — First AI, Survival Resources & Compact Island
 
-Status: **prepared only; implementation not started**. Waiting for the owner's separate Start/Go instruction.
+Status: **implementation in progress**; owner started the 70-minute sprint at 2026-12-31 13:01 UTC.
 
 - Branch: `feature/gen10-first-ai-survival-resources`.
 - Preparation base: Gen 9 source head `31936ddf252226f007b1a078fb066d25e7f5eeda`.
 - Preparation checkpoint (60-minute plan update): `01baf0dbf45a76c22e62dfa90ec3ba3453794c93`.
 - Plan: [Gen 10 — First AI, Survival Resources & Compact Island](GEN10_FIRST_AI_SURVIVAL_RESOURCES_PLAN.md).
-- Planned duration: 60 minutes (supersedes the earlier 20-minute preparation).
+- Owner-authorised duration: 70 minutes (supersedes the earlier 60-minute preparation).
 - Scope: compact the island to about 84 m diameter while preserving metre-scale objects; add data-defined resources and actor inventory; give the player a fishing rod; make a fruit-bearing tree and inland pond functional resources; implement one hungry AI that finds, collects and eats fruit through the shared interaction contract; preserve all Gen 9 gameplay and verify Android export.
-- No implementation code, build, merge, release or installation has been started for Gen 10. The 60-minute plan includes an initial integration gate, resource/inventory work, functional world sources, the first AI, regression testing and Android delivery. Gen 11 remains dependent on these real shared interfaces.
+- Implementation source includes the compact island, shared item inventory, player fishing rod, fruit source, fish-stock pond and first autonomous resident. Current work is integration hardening, automated acceptance coverage and generation-correct Android delivery. Gen 11 remains dependent on these real shared interfaces.
 
 ## Previous generation: Gen 8 — World Scale & Island Reconstruction
 
