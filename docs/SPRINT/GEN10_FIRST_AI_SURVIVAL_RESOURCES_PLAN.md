@@ -1,7 +1,7 @@
 # Gen 10 — First AI, Survival Resources & Compact Island (70-minute sprint)
 
 ## Status
-**Implementation complete; final Godot validation and Android debug export passed at source commit `714371b12cef58b18d5759ee1e4374df28bdafbb`. Owner physical-device acceptance remains pending.** This 70-minute plan supersedes the earlier 60-minute preparation.
+**Implementation complete; final Godot validation and Android debug export passed at source commit `78d48a32eaf88ed41984f4799f797e8100621616`. Owner physical-device acceptance remains pending.** This 70-minute plan supersedes the earlier 60-minute preparation.
 
 ## Goal
 Deliver the first small autonomous AI and a reusable resource/inventory foundation. The AI experiences hunger, chooses a nearby edible resource, approaches it, collects it through the same actor interaction contract used by the player, and eats it. The player starts with a fishing rod and can catch fish from a real inland pond. The island becomes more compact without changing the metre scale of the player, buildings, props or interactions.
@@ -37,7 +37,10 @@ This is the foundational AI/resource slice required before Gen 11 Frankenstein. 
 - CI evidence: Godot validation run [`52971329144`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971329144) passed import, main-scene startup and the full Gen 10/9/8/7 regression suite, including successful autonomous fruit consumption and hunger restoration.
 - Headless CI startup sample: playable core 50 ms, deferred decoration 18 ms, total 70 ms. This is not a physical-device performance measurement.
 - Android debug export run [`52971329162`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971329162) passed export, APK archive integrity and artifact upload. Artifact ID `18331199573`; APK `Gen10-Godot-Frankenstein-Engine.apk`, 55,560,584 bytes; SHA-256 `821746656cc36dcbde0f297a3a10a6edbbff8031d06eb1a16611d30b2cf95655`.
-- Final 10-minute optimisation/verification block completed: bounded AI scans, 2 Hz nameplate refresh, shared mesh resources, cached player reference, interaction-query reduction, edge-case checks and broad regressions.
+- Final 10-minute optimisation/verification block completed: bounded AI scans, 2 Hz nameplate refresh, shared mesh resources, cached player reference, interaction-query reduction, fruit/pond depletion, missing-rod rejection, inventory underflow, cooking overlap and actor-removal timer checks.
+- Campfire cooking now uses a weak reference to the actor that started the current cooking cycle. If that actor is removed before the timer completes, the timer safely completes without crediting another actor.
+- Final Godot validation run [\`52971925191\`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971925191) — SUCCESS, including all expanded edge-case checks and retained Gen 7/8/9 regressions.
+- Final Android debug export run [\`52971925163\`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971925163) — SUCCESS; artifact ID \`18332354219\`, APK 55,564,680 bytes, SHA-256 \`20abad6405ef6079738cb1220b5648a8fc211856eccfa4ede7de022d0f29aa0f\`.
 
 ## Reuse-first decisions and architecture
 - No third-party dependencies or assets are needed for this vertical slice. Use built-in Godot 4.8 nodes, GDScript and procedural low-poly meshes. This avoids unverified native extensions and ABI/package risk on Android 8.1.
