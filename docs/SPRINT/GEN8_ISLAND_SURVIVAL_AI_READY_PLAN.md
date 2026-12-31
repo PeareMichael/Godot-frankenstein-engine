@@ -6,11 +6,11 @@ Status: PREPARED — planning only. Gen 7 must be completed first. The owner mus
 
 After Gen 7, turn the existing island into a small, playable survival loop:
 
-1. Catch raw fish at marked shoreline fishing spots.
-2. Chop existing island trees to gather wood.
-3. Use gathered wood to build a campfire at a designated clear build site.
-4. Light the campfire.
-5. Cook raw fish and receive cooked fish.
+1. Start at an established campsite on the island, with a campfire already built and burning.
+2. Catch raw fish at marked shoreline fishing spots.
+3. Chop existing island trees to gather wood.
+4. Bring raw fish back to the ready-to-use campfire and cook it.
+5. Keep camp construction and fire building/ignition for a later generation.
 
 Deliver an Android debug APK while preserving Gen 7 character animation and all Gen 6 movement, camera, touch, physics and island features.
 
@@ -21,7 +21,7 @@ The world is being prepared for an AI agent that will later inhabit and interact
 - Build a small reusable world-interaction contract. World objects expose whether an actor can interact, a human-readable action prompt, an interaction method that accepts an actor, and a compact structured observation of their identity, state and available affordances.
 - Player controls and the future AI must invoke the same world-object interaction methods. Do not duplicate fishing, chopping, building, lighting or cooking rules in an AI-only code path.
 - Keep resource ownership on the actor through a reusable inventory/resource component, not in the HUD or a player-only global singleton. The player and a future AI actor can each own the same component.
-- Keep world-object state authoritative on the world objects: tree remaining resources, fishing availability/cooldown, campfire build/light state and cooking state.
+- Keep world-object state authoritative on the world objects: tree remaining resources, fishing availability/cooldown, prebuilt campfire lit/cooking state and cooking state.
 - Make interactions discoverable through stable groups/IDs and structured state. Do not make the future agent depend on screen coordinates, button labels, reticle colour or UI text.
 - Keep the interaction contract narrow and practical. Do not build a speculative general-purpose AI framework, planner, memory system, navigation system or behaviour tree in this generation.
 - Do not add an AI character, AI decision-making, autonomous behaviour or AI dependencies in Gen 8.
@@ -49,6 +49,7 @@ Inspected on `feature/gen6-third-person-island` at Gen 6 head `4d869da2cd3902a89
 - `scripts/touch_hud.gd` provides visible D-pad, jump, grab and throw buttons plus settings.
 - `tests/smoke_test.gd` verifies island, camera, humanoid rig, controls, grounding and the six physics props.
 - Existing trees are visual decorations and need to be replaced or augmented by a small number of harvestable tree objects with collision and state.
+- Add a small established campsite near the player start area: a prebuilt, already-lit campfire with simple low-cost camp details such as a log seat and bedroll/tent silhouette. Keep the camp compact and avoid obstructing movement or the camera.
 - The existing pond is decorative; the survival slice should use explicit fishable water spots near the shoreline so the activity is clear and reliably targetable.
 - The existing interaction ray and touch action control are useful integration points, but the player controller must dispatch both grabbable-object actions and generic world interactions without breaking existing grab/drop/throw behaviour.
 
@@ -83,21 +84,21 @@ Inspected on `feature/gen6-third-person-island` at Gen 6 head `4d869da2cd3902a89
 - Preserve most existing island vegetation and deterministic placement. Do not make every decorative plant harvestable.
 - No tool durability, axe crafting, tree regrowth or complex falling-tree physics in this sprint.
 
-### Campfire construction, ignition and cooking
+### Established campsite and cooking
 
-- Provide one clearly visible, flat campfire build site in a safe location near the player start area.
-- Building consumes 3 wood and changes the site into a reusable campfire object.
-- Lighting consumes 1 additional wood and visibly changes the fire to its lit state. The prepared two-tree harvest yields exactly enough wood for this first build/light loop. Use low-cost primitive logs/flame geometry and one modest light; no particle-heavy fire simulation.
+- Place a compact, recognisable campsite near the player start area. It includes a campfire that is already built and lit when the world starts, plus a few simple low-cost camp details (for example a log seat and bedroll/tent silhouette).
+- The player must be able to use the fire immediately; do not require wood gathering, construction or ignition before the first meal.
 - When lit, the campfire accepts raw fish through the same actor/object interaction contract. A short cooking timer (initial target: about 3 seconds) consumes one raw fish and adds one cooked fish to the actor's ledger.
-- Prevent cooking when the fire is unlit, the actor has no raw fish, or the fire is already cooking. Expose the current state in structured interaction observations.
-- No fuel decay, smoke simulation, temperature, hunger, health, shelter, weather or day/night survival systems.
+- Prevent cooking when the actor has no raw fish or the fire is already cooking. Expose the campfire's lit/cooking state and available actions in structured interaction observations.
+- Keep the fire lit for this generation. Wood gathering is a separate resource activity; do not add fuel decay/refuelling yet.
+- No camp construction, fire ignition mechanic, fuel decay, smoke simulation, temperature, hunger, health, shelter system, weather or day/night survival systems. Future generations can add building and fire-starting once the core loop is established.
 
 ### Player-facing controls and feedback
 
 - Keep the existing D-pad/swipe movement, camera look, jump, physics grab/drop/throw and settings.
 - Reuse the existing touch action button as a context-sensitive `INTERACT` action; it should still grab/drop a grabbable physics prop when the ray targets one.
 - Show a short contextual action prompt and a compact resource readout for wood/raw fish/cooked fish. Keep the normal view uncluttered and touch targets large enough for the phone.
-- Keep interaction feedback visible: tree depletion, fish catch confirmation, campfire built/lit state and cooking completion.
+- Keep interaction feedback visible: tree depletion, fish catch confirmation, campsite/campfire status and cooking completion.
 - Do not require keyboard/mouse controls for Android acceptance.
 
 ## 60-minute dependency-ordered workload
@@ -124,12 +125,12 @@ Preparation is completed before the sprint clock. The following 60 minutes are i
    - Verify the same interaction calls accept an actor argument and do not require a player node or screen input.
    - Backup: reduce to two fish spots and two harvestable trees; preserve both activities rather than expanding vegetation coverage.
 
-4. **27:00–39:00 — Implement campfire build and ignition**
-   - Add the designated build site and fixed wood-cost validation.
-   - Build the campfire object when the actor has enough wood; consume resources exactly once.
-   - Add unlit/lit states, ignition cost and clear visual state change.
-   - Keep placement constrained to the prepared safe site; do not add a general building/placement editor.
-   - Backup: if dynamic scene replacement is unstable, keep the site node and switch its state/visuals in place.
+4. **27:00–39:00 — Add the established campsite and ready-lit campfire**
+   - Place the compact campsite near the player start area, ensuring it is visible, reachable and does not obstruct the camera or movement.
+   - Add the prebuilt campfire in its already-lit state with simple logs/flame geometry and one modest light.
+   - Add simple camp details (such as a log seat and bedroll/tent silhouette) using low-cost primitive geometry.
+   - Make the fire immediately available for cooking; no construction or ignition input/resource cost.
+   - Backup: prioritise the ready-lit fire and one campsite prop; defer extra decorative details.
 
 5. **39:00–46:00 — Implement cooking and compact feedback**
    - Allow a lit, idle fire to accept raw fish.
@@ -139,7 +140,7 @@ Preparation is completed before the sprint clock. The following 60 minutes are i
    - Backup: keep cooking to one fish at a time and use a simple visual indicator; do not add multi-slot queues.
 
 6. **46:00–54:00 — Regression tests and Android safety pass**
-   - Add headless tests for resource add/remove/costs, generic interaction dispatch, fish catch/cooldown, tree depletion, build/ignite costs, cooking state/timer and actor independence.
+   - Add headless tests for resource add/remove, generic interaction dispatch, fish catch/cooldown, tree depletion, prebuilt/initially-lit campfire state, cooking state/timer and actor independence.
    - Re-run Gen 6 and Gen 7 regression coverage: island/ocean, grounding, third-person camera, character rig/animation, D-pad/swipe settings, touch HUD, jump and six grabbable physics props.
    - Check no runtime script errors, invalid resource counts, duplicate rewards or unbounded node/physics growth.
    - Backup: prioritise the complete end-to-end survival resource chain plus baseline regressions; defer cosmetic polish.
@@ -157,7 +158,8 @@ Preparation is completed before the sprint clock. The following 60 minutes are i
 - The completed Gen 7 character animation, island, ocean, camera, movement, touch controls, settings and physics-object interactions remain functional.
 - Player can catch raw fish at visible shoreline spots.
 - Player can chop harvestable trees and receive bounded wood.
-- Player can build and light a campfire using the specified resource costs.
+- Island starts with a recognisable campsite and a campfire that is already built and lit.
+- Player can cook a caught raw fish immediately without first gathering wood or constructing/igniting the fire.
 - Player can cook raw fish and receive cooked fish.
 - Resource counts and interaction states remain consistent; invalid actions do not consume resources.
 - All new world objects implement the same actor-oriented interaction contract and expose structured state/available actions suitable for future AI perception.
@@ -178,11 +180,11 @@ Preparation is completed before the sprint clock. The following 60 minutes are i
 
 ## Fallbacks and hard exclusions
 
-- If the complete chain threatens stability, preserve the minimum complete loop: one fishing spot, two trees, one campfire site and one cooking interaction. Do not ship isolated decorative mechanics with no usable resource chain.
+- If the complete slice threatens stability, preserve the minimum complete loop: one fishing spot, two harvestable trees, one recognisable campsite with a prebuilt lit campfire and one working cooking interaction. Do not ship isolated decorative mechanics with no usable resource chain.
 - If generic base-class inheritance complicates integration, use a consistent method contract and group-based discovery.
 - If the resource HUD causes layout pressure, use a compact text readout and keep the interaction prompt.
-- If campfire scene replacement is unreliable, switch a persistent site object between built/unbuilt visual states.
-- No inventory grid, equipment, tool durability, axe crafting, shelter construction, hunger/thirst/health, weather, time cycle, wildlife simulation, animal AI, fishing minigame, multiplayer, save/load or general building system.
+- If campsite decoration threatens performance or time, retain the prebuilt lit campfire and at least one simple camp prop; do not add a build-site state machine.
+- No camp construction or fire-starting mechanic in Gen 8; the camp and fire are supplied ready-built and lit. No inventory grid, equipment, tool durability, axe crafting, shelter construction, hunger/thirst/health, weather, time cycle, wildlife simulation, animal AI, fishing minigame, multiplayer, save/load or general building system.
 - No AI agent implementation, behaviour trees or AI plugin integration.
 - No unrelated world redesign, character redesign or changes to project identity/package ID.
 - No merge, production signing, release, publication, deployment or installation.
