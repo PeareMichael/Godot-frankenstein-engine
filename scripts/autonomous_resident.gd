@@ -14,6 +14,7 @@ var energy := 92.0
 var curiosity := 58.0
 var survival_status := "alive"
 var _passout_clock := 0.0
+var _passout_grace_clock := 0.0
 var _sleep_gain_target := 0.0
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
@@ -103,11 +104,14 @@ func _process(delta: float) -> void:
 		velocity.z = 0.0
 		if _passout_clock <= 0.0:
 			survival_status = "alive"
+			_passout_grace_clock = 30.0
 			state = "idle"
-			say("I'm awake... I need food and water.")
+			say("I'm awake... I need food and water. I must find them quickly.")
 			_remember("I regained consciousness after passing out from severe hunger or thirst.")
 		return
-	if hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
+	if _passout_grace_clock > 0.0:
+		_passout_grace_clock = maxf(0.0, _passout_grace_clock - delta)
+	elif hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
 		_pass_out("My hunger or thirst became overwhelming.")
 		return
 	_scan_clock += delta
@@ -127,18 +131,24 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target):
 			_move_to_food()
 	elif state == "seek_water":
-		_move_to_resource_target("inland_pond", "drink")
+		_move_to_resource_target("inland_pond", "collect_water")
+	elif state == "collect_water":
+		_resources.call("add", "water", 1)
+		state = "drink"
+		_survival_action_clock = 0.0
+		say("I've collected fresh water. I can carry this and drink when I need it.")
+		_remember("I collected fresh water from the pond and stored it in my inventory.")
 	elif state == "drink":
 		_survival_action_clock += delta
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
-			_resources.call("add", "water", 1)
 			if bool(_resources.call("consume", "water")):
-				hydration = minf(100.0, hydration + WATER_RESTORE)
+				var water_definition: Dictionary = _resources.call("get_definition", "water")
+				hydration = minf(100.0, hydration + float(water_definition.get("hydration_restore", WATER_RESTORE)))
 				state = "idle"
 				target = null
-				say("I collected and drank fresh water.")
-				_remember("I collected fresh water from the pond, carried it in my inventory and drank it.")
+				say("That fresh water helped. I feel better.")
+				_remember("I drank fresh water from my inventory to restore hydration.")
 	elif state == "seek_rest":
 		_move_to_resource_target("frank_rest_spot", "sleep")
 	elif state == "sleep":
@@ -205,7 +215,7 @@ func _scan_world() -> void:
 		_world_facts.erase(_world_facts.keys()[0])
 
 func _choose_goal() -> void:
-	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "drink", "sleep"]:
+	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
 	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
 	if energy <= 35.0:
