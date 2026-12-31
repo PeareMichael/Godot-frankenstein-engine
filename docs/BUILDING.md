@@ -8,6 +8,13 @@
 - ABIs: armeabi-v7a and arm64-v8a.
 
 ## Export
+
+### Installing the GitHub Actions artifact
+
+GitHub Actions downloads the artifact as a **ZIP archive**. Extract that ZIP first; Android must be given the file ending in `.apk`, not the artifact ZIP itself. The APK filename is `Gen8-Godot-Frankenstein-Engine.apk`.
+
+The CI verification checks APK archive integrity, Android signing, package ID, minimum API level and both ARM ABIs. These checks improve confidence but do not replace installation and launch testing on the Xperia L3. Each CI run currently uses a temporary debug signing key, so Android may reject an update over an already-installed build with a different signature. If Android reports a signature/package conflict, do not uninstall the working Gen 7 app without checking first; report the exact message so a stable debug-signing strategy can be chosen.
+
 1. Open the project in Godot 4.8.
 2. Install Godot's Android build template if required.
 3. Configure Android SDK and Java SDK using **Project → Setup Android Build…** or Editor Settings.
