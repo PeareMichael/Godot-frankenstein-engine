@@ -1,6 +1,7 @@
 extends Node3D
 ## Deterministic, metre-scaled low-poly island with a central survival camp.
 ## Post-review hardening: coast wall, water recovery, reachable interactions and terrain-conforming trails.
+## Camera setup is applied after the player enters the scene tree so onready references are valid.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
