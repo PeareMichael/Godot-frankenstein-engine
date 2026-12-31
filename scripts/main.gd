@@ -389,7 +389,7 @@ func _build_pond() -> void:
 	water_mesh.material_override = water
 	water_mesh.position.y = 0.08
 	pond.add_child(water_mesh)
-	for fish_index in range(4):
+	for fish_index in range(6):
 		var fish := MeshInstance3D.new()
 		fish.name = "VisiblePondFish_%d" % fish_index
 		var fish_mesh := SphereMesh.new()
