@@ -12,13 +12,16 @@ func attempt_sharpen_stick(actor: Node3D, stick: Node3D, stone: Node3D) -> Dicti
 		return {"success": false, "reason": "unsuitable_materials"}
 	if bool(stick.get_meta("transformed", false)):
 		return {"success": false, "reason": "already_transformed"}
+	var inventory := actor.get_node_or_null("ActorResources")
+	if inventory != null and inventory.has_method("add") and not bool(inventory.call("add", "sharpened_stick", 1)):
+		return {"success": false, "reason": "inventory_full"}
 	stick.set_meta("transformed", true)
 	stick.set_meta("tool_kind", "sharpened_stick")
 	stick.set_meta("durability", 65.0)
 	stick.set_meta("sharpness", 0.65)
-	var inventory := actor.get_node_or_null("ActorResources")
-	if inventory != null and inventory.has_method("add"):
-		inventory.call("add", "sharpened_stick", 1)
+	var world_manager := actor.get_tree().get_first_node_in_group("world_state_manager")
+	if world_manager != null and world_manager.has_method("save_object"):
+		world_manager.call("save_object", stick)
 	if actor.has_method("_remember"):
 		actor.call("_remember", "I experimented by working a stone against a wooden stick. It became a sharpened stick.")
 	return {"success": true, "result": "sharpened_stick", "sharpness": 0.65, "durability": 65.0}
