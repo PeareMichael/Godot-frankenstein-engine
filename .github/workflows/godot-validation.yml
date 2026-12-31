@@ -41,14 +41,14 @@ jobs:
             echo "Main scene emitted a runtime error."
             exit 1
           fi
-          grep -q "GEN6 WORLD:" /tmp/main-scene.log
+          grep -q "GEN7 WORLD:" /tmp/main-scene.log
 
       - name: Verify island, rig, controls and interactions
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen6-smoke.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen6-smoke.log; then
-            echo "Gen 6 regression test emitted an error."
+            echo "Gen 7 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 6 island/ocean, world-up grounding, third-person camera, humanoid rig, perspective, touch HUD, D-pad/swipe settings, six grabbable props and reticle" /tmp/gen6-smoke.log
+          grep -q "PASS: Gen 7 character rig, island baseline, touch controls, physics props, actor resources, fishing cooldown, tree harvest, campsite cooking and shared interaction contract" /tmp/gen6-smoke.log
