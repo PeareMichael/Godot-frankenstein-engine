@@ -31,7 +31,7 @@ jobs:
         with:
           packages: ""
 
-      - name: Install Android 35 ARM64 emulator image
+      - name: Install Android 35 x86_64 emulator image
         run: |
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
@@ -56,7 +56,7 @@ jobs:
         run: |
           /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleDebugAndroidTest
 
-      - name: Run real LiteRT-LM inference on ARM64 Android emulator
+      - name: Run real LiteRT-LM inference on x86_64 Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -67,10 +67,19 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 300
           disable-animations: true
           script: |
-            /tmp/gradle-8.14.3/bin/gradle -p android/local-ai --no-daemon --stacktrace :plugin:connectedDebugAndroidTest
+            python3 - <<'PY'
+            import subprocess
+            import sys
+            command = ["/tmp/gradle-8.14.3/bin/gradle", "-p", "android/local-ai", "--no-daemon", "--stacktrace", ":plugin:connectedDebugAndroidTest"]
+            try:
+                subprocess.run(command, check=True, timeout=600)
+            except subprocess.TimeoutExpired:
+                print("Android instrumentation inference test exceeded the 10-minute execution limit.")
+                sys.exit(124)
+            PY
 
       - name: Upload Android inference test reports
         if: always()
