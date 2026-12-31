@@ -29,9 +29,9 @@ Pull request: #15 (draft)
 - [ ] Godot 4.8 import and resource validation.
 - [ ] Main-scene startup smoke test.
 - [ ] Full Gen 12 survival and Gen 11/10/9/8/7 regression smoke test.
-- [ ] Final code review after automated validation.
+- [x] Final source-diff review completed; automated runtime validation remains outstanding.
 
-The repository's validation workflow is configured for pull requests touching `scripts/**` or `tests/**`. At the time of this update, no workflow run or commit status had been returned for the PR head, so the changes are not yet claimed as CI-verified.
+The repository's validation workflow is configured for pull requests touching `scripts/**` or `tests/**`, and a Gen 13 branch-push trigger was added to request validation directly. GitHub has returned no workflow run and no commit status for the latest branch head despite those triggers. The changes are therefore not claimed as CI-verified; Godot 4.8 runtime validation remains blocked/unconfirmed.
 
 ## Explicitly not completed / deferred
 
