@@ -17,6 +17,7 @@ var _scan_clock := 0.0
 var _eat_clock := 0.0
 var _resources: Node
 var _nameplate: Label3D
+var _status_clock := 0.0
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
@@ -58,7 +59,9 @@ func _process(delta: float) -> void:
 			if bool(_resources.call("consume", "fruit")):
 				hunger = minf(100.0, hunger + 32.0)
 			state = "idle" if hunger > SEEK_THRESHOLD else "seek_food"
-	if _nameplate != null:
+	_status_clock += delta
+	if _nameplate != null and _status_clock >= 0.5:
+		_status_clock = 0.0
 		_nameplate.text = "Resident  •  %s  •  %d%%" % [state.to_upper(), roundi(hunger)]
 
 func _physics_process(delta: float) -> void:
