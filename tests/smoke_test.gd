@@ -101,6 +101,7 @@ func _run() -> void:
 	assert(not resources.call("consume", "wood"), "Non-edible materials must not be consumable")
 	var fruit_tree := world.get_node_or_null("FruitTree")
 	assert(fruit_tree != null and fruit_tree.is_in_group("food_source"), "A visible fruit source must exist")
+	var initial_fruit_stock := int(fruit_tree.get("fruit_stock"))
 	assert(fruit_tree.call("can_interact", player), "Fruit source must be collectable")
 	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) > 0, "Fruit stock must be observable")
 	var pond := world.get_node_or_null("InlandPond")
@@ -221,6 +222,11 @@ func _run() -> void:
 		await physics_frame
 	player.set_virtual_joystick_input(Vector2.ZERO)
 	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
-	assert(resident.target != null or fruit_tree.get("fruit_stock") < 4 or resident.hunger > 42.0, "Autonomous resident must identify and pursue food")
+	var ai_waited := 0.0
+	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 2 or resident.hunger <= 42.0) and ai_waited < 22.0:
+		await create_timer(0.5).timeout
+		ai_waited += 0.5
+	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 2, "Autonomous resident must collect fruit through the shared interaction contract")
+	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger")
 	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
