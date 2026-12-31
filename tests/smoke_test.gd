@@ -165,6 +165,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	assert(player.global_position.distance_to(safe_position) < 0.5, "Deep-water recovery must return the player to the saved safe spawn")
+	player.set_control_mode("dpad")
 	var start_position := player.global_position
 	Input.action_press("move_forward")
 	for _frame in range(30):
