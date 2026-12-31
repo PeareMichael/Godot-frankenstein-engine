@@ -171,7 +171,14 @@ func _run() -> void:
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
 	assert(player.interaction_ray.get_collider() == fishing, "Camera interaction ray must identify the fishing spot")
 	# Verify that a physical prop can also be selected through the camera ray.
-	var prop := get_nodes_in_group("natural_resources")[0] as RigidBody3D
+	var prop: RigidBody3D = null
+	for candidate in get_nodes_in_group("natural_resources"):
+		if candidate.name in ["gen19_natural_wood_001", "gen19_natural_stone_002"]:
+			continue
+		if candidate is RigidBody3D:
+			prop = candidate
+			break
+	assert(prop != null, "Player pickup regression must use a natural resource outside Frank's early experiment cluster")
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
 	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
 	player.rotation.y = PI
