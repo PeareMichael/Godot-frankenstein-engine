@@ -79,15 +79,15 @@ Inspected on `feature/gen6-third-person-island` at Gen 6 head `4d869da2cd3902a89
 ### Wood gathering
 
 - Replace or augment a small number of existing decorative trees with harvestable tree objects using simple low-cost trunk/canopy meshes and a targetable collision body.
-- A tree exposes a `chop` affordance. A small number of interactions (target: three) harvest it, add a bounded wood yield to the actor's ledger and visibly change/remove the tree when depleted.
+- A tree exposes a `chop` affordance. Three successful chop interactions deplete it and add 2 wood to the actor's ledger; the tree visibly changes/removes when depleted. Two trees therefore provide the 4 wood needed for one campfire build and ignition.
 - Preserve most existing island vegetation and deterministic placement. Do not make every decorative plant harvestable.
 - No tool durability, axe crafting, tree regrowth or complex falling-tree physics in this sprint.
 
 ### Campfire construction, ignition and cooking
 
 - Provide one clearly visible, flat campfire build site in a safe location near the player start area.
-- Building consumes a small fixed wood cost (initial target: 3 wood) and changes the site into a reusable campfire object.
-- Lighting consumes one additional wood and visibly changes the fire to its lit state. Use low-cost primitive logs/flame geometry and one modest light; no particle-heavy fire simulation.
+- Building consumes 3 wood and changes the site into a reusable campfire object.
+- Lighting consumes 1 additional wood and visibly changes the fire to its lit state. The prepared two-tree harvest yields exactly enough wood for this first build/light loop. Use low-cost primitive logs/flame geometry and one modest light; no particle-heavy fire simulation.
 - When lit, the campfire accepts raw fish through the same actor/object interaction contract. A short cooking timer (initial target: about 3 seconds) consumes one raw fish and adds one cooked fish to the actor's ledger.
 - Prevent cooking when the fire is unlit, the actor has no raw fish, or the fire is already cooking. Expose the current state in structured interaction observations.
 - No fuel decay, smoke simulation, temperature, hunger, health, shelter, weather or day/night survival systems.
