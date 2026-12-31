@@ -375,7 +375,8 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 		if not candidate.has_method("get_world_affordances") or not candidate.has_method("can_be_manipulated_by"):
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
-		if distance < nearest_distance and bool(candidate.call("can_be_manipulated_by", self)):
+		var affordances: Dictionary = candidate.call("get_world_affordances", self)
+		if distance < nearest_distance and bool(affordances.get("can_pick_up", false)) and not candidate.freeze:
 			nearest = candidate
 			nearest_distance = distance
 	return nearest
@@ -387,7 +388,13 @@ func _move_to_manipulable_object() -> void:
 		_object_interest_cooldown = 5.0
 		return
 	var body := target as RigidBody3D
-	if not body.has_method("can_be_manipulated_by") or not bool(body.call("can_be_manipulated_by", self)):
+	if not body.has_method("get_world_affordances"):
+		target = null
+		state = "idle"
+		_object_interest_cooldown = 5.0
+		return
+	var affordances: Dictionary = body.call("get_world_affordances", self)
+	if not bool(affordances.get("can_pick_up", false)) or body.freeze:
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
