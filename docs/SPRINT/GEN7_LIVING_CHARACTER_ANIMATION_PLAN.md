@@ -1,6 +1,6 @@
 # Gen 7 — Living Island Survival (Combined 60-Minute Sprint)
 
-Status: IN PROGRESS — owner said **Start** on 2026-12-31. Implementation is underway on `feature/gen7-living-character-animation`. Validation and APK evidence are pending.
+Status: IMPLEMENTATION COMPLETE — combined Gen 7 scope implemented, Godot 4.8 validation passed, and the Android debug APK was exported, archive-verified and uploaded. Physical Xperia L3 owner acceptance remains pending.
 
 ## Agreed combined goal
 
@@ -152,6 +152,6 @@ No merge, production signing, release, publication, deployment or installation w
 
 ## Execution checkpoint — 2026-12-31
 
-Owner start approval received. Implementation has begun. Current committed work includes the actor-owned resource ledger, shared world-interaction contract, shoreline fishing spot with cooldown, two harvestable trees, ready-lit campsite, cooking timer, procedural character state animation, contextual touch/resource HUD, and Gen 7 CI artifact/test naming. Automated validation and Android export have not yet been confirmed. Continue the sprint by running CI, resolving any failures, and verifying the generation-first APK artifact. Do not claim physical Xperia L3 acceptance until owner testing.
+Owner start approval received. Implementation has begun. Current committed work includes the actor-owned resource ledger, shared world-interaction contract, shoreline fishing spot with cooldown, two harvestable trees, ready-lit campsite, cooking timer, procedural character state animation, contextual touch/resource HUD, and Gen 7 CI artifact/test naming. Godot 4.8 validation run `52905058123` passed on commit `b96fbe48dea22781551141ad788d9e8089912d19`. Android debug APK run `52905058115` passed; APK `Gen7-Godot-Frankenstein-Engine.apk` (55,527,476 bytes) passed archive verification and was uploaded as artifact `Gen7-Godot-Frankenstein-Engine-Android` (artifact ID `18305256232`, ZIP size 55,087,942 bytes, SHA-256 `5a7ef5e39102081bc1dea4bcdd7159b46b649526657513db32f0f8c8bc3bf484`). Do not claim physical Xperia L3 acceptance until owner testing.
 
-The 60-minute schedule is the execution target; actual elapsed time and completed evidence must be reported honestly.
+The planned one-hour workload has been implemented as a consolidated vertical slice. Do not claim physical Xperia L3 / Android 8.1 acceptance until the owner installs and tests the APK.
