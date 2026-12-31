@@ -28,3 +28,6 @@ jobs:
 
       - name: Run main scene smoke test
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5
+
+      - name: Verify playable scene structure
+        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd
