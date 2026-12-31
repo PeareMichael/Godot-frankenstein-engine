@@ -701,4 +701,4 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 		var camera := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-		print("GEN8 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
+		print("GEN9 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
