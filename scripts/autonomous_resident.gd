@@ -4,6 +4,7 @@ const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
+const PROMPT_CONTEXT_SCRIPT = preload("res://scripts/frank_prompt_context.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -779,6 +780,17 @@ func receive_player_message(message: String) -> String:
 		reply = "%s, %s" % [player_name, reply]
 	say(reply)
 	return reply
+
+func build_local_ai_context() -> Dictionary:
+	## Exposes bounded, evidence-labelled context to an optional provider.
+	## The provider receives no write access to Frank's state.
+	return PROMPT_CONTEXT_SCRIPT.new().build_context(_cognitive_core, {
+		"hunger": hunger,
+		"hydration": hydration,
+		"stamina": energy,
+		"survival_status": survival_status,
+		"current_activity": state
+	})
 
 func _make_contextual_reply(message: String) -> String:
 	var follow_up := str(_cognitive_core.call("answer_follow_up", message))

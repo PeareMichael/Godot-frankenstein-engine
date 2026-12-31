@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Always-visible touch controls with virtual joystick, D-pad, swipe and Frank chat.
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
+const FALLBACK_PROVIDER_SCRIPT = preload("res://scripts/frank_fallback_language_provider.gd")
 var target_player: Node
 var movement_buttons: Array[Button] = []
 var joystick: Control
@@ -10,9 +11,15 @@ var chat_panel: PanelContainer
 var chat_history_label: Label
 var chat_input: LineEdit
 var chat_history := ""
+var _language_provider: RefCounted
+var _chat_request_id := 0
+var _active_chat_request := -1
 
 func setup(player: Node) -> void:
 	target_player = player
+	_language_provider = FALLBACK_PROVIDER_SCRIPT.new()
+	_language_provider.connect("response_ready", Callable(self, "_on_provider_response"))
+	_language_provider.connect("generation_failed", Callable(self, "_on_provider_error"))
 	var config := ConfigFile.new()
 	config.load("user://settings.cfg")
 	var mode := str(config.get_value("controls", "movement_mode", "joystick"))
@@ -207,7 +214,7 @@ func _send_chat() -> void:
 	if message.is_empty():
 		return
 	chat_input.clear()
-	var reply := "I couldn't hear that just now. Try again."
+	var reply := ""
 	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
 	var lower := message.to_lower()
 	if lower.begins_with("give ") and target_player != null and target_player.has_method("give_item_to_frank"):
@@ -222,11 +229,37 @@ func _send_chat() -> void:
 			reply = str(resident.call("receive_teaching", lesson.left(separator), lesson.substr(separator + 1)))
 		else:
 			reply = "Use: teach topic: what you want me to learn."
-	elif resident != null and resident.has_method("receive_player_message"):
-		reply = str(resident.call("receive_player_message", message))
-	chat_history += "YOU: %s\nFRANK: %s\n" % [message, reply]
+	else:
+		if resident == null or _language_provider == null:
+			_append_chat("YOU: %s\nFRANK: I can't respond just now." % message)
+			return
+		if _active_chat_request >= 0:
+			_language_provider.call("cancel", _active_chat_request)
+		_chat_request_id += 1
+		_active_chat_request = _chat_request_id
+		var context: Dictionary = resident.call("build_local_ai_context") if resident.has_method("build_local_ai_context") else {}
+		_append_chat("YOU: %s\nFRANK: Thinking..." % message)
+		_language_provider.call("generate_async", _active_chat_request, message, context, resident)
+		return
+	_append_chat("YOU: %s\nFRANK: %s" % [message, reply])
+
+func _on_provider_response(request_id: int, response: String, provider_id: String) -> void:
+	if request_id != _active_chat_request:
+		return
+	_active_chat_request = -1
+	_append_chat("FRANK (%s): %s" % [provider_id, response])
+
+func _on_provider_error(request_id: int, reason: String) -> void:
+	if request_id != _active_chat_request:
+		return
+	_active_chat_request = -1
+	_append_chat("FRANK: I couldn't respond: %s" % reason)
+
+func _append_chat(entry: String) -> void:
+	chat_history += entry + "\n"
 	var lines := chat_history.split("\n")
 	while lines.size() > 10:
 		lines.remove_at(0)
 	chat_history = "\n".join(lines)
-	chat_history_label.text = chat_history
+	if chat_history_label != null:
+		chat_history_label.text = chat_history
