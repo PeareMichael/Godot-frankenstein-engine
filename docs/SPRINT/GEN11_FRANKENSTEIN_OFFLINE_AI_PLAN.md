@@ -1,7 +1,7 @@
 # Gen 11 — FRANKENSTEIN: Offline Humanistic World AI (70-minute advanced sprint)
 
 ## Status
-**IN PROGRESS.** Owner explicitly started the 70-minute advanced sprint. Implementation is underway on the Gen 11 branch; the protected deep-review gate remains mandatory. The final 10 minutes (minutes 60–70) are protected for a deep review, a written problem/fix checklist, fixes and verification. The APK workflow is not started until this review gate and all required fixes are complete.
+**IMPLEMENTATION AND PROTECTED DEEP REVIEW COMPLETE.** The 70-minute advanced sprint has completed its implementation and review phases. All identified code issues were fixed and the final Godot 4.8 regression run passed. The post-review Gen 11 APK workflow is now eligible to run; no merge, production release or owner-device installation is authorised.
 
 ## Sprint execution log
 - Started after the owner explicitly said "Start adv sprint".
@@ -143,6 +143,23 @@ The sprint clock starts only after the Gen 11 work branch has been refreshed ont
 - CI may finish after the sprint. Report actual workflow/artifact status; never claim an APK is ready before the artifact is verified.
 - If any post-review fix changes code, rerun the relevant tests and full validation before starting/restarting the APK build.
 - Physical Xperia L3 installation, airplane-mode test, frame rate, memory, thermal behaviour, avatar/nameplate readability and AI behaviour remain owner acceptance. No merge, production signing, release, publication, deployment or installation without separate explicit approval.
+
+## Protected deep review — completed
+- [x] Inspected the full Gen 11 diff and checked for unintended changes to the existing player/world systems.
+- [x] Corrected the chat history trimming error: Godot 4.8 `PackedStringArray` uses `remove_at(0)`, not `pop_front()`.
+- [x] Separated the Frankenstein avatar into `scenes/frankenstein_visual.tscn` and `scripts/frankenstein_visual.gd`; restored the original shared player visual from Gen 10 and added regression assertions to prevent avatar leakage.
+- [x] Improved the humanoid silhouette with a box torso, neck, hands and feet; retained green skin, face details and visible bolts.
+- [x] Improved speech text contrast with an outline; verified speech bubble output through the smoke test.
+- [x] Prevented Chat and Movement Settings panels from overlapping and released chat input focus on close.
+- [x] Verified exact nameplate text: top line `FRANKENSTEIN`; second line exactly `"Frank"`.
+- [x] Verified bounded local memory (24 episodes), bounded observations (32 facts), schema version 1, deterministic offline responses and supported autonomous goals.
+- [x] Verified Android package version code 11 / version name 0.11.0 and preserved armeabi-v7a plus arm64-v8a.
+- [x] Verified the Android APK workflow is no longer triggered by pull requests; it is gated behind a post-review manual dispatch / approved push.
+- [x] Final Godot 4.8 CI run `52978161551` passed import, main-scene startup, expanded Gen 11 smoke checks and Gen 10/9/8/7 regressions at commit `1222bf41c6f62907696a66fbb3ee3f16231384d1`.
+
+**Build workflow incident:** the legacy pull-request trigger caused an unintended Android APK run `52977306636` before the gate correction was committed. That earlier run completed successfully against an earlier Gen 11 commit, but its artifact is excluded from this sprint's delivery and must not be treated as the reviewed Gen 11 build. No device installation or release occurred. The workflow trigger was then corrected to prevent recurrence.
+
+**Still requires owner-device acceptance:** install and test on the Xperia L3, verify airplane-mode operation, observe actual frame pacing, memory/thermal behaviour, avatar readability and touch chat usability. CI success does not prove physical-device acceptance.
 
 ## Device budgets and hard constraints
 - Design for 3 GB total device RAM shared with Android and the game. No assumed large resident LLM.
