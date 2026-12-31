@@ -1,4 +1,4 @@
-# Gen 4 regression coverage: responsive locomotion, split-touch reset and dynamic object handling.
+# Gen 5 regression coverage: spawn grounding, default movement, responsive locomotion and dynamic object handling.
 extends SceneTree
 
 func _initialize() -> void:
@@ -46,9 +46,18 @@ func _run() -> void:
 	assert(world_environment.environment.fog_depth_enabled, "Atmospheric depth haze must use depth distance")
 	assert(world_environment.environment.fog_depth_begin < world_environment.environment.fog_depth_end, "Atmospheric depth range must be ordered")
 	assert(is_equal_approx(main.get("terrain_surface_radius"), 12.0), "Gen 5 must preserve the authoritative planet surface radius")
-	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
+	assert(player.get("control_mode") == "dpad", "D-pad movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
-	print("CHECKPOINT: procedural planet, matching collision and player radial alignment passed")
+	var expected_spawn := main.call("_surface_point", Vector3.UP, 0.04) as Vector3
+	assert(player.global_position.distance_to(expected_spawn) < 0.01, "Player must spawn relative to the displaced terrain surface")
+	var grounded := false
+	for frame in range(90):
+		await physics_frame
+		if player.is_on_floor():
+			grounded = true
+			break
+	assert(grounded, "Player must settle onto the generated planet collision and report grounded")
+	print("CHECKPOINT: procedural planet, matching collision, terrain-relative spawn and grounded player passed")
 
 	var accelerated: Vector3 = player.call("_calculate_tangent_velocity", Vector3.ZERO, Vector3.RIGHT, 0.1, true)
 	assert(is_equal_approx(accelerated.x, 1.8), "Ground movement must accelerate progressively")
@@ -123,7 +132,7 @@ func _run() -> void:
 	for i in range(4):
 		assert((controls[i] as Button).visible, "D-pad buttons must remain visible after switching modes")
 	picker.item_selected.emit(0)
-	assert(player.get("control_mode") == "swipe", "Settings must switch back to swipe mode")
+	assert(player.get("control_mode") == "swipe", "Settings must switch to swipe mode")
 	for i in range(4):
 		assert((controls[i] as Button).visible, "D-pad buttons must remain visible after returning to swipe mode")
 	print("CHECKPOINT: settings mode switching passed")
