@@ -26,6 +26,11 @@ func _run() -> void:
 	await process_frame
 	var controls := touch_hud.get_child(0).get_children()
 	assert(controls.size() == 7, "Touch HUD must create four movement and three action buttons")
+	var forward_button := controls[0] as Button
+	forward_button.button_down.emit()
+	assert(Input.is_action_pressed("move_forward"), "Touch movement button must press the movement action")
+	forward_button.button_up.emit()
+	assert(not Input.is_action_pressed("move_forward"), "Touch movement button must release the movement action")
 
-	print("PASS: main scene, one player, camera, interaction ray, eight props, and seven touch controls")
+	print("PASS: scene, player, camera, interaction ray, eight props, and touch movement controls")
 	quit()
