@@ -12,6 +12,7 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
+const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affordance.gd")
 
 const METRES_PER_UNIT := 1.0
 const PLAYER_HEIGHT := 1.8
@@ -408,8 +409,12 @@ func _build_props() -> void:
 		var angle := TAU * float(i) / 6.0 + 0.25
 		var point := Vector2(cos(angle), sin(angle)) * 13.0
 		var body := RigidBody3D.new()
+		body.set_script(WORLD_OBJECT_AFFORDANCE_SCRIPT)
 		body.name = "Grabbable_%02d" % i
 		body.add_to_group("grabbable")
+		body.add_to_group("world_manipulable")
+		body.set("stable_object_id", "loose_material_%02d" % i)
+		body.set("material_kind", "wood" if i % 2 == 0 else "stone")
 		body.position = Vector3(point.x, _terrain_height(point) + 0.325, point.y)
 		body.mass = 0.8
 		var box := BoxMesh.new()
