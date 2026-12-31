@@ -13,7 +13,8 @@ func _run() -> void:
 	core.call("teach_fact", "campfire_safety", "A campfire is hot.")
 	core.call("record_experience", "collect_water", "find fresh water", "carried one water", "success")
 	var before: Dictionary = core.call("save_state")
-	var packet: Dictionary = context_script.call("build_context", core, {
+	var builder: Object = context_script.new()
+	var packet: Dictionary = builder.call("build_context", core, {
 		"hunger": 45.0,
 		"hydration": 61.0,
 		"stamina": 78.0,
@@ -29,7 +30,7 @@ func _run() -> void:
 			found_observed = str(fact.get("source", "")) == "observed" and float(fact.get("confidence", 0.0)) >= 0.9
 	assert(found_observed, "Every supplied fact must retain its evidence provenance and confidence")
 	assert(packet.get("current_state", {}).get("survival_status", "") == "alive", "Only bounded current state should be included")
-	assert(JSON.stringify(packet).length() <= int(context_script.get("MAX_CONTEXT_CHARS")), "Provider context must stay within its character budget")
+	assert(JSON.stringify(packet).length() <= 1800, "Provider context must stay within its character budget")
 	assert(core.call("save_state") == before, "Building provider context must not mutate Frank's persistent cognitive state")
 	print("PASS: Gen 18 bounded grounded provider context, provenance and read-only cognitive state")
 	quit(0)
