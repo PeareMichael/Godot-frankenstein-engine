@@ -312,5 +312,5 @@ func _run() -> void:
 	resident.set("hunger", 0.0)
 	resident.call("_process", 0.1)
 	assert(resident.get("survival_status") == "dead", "Hunger reaching zero must permanently kill Frank")
-	print("PASS: Gen 12 hunger, hydration, stamina sleep, pass-out/death, inventory persistence and Gen 11/10/9/8/7 regressions"), data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
+	print("PASS: Gen 12 hunger, hydration, stamina sleep, pass-out/death, inventory persistence and Gen 11/10/9/8/7 regressions")
 	quit(0)
