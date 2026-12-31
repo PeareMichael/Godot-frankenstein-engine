@@ -1,7 +1,7 @@
 # Gen 11 — FRANKENSTEIN: Offline Humanistic World AI (70-minute advanced sprint)
 
 ## Status
-**IMPLEMENTATION AND PROTECTED DEEP REVIEW COMPLETE.** The 70-minute advanced sprint has completed its implementation and review phases. All identified code issues were fixed and the final Godot 4.8 regression run passed. The post-review Gen 11 APK workflow is now eligible to run; no merge, production release or owner-device installation is authorised.
+**SPRINT COMPLETE — APK BUILT AND UPLOADED.** Implementation, protected deep review, checklist fixes, Godot 4.8 validation, Android export, APK archive verification and artifact upload all completed successfully. Owner-device acceptance remains outstanding; no merge, production release or installation has occurred.
 
 ## Sprint execution log
 - Started after the owner explicitly said "Start adv sprint".
@@ -158,6 +158,16 @@ The sprint clock starts only after the Gen 11 work branch has been refreshed ont
 - [x] Final Godot 4.8 CI run `52978161551` passed import, main-scene startup, expanded Gen 11 smoke checks and Gen 10/9/8/7 regressions at commit `1222bf41c6f62907696a66fbb3ee3f16231384d1`.
 
 **Build workflow incident:** the legacy pull-request trigger caused an unintended Android APK run `52977306636` before the gate correction was committed. That earlier run completed successfully against an earlier Gen 11 commit, but its artifact is excluded from this sprint's delivery and must not be treated as the reviewed Gen 11 build. No device installation or release occurred. The workflow trigger was then corrected to prevent recurrence.
+
+## Final Gen 11 Android build — completed
+- Post-review workflow run: `52978580829` — success.
+- Uploaded artifact: `Gen11-Godot-Frankenstein-Engine-Android` (artifact ID `18333949289`).
+- APK inside artifact: `Gen11-Godot-Frankenstein-Engine.apk`.
+- APK size: 55,585,565 bytes. ZIP archive verification passed.
+- Android package version: `0.11.0`, version code `11`; both ARM ABIs retained.
+- APK SHA-256: `55d002cc886a6d8123606e559b70ceb4d1fbf42507b1e3dff5501f9b6ffe9d3b`.
+- Artifact expires 2027-01-07 unless retained separately.
+- The first post-review attempt exposed a stale Gen 10 artifact upload path. This was corrected to the Gen 11 filename and the second workflow completed successfully; the successful artifact above is the only accepted Gen 11 sprint APK.
 
 **Still requires owner-device acceptance:** install and test on the Xperia L3, verify airplane-mode operation, observe actual frame pacing, memory/thermal behaviour, avatar readability and touch chat usability. CI success does not prove physical-device acceptance.
 
