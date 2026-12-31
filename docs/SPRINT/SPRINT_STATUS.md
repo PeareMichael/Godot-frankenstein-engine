@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: IMPLEMENTATION IN PROGRESS — owner authorised Start on 2026-12-31.
+Status: IMPLEMENTATION COMPLETE — Godot validation and Android debug APK succeeded; owner device acceptance remains pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
@@ -43,8 +43,8 @@ Status: IMPLEMENTATION IN PROGRESS — owner authorised Start on 2026-12-31.
 - [x] Dependency-ordered 30-minute plan saved.
 - [x] Owner authorised implementation; Gen 8 world reconstruction is underway.\n- [ ] Automated validation, Android CI and physical Xperia L3 acceptance — pending.
 
-## Approval boundaries
+## Gen 8 implementation evidence\n\n- Draft PR #8: [Gen 8 — World Scale & Island Reconstruction](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/8).\n- Latest implementation head at this checkpoint: `b55e2b753820bc0c1648fda5c5ac17e6a454e758`.\n- Island radius target implemented: 60 m with deterministic irregular coast; 36 terrain rings × 96 segments; 1 m per Godot unit.\n- Terrain visual mesh and concave collision are generated from the same surface triangles.\n- Central camp includes shelter, campfire/fire ring, bedroll, log seats, storage crate, wood supply and four outward trail paths.\n- Decorative tree population reported by the runtime diagnostic: 51.\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306736686`, ZIP size 55,097,649 bytes, SHA-256 `4ec6f14c138ae796e6db15b3870093f1d8ca08eeb76c031bf860ac6a4766e82c`.\n- [Download Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908529520/artifacts/18306736686).\n\n## Approval boundaries
 
-- Preparation does not authorise implementation.
+- Implementation was separately authorised by the owner on 2026-12-31. Further changes require normal owner scope approval.
 - No merge, production signing, release, publication, deployment or installation without separate explicit approval.
 - CI evidence does not establish physical-device acceptance.
