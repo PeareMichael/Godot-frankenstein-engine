@@ -23,7 +23,7 @@ func _run() -> void:
 	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
 	var terrain_mesh := island.get_node("ProceduralIslandMesh") as MeshInstance3D
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
-	assert(terrain_mesh.mesh.get_aabb().size.x >= 105.0 and terrain_mesh.mesh.get_aabb().size.z >= 105.0, "Island must be substantially larger than Gen 7's 36 m disc")
+	assert(terrain_mesh.mesh.get_aabb().size.x >= 73.0 and terrain_mesh.mesh.get_aabb().size.z >= 73.0, "Island must be substantially larger than Gen 7's 36 m disc")
 	assert(world.get_node_or_null("SurroundingOcean") != null, "Surrounding ocean must exist")
 	assert(world.get_node_or_null("DeepWaterRecovery") is Area3D, "Deep water must have a player recovery boundary")
 	var ocean := world.get_node("SurroundingOcean") as MeshInstance3D
@@ -31,7 +31,7 @@ func _run() -> void:
 	assert(world.call("_coast_radius", 0.0) != world.call("_coast_radius", PI * 0.5), "Coastline must vary by direction")
 	assert(absf(float(world.call("_coast_radius", 0.0)) - float(world.call("_coast_radius", PI * 0.5))) > 1.0, "Coastline variation must be visible")
 	assert(float(world.call("_terrain_height", Vector2.ZERO)) > 0.8, "Central camp clearing must be above sea level")
-	assert(float(world.call("_terrain_height", Vector2(0.0, -57.0))) < 0.5, "Coastal terrain must slope toward sea level")
+	assert(float(world.call("_terrain_height", Vector2(0.0, -40.0))) < 0.5, "Coastal terrain must slope toward sea level")
 
 	var player := world.get_node("Player") as CharacterBody3D
 	assert(player != null and player.is_in_group("player"), "Player must exist")
@@ -86,12 +86,29 @@ func _run() -> void:
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 	assert(get_nodes_in_group("island").size() == 1, "There must be one island terrain body")
 	assert(get_nodes_in_group("ocean").size() == 1, "There must be one surrounding ocean")
-	assert(get_nodes_in_group("camp_trail_segment").size() >= 48, "Base camp must have four terrain-following paths leading toward the coast")
+	assert(get_nodes_in_group("camp_trail_segment").size() >= 32, "Base camp must have four terrain-following paths leading toward the coast")
 	for trail in get_nodes_in_group("camp_trail_segment"):
 		assert(trail.has_meta("ground_start_height") and trail.has_meta("ground_end_height"), "Every trail segment must record its terrain-following endpoints")
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
+	assert(resources.call("has_tool", "fishing_rod"), "Player must start with one usable fishing rod")
+	assert(resources.call("get_count", "fishing_rod") == 1, "Fishing rod must be a unique non-stackable tool")
+	assert(resources.call("get_inventory_snapshot").has("fruit"), "Inventory must expose data-defined fruit")
+	var fruit_tree := world.get_node("FruitTree")
+	assert(fruit_tree.call("can_interact", player), "Fruit tree must be a working shared interactable")
+	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) == 5, "Fruit tree must expose visible collectible stock")
+	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
+	assert(resources.call("get_count", "fruit") == 1, "Fruit collection must update actor inventory")
+	assert(resources.call("consume", "fruit"), "Fruit must be consumable")
+	var pond := world.get_node("InlandPond")
+	assert(pond.is_in_group("inland_pond") and pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).size() >= 4, "Inland pond must show visible fish")
+	resources.call("remove", "fishing_rod", 1)
+	assert(not pond.call("can_interact", player), "Pond fishing must be gated by the fishing rod")
+	assert(not pond.call("interact", player), "Pond must refuse catches without the fishing rod")
+	resources.call("add", "fishing_rod", 1)
+	assert(pond.call("interact", player), "Rod-equipped player must catch fish from the inland pond")
+	assert(pond.get("pond_fish_stock") == 5, "Pond stock must decrease after a successful catch")
 	var fishing := world.get_node("shore_fishing_spot")
 	var fishing_point := Vector2(fishing.global_position.x, fishing.global_position.z)
 	var fishing_ratio := float(world.call("_normalized_coast_distance", fishing_point))
@@ -141,6 +158,10 @@ func _run() -> void:
 	assert(resources.call("get_count", "cooked_fish") == 1, "Cooking timer must produce cooked fish")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
+	var resident := world.get_node("FirstAutonomousResident") as CharacterBody3D
+	assert(resident != null and resident.is_in_group("autonomous_ai"), "First autonomous resident must be present as a separate actor")
+	assert(resident.get_node_or_null("CharacterVisual/HumanoidSkeleton") != null, "Autonomous resident must reuse the humanoid rig")
+	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "Autonomous resident must expose a readable in-world status nameplate")
 	player.set_control_mode("swipe")
 	assert(player.control_mode == "swipe", "Swipe movement mode must remain selectable")
 	player.set_control_mode("dpad")
@@ -185,5 +206,6 @@ func _run() -> void:
 		await physics_frame
 	player.set_virtual_joystick_input(Vector2.ZERO)
 	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
-	print("PASS: Gen 9 virtual joystick, arm alignment, Gen 8 island/coast/camp regressions, Gen 7 movement/rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
+	assert(resident.hunger > 42.0 or resident.state == "eat" or resident.state == "idle", "Autonomous resident must make progress through its food-seeking state machine")
+	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
