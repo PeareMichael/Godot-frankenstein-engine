@@ -226,15 +226,23 @@ func _choose_goal() -> void:
 	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
 	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
 	if energy <= sleep_threshold:
+		if state != "seek_rest":
+			say("My stamina is getting low. I need to sleep before I become exhausted.")
 		state = "seek_rest"
 		return
 	if hydration <= NEED_WARNING:
+		if state != "seek_water":
+			say("I'm getting thirsty. I need to find fresh water.")
 		state = "seek_water"
 		return
 	if hunger <= NEED_WARNING:
 		if not _best_food_item().is_empty():
+			if state != "eat":
+				say("I'm hungry. I have food in my inventory.")
 			state = "eat"
 		else:
+			if state != "seek_food":
+				say("I'm getting hungry. I need to find food.")
 			state = "seek_food"
 			if not is_instance_valid(target):
 				_select_food()
