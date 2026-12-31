@@ -30,10 +30,17 @@ jobs:
         run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
 
       - name: Run main scene smoke test
-        run: /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5 2>&1 | tee /tmp/main-scene.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/main-scene.log; then
+            echo "Main scene emitted a runtime error."
+            exit 1
+          fi
+          grep -q "GEN5 WORLD:" /tmp/main-scene.log
 
       - name: Verify planet, controls and interactions
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 20 2>&1 | tee /tmp/gen4-smoke.log
-          grep -q "PASS: Gen 4 living planet, acceleration/deceleration, touch reset, swipe/D-pad settings, dynamic carry, drop/throw and reticle" /tmp/gen4-smoke.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/gen5-smoke.log
+          grep -q "PASS: Gen 5 terrain-relative spawn, grounded movement, default D-pad, touch controls, dynamic carry, drop/throw and reticle" /tmp/gen5-smoke.log
