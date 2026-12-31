@@ -114,12 +114,9 @@ func _run() -> void:
 	# Verify that a physical prop can also be selected through the camera ray.
 	var prop := get_nodes_in_group("grabbable")[0] as RigidBody3D
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
-	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 1.5)
+	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 3.0)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = 0.0
-	await physics_frame
-	var prop_ray_distance := Vector2(player.camera.global_position.x - prop.global_position.x, player.camera.global_position.z - prop.global_position.z).length()
-	player.camera_pivot.rotation.x = atan2(prop.global_position.y - player.camera.global_position.y, maxf(prop_ray_distance, 0.1))
+	player.camera_pivot.rotation.x = deg_to_rad(-20.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real grabbable prop")
