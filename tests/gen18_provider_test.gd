@@ -31,10 +31,10 @@ func _run() -> void:
 	assert(str(result["provider"]) == "gen17-deterministic-fallback", "Fallback must identify its provider")
 	assert(resident.received == "hello Frank", "Fallback must route to the existing cognitive conversation handler")
 	var cancelled := {"called": false}
-	provider.response_ready.connect(func(_id: int, _response: String, _provider_id: String) -> void:
+	provider.connect("response_ready", func(_id: int, _response: String, _provider_id: String) -> void:
 		cancelled["called"] = true
 	)
-	provider.generate_async(42, "cancel me", {"schema_version": 1}, resident)
+	provider.call("generate_async", 42, "cancel me", {"schema_version": 1}, resident)
 	provider.call("cancel", 42)
 	await process_frame
 	assert(not bool(cancelled["called"]), "Cancelled fallback requests must not emit a response")
