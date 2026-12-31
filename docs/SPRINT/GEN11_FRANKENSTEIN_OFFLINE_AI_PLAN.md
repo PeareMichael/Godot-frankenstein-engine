@@ -78,7 +78,7 @@ The sprint clock starts only after Gen 10 has been implemented sufficiently and 
 
 ### 05–12 — FRANKENSTEIN identity and presentation
 - Create a dedicated AI actor/controller scene using the existing humanoid visual and compatible movement controller.
-- Add a stable nameplate displaying exactly "FRANKENSTEIN" above his head, oriented toward the camera, distance-scaled/clamped for readability and not occluding the character.
+- Add a stable two-line nameplate above his head, oriented toward the camera, distance-scaled/clamped for readability and not occluding the character. The first/top line displays the full name exactly **"FRANKENSTEIN"**; the second line directly underneath displays the nickname exactly **"Frank"**. Keep the full name and nickname visually distinct and in that order.
 - Give him a stable unique actor ID and versioned persona configuration.
 - Ensure he is a world resident and does not inherit player camera, player input or touch HUD.
 
@@ -112,7 +112,7 @@ The sprint clock starts only after Gen 10 has been implemented sufficiently and 
 - Keep the dialogue engine local and deterministic/context-grounded. An optional language-model provider interface may be retained, but no model or network service is required.
 
 ### 52–57 — Verification and regression
-- Automated tests: nameplate text and camera-facing behaviour; no player input/camera/HUD leakage; sight observations include nearby visible resources but exclude distant/occluded targets; stale facts decay; need values evolve; goal scoring changes with need/personality; action uses shared interaction contract; failed action recovers; episodic memory persists/reloads; text input reaches the text-hearing adapter; HUD chat opens/closes and sends messages; replies appear in the speech bubble and chat history; bubble wrapping/lifetime works; dialogue distinguishes observed, remembered and player-told facts; network-disabled operation has no missing-service errors.
+- Automated tests: both nameplate lines display the exact text and order (FRANKENSTEIN above Frank), with camera-facing behaviour; no player input/camera/HUD leakage; sight observations include nearby visible resources but exclude distant/occluded targets; stale facts decay; need values evolve; goal scoring changes with need/personality; action uses shared interaction contract; failed action recovers; episodic memory persists/reloads; text input reaches the text-hearing adapter; HUD chat opens/closes and sends messages; replies appear in the speech bubble and chat history; bubble wrapping/lifetime works; dialogue distinguishes observed, remembered and player-told facts; network-disabled operation has no missing-service errors.
 - Re-run Gen 10 survival/resource tests and Gen 7–9 movement, touch, camera, collision, fishing/cooking and prop regressions.
 - Check bounded memory growth, bounded observation frequency and no expensive per-frame full-world scans.
 
@@ -135,7 +135,7 @@ The sprint clock starts only after Gen 10 has been implemented sufficiently and 
 
 ## Acceptance definition
 Gen 11 is complete only when:
-1. FRANKENSTEIN appears in the world with the exact name above his head.
+1. FRANKENSTEIN appears in the world with a two-line nameplate above his head: **FRANKENSTEIN** on the first line and **Frank** directly underneath.
 2. He independently perceives nearby world facts and distinguishes stale/unknown information.
 3. His supported needs and stable personality traits influence his decisions.
 4. He selects and performs at least two different useful goals autonomously using real world interactions.
