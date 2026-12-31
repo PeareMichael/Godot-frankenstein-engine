@@ -554,6 +554,7 @@ func _pass_out(reason: String) -> void:
 
 func _die_from_deprivation() -> void:
 	health = 0.0
+	_survival_model.call("restore_state", {"health": 0.0})
 	survival_status = "dead"
 	state = "dead"
 	velocity = Vector3.ZERO
