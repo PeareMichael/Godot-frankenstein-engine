@@ -86,6 +86,11 @@ jobs:
           mkdir -p .github/keys
           keytool -genkeypair -v -keystore .github/keys/gen17-debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Start Android Debug Bridge
+        run: |
+          adb start-server
+          adb version
+
       - name: Install Godot Android Gradle build template
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
