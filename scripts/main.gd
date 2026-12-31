@@ -588,6 +588,7 @@ func _add_camp_box(parent: Node, object_name: String, point: Vector3, dimensions
 func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
 	var roll := StaticBody3D.new()
 	roll.name = "CampBedroll"
+	roll.add_to_group("frank_rest_spot")
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.7, 0.18, 0.9)
 	var visual := MeshInstance3D.new()
