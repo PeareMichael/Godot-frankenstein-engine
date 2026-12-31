@@ -69,6 +69,9 @@ func get_observation(actor: Node) -> Dictionary:
 	var actions: Array[String] = []
 	if available:
 		actions.append("interact")
+	if interaction_kind == "pond_fishing" and can_collect_fresh_water(actor):
+		available = true
+		actions.append("collect_water")
 	return {
 		"id": stable_id,
 		"kind": interaction_kind,
