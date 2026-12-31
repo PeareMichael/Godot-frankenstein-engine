@@ -44,7 +44,8 @@ Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression harden
 
 ## Final extended-phase evidence
 
-- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.\n- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
+- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
+- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.\n- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
 - [Download final Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516).
 
 ## Approval boundaries
