@@ -10,10 +10,14 @@ on:
       - "tests/**"
       - ".github/workflows/godot-validation.yml"
 
+concurrency:
+  group: godot-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   import-and-smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,5 +46,5 @@ jobs:
       - name: Verify planet, controls and interactions
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/gen5-smoke.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen5-smoke.log
           grep -q "PASS: Gen 5 terrain-relative spawn, grounded movement, default D-pad, touch controls, dynamic carry, drop/throw and reticle" /tmp/gen5-smoke.log
