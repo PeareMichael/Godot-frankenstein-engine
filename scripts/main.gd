@@ -1,15 +1,20 @@
 extends Node3D
-## Deterministic low-poly island, ocean, lightweight vegetation and physics props.
+## Deterministic, metre-scaled low-poly island with a central survival camp.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
-const ISLAND_RADIUS := 18.0
-const TERRAIN_RINGS := 18
-const TERRAIN_SEGMENTS := 48
-const TERRAIN_SEED := 3407
+
+const METRES_PER_UNIT := 1.0
+const PLAYER_HEIGHT := 1.8
+const ISLAND_RADIUS := 60.0
+const TERRAIN_RINGS := 36
+const TERRAIN_SEGMENTS := 96
+const TERRAIN_SEED := 3408
 const SEA_LEVEL := 0.0
+const OCEAN_SIZE := 800.0
+const CAMP_CLEARING_RADIUS := 10.0
 
 func _ready() -> void:
 	_build_environment()
@@ -20,7 +25,8 @@ func _ready() -> void:
 	_build_props()
 	_build_survival_world()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
-	player.position = Vector3(0.0, _terrain_height(Vector2.ZERO) + 0.04, 0.0)
+	var spawn_point := Vector2(3.5, -5.5)
+	player.position = Vector3(spawn_point.x, _terrain_height(spawn_point) + 0.06, spawn_point.y)
 	var resources := Node.new()
 	resources.name = "ActorResources"
 	resources.set_script(RESOURCE_SCRIPT)
@@ -37,6 +43,36 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	pass
 
+func _smoothstep(edge_a: float, edge_b: float, value: float) -> float:
+	var t := clampf((value - edge_a) / maxf(edge_b - edge_a, 0.0001), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+func _coast_radius(angle: float) -> float:
+	var variation := 0.105 * sin(angle * 3.0 + 0.45)
+	variation += 0.065 * sin(angle * 5.0 - 1.15)
+	variation += 0.035 * cos(angle * 2.0 + 0.8)
+	return ISLAND_RADIUS * (1.0 + variation)
+
+func _normalized_coast_distance(point: Vector2) -> float:
+	if point.length_squared() < 0.0001:
+		return 0.0
+	return point.length() / _coast_radius(atan2(point.y, point.x))
+
+func _terrain_height(point: Vector2) -> float:
+	var normalized_radius := _normalized_coast_distance(point)
+	var coastal_drop := _smoothstep(0.78, 1.0, normalized_radius)
+	var height := 1.05 - 1.42 * coastal_drop
+	var inland := 1.0 - _smoothstep(0.68, 0.99, normalized_radius)
+	var hills := 2.65 * exp(-((point - Vector2(-21.0, -15.0)).length_squared()) / 175.0)
+	hills += 2.25 * exp(-((point - Vector2(22.0, 16.0)).length_squared()) / 150.0)
+	hills += 2.0 * exp(-((point - Vector2(-12.0, 31.0)).length_squared()) / 125.0)
+	hills += 1.8 * exp(-((point - Vector2(30.0, -27.0)).length_squared()) / 145.0)
+	var rolling := (sin(point.x * 0.105) * cos(point.y * 0.12) + sin((point.x + point.y) * 0.075)) * 0.22
+	height += (hills + rolling) * inland
+	var clearing_weight := 1.0 - _smoothstep(CAMP_CLEARING_RADIUS * 0.62, CAMP_CLEARING_RADIUS, point.length())
+	height = lerpf(height, 1.05 + 0.025 * sin(point.x * 0.4) * cos(point.y * 0.35), clearing_weight)
+	return height
+
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	world.name = "WorldEnvironment"
@@ -44,35 +80,26 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.25, 0.43)
-	sky_material.sky_horizon_color = Color(0.58, 0.72, 0.79)
-	sky_material.ground_bottom_color = Color(0.10, 0.14, 0.18)
-	sky_material.ground_horizon_color = Color(0.48, 0.57, 0.56)
+	sky_material.sky_top_color = Color(0.16, 0.38, 0.66)
+	sky_material.sky_horizon_color = Color(0.62, 0.78, 0.86)
+	sky_material.ground_bottom_color = Color(0.18, 0.24, 0.28)
+	sky_material.ground_horizon_color = Color(0.58, 0.68, 0.68)
 	environment.sky.sky_material = sky_material
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.58, 0.68, 0.76)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_color = Color(0.72, 0.78, 0.82)
+	environment.ambient_light_energy = 0.95
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.58, 0.72, 0.79)
-	environment.fog_density = 0.006
+	environment.fog_density = 0.0007
 	world.environment = environment
 	add_child(world)
 	var sun := DirectionalLight3D.new()
+	sun.name = "IslandSun"
 	sun.rotation_degrees = Vector3(-48.0, -25.0, 0.0)
-	sun.light_energy = 1.15
+	sun.light_color = Color(1.0, 0.96, 0.86)
+	sun.light_energy = 1.35
 	sun.shadow_enabled = true
 	add_child(sun)
-
-func _terrain_height(point: Vector2) -> float:
-	var radial := clampf(point.length() / ISLAND_RADIUS, 0.0, 1.0)
-	var inland := clampf((1.0 - radial) / 0.24, 0.0, 1.0)
-	var beach_ramp := clampf((radial - 0.78) / 0.22, 0.0, 1.0)
-	beach_ramp = beach_ramp * beach_ramp * (3.0 - 2.0 * beach_ramp)
-	var hills := 0.62 * exp(-((point - Vector2(-4.0, -2.0)).length_squared()) / 42.0)
-	hills += 0.48 * exp(-((point - Vector2(5.0, 3.0)).length_squared()) / 30.0)
-	hills += 0.30 * exp(-((point - Vector2(1.0, -7.0)).length_squared()) / 22.0)
-	var gentle := (sin(point.x * 0.31) * cos(point.y * 0.27) + sin((point.x + point.y) * 0.19)) * 0.12 * inland
-	return -0.28 + 0.78 * (1.0 - beach_ramp) + hills * inland + gentle
 
 func _build_island() -> void:
 	var island := StaticBody3D.new()
@@ -84,7 +111,8 @@ func _build_island() -> void:
 		var radial := float(ring) / float(TERRAIN_RINGS)
 		for segment in range(TERRAIN_SEGMENTS):
 			var angle := TAU * float(segment) / float(TERRAIN_SEGMENTS)
-			var point := Vector2(cos(angle), sin(angle)) * (ISLAND_RADIUS * radial)
+			var coast := _coast_radius(angle)
+			var point := Vector2(cos(angle), sin(angle)) * (coast * radial)
 			vertices.append(Vector3(point.x, _terrain_height(point), point.y))
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -108,7 +136,9 @@ func _build_island() -> void:
 	mesh_instance.mesh = surface_tool.commit()
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.albedo_color = Color.WHITE
 	terrain_material.roughness = 1.0
+	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh_instance.material_override = terrain_material
 	island.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
@@ -126,12 +156,14 @@ func _add_terrain_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vect
 		b = c
 		c = swap
 	var centre := (a + b + c) / 3.0
-	var radial := Vector2(centre.x, centre.z).length() / ISLAND_RADIUS
-	var color := Color(0.24, 0.40, 0.22)
-	if radial > 0.80:
-		color = Color(0.72, 0.64, 0.43)
-	elif centre.y > 1.05:
-		color = Color(0.34, 0.39, 0.30)
+	var normalized_radius := _normalized_coast_distance(Vector2(centre.x, centre.z))
+	var color := Color(0.25, 0.49, 0.25)
+	if normalized_radius > 0.805:
+		color = Color(0.82, 0.73, 0.52)
+	elif centre.y > 3.1:
+		color = Color(0.48, 0.50, 0.44)
+	elif centre.y > 1.75:
+		color = Color(0.34, 0.56, 0.29)
 	tool.set_color(color)
 	tool.add_vertex(a)
 	tool.add_vertex(b)
@@ -145,13 +177,13 @@ func _build_ocean() -> void:
 	ocean.name = "SurroundingOcean"
 	ocean.add_to_group("ocean")
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(180.0, 180.0)
+	plane.size = Vector2(OCEAN_SIZE, OCEAN_SIZE)
 	ocean.mesh = plane
-	ocean.position.y = SEA_LEVEL - 0.08
+	ocean.position.y = SEA_LEVEL - 0.035
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.035, 0.24, 0.38)
-	material.roughness = 0.32
-	material.metallic = 0.12
+	material.albedo_color = Color(0.035, 0.29, 0.48)
+	material.roughness = 0.24
+	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ocean.material_override = material
 	add_child(ocean)
@@ -159,89 +191,119 @@ func _build_ocean() -> void:
 func _build_surface_life() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = TERRAIN_SEED
-	var trunk_material := _make_material(Color(0.28, 0.19, 0.12))
-	var leaf_material := _make_material(Color(0.20, 0.42, 0.22))
-	var bush_material := _make_material(Color(0.30, 0.52, 0.25))
-	var rock_material := _make_material(Color(0.43, 0.47, 0.46))
-	var grass_material := _make_material(Color(0.43, 0.61, 0.30))
-	for i in range(28):
+	var trunk_material := _make_material(Color(0.34, 0.22, 0.13))
+	var leaf_material := _make_material(Color(0.18, 0.43, 0.20))
+	var bush_material := _make_material(Color(0.26, 0.49, 0.22))
+	var rock_material := _make_material(Color(0.48, 0.50, 0.48))
+	var grass_material := _make_material(Color(0.45, 0.64, 0.31))
+	var placed := 0
+	var attempts := 0
+	while placed < 82 and attempts < 260:
+		attempts += 1
 		var angle := rng.randf_range(0.0, TAU)
-		var radius := sqrt(rng.randf_range(0.03, 0.70)) * ISLAND_RADIUS
+		var radius := sqrt(rng.randf_range(0.04, 0.77)) * ISLAND_RADIUS
 		var point := Vector2(cos(angle), sin(angle)) * radius
+		if point.length() < CAMP_CLEARING_RADIUS + 4.0:
+			continue
+		var normalized_radius := _normalized_coast_distance(point)
 		var height := _terrain_height(point)
-		var choice := rng.randi_range(0, 3)
-		if choice == 0:
-			var trunk := MeshInstance3D.new()
-			var trunk_mesh := CylinderMesh.new()
-			trunk_mesh.top_radius = 0.09
-			trunk_mesh.bottom_radius = 0.14
-			trunk_mesh.height = 0.72
-			trunk.mesh = trunk_mesh
-			trunk.material_override = trunk_material
-			trunk.position = Vector3(point.x, height + 0.36, point.y)
-			add_child(trunk)
-			var crown := MeshInstance3D.new()
-			var crown_mesh := SphereMesh.new()
-			crown_mesh.radius = 0.43
-			crown_mesh.height = 0.78
-			crown.mesh = crown_mesh
-			crown.material_override = leaf_material
-			crown.position = Vector3(point.x, height + 0.88, point.y)
-			add_child(crown)
-		elif choice == 1:
-			var bush := MeshInstance3D.new()
-			var bush_mesh := SphereMesh.new()
-			bush_mesh.radius = 0.28
-			bush_mesh.height = 0.42
-			bush.mesh = bush_mesh
-			bush.material_override = bush_material
-			bush.position = Vector3(point.x, height + 0.18, point.y)
-			add_child(bush)
-		elif choice == 2:
-			var rock := MeshInstance3D.new()
-			var rock_mesh := SphereMesh.new()
-			rock_mesh.radius = 0.24
-			rock_mesh.height = 0.30
-			rock.mesh = rock_mesh
-			rock.material_override = rock_material
-			rock.position = Vector3(point.x, height + 0.13, point.y)
-			rock.scale = Vector3(1.3, 0.8, 0.9)
-			add_child(rock)
+		if normalized_radius > 0.79 or height < 0.25:
+			continue
+		var choice := rng.randi_range(0, 9)
+		if choice <= 4:
+			_add_decorative_tree(point, rng, trunk_material, leaf_material)
+		elif choice <= 6:
+			_add_decorative_bush(point, rng, bush_material)
+		elif choice <= 8:
+			_add_decorative_rock(point, rng, rock_material)
 		else:
-			var grass := MeshInstance3D.new()
-			var grass_mesh := PrismMesh.new()
-			grass_mesh.size = Vector3(0.22, 0.34, 0.18)
-			grass.mesh = grass_mesh
-			grass.material_override = grass_material
-			grass.position = Vector3(point.x, height + 0.15, point.y)
-			add_child(grass)
+			_add_ground_plant(point, rng, grass_material)
+		placed += 1
+
+func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_material: Material, leaf_material: Material) -> void:
+	var tree := Node3D.new()
+	tree.name = "IslandTree"
+	tree.add_to_group("decorative_tree")
+	tree.position = Vector3(point.x, _terrain_height(point), point.y)
+	tree.rotation.y = rng.randf_range(0.0, TAU)
+	var trunk_height := rng.randf_range(3.2, 4.2)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.20
+	trunk_mesh.bottom_radius = 0.30
+	trunk_mesh.height = trunk_height
+	trunk.mesh = trunk_mesh
+	trunk.position.y = trunk_height * 0.5
+	trunk.material_override = trunk_material
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = rng.randf_range(1.65, 2.15)
+	crown_mesh.height = crown_mesh.radius * 1.85
+	crown.mesh = crown_mesh
+	crown.position.y = trunk_height + crown_mesh.radius * 0.48
+	crown.material_override = leaf_material
+	tree.add_child(crown)
+	add_child(tree)
+
+func _add_decorative_bush(point: Vector2, rng: RandomNumberGenerator, material: Material) -> void:
+	var bush := MeshInstance3D.new()
+	bush.name = "IslandBush"
+	var mesh := SphereMesh.new()
+	mesh.radius = rng.randf_range(0.48, 0.68)
+	mesh.height = mesh.radius * 1.55
+	bush.mesh = mesh
+	bush.material_override = material
+	bush.position = Vector3(point.x, _terrain_height(point) + mesh.height * 0.42, point.y)
+	add_child(bush)
+
+func _add_decorative_rock(point: Vector2, rng: RandomNumberGenerator, material: Material) -> void:
+	var rock := MeshInstance3D.new()
+	rock.name = "IslandRock"
+	var mesh := SphereMesh.new()
+	mesh.radius = rng.randf_range(0.42, 0.82)
+	mesh.height = mesh.radius * 1.25
+	rock.mesh = mesh
+	rock.material_override = material
+	rock.position = Vector3(point.x, _terrain_height(point) + mesh.height * 0.32, point.y)
+	rock.scale = Vector3(rng.randf_range(1.0, 1.7), rng.randf_range(0.7, 1.0), rng.randf_range(0.8, 1.4))
+	add_child(rock)
+
+func _add_ground_plant(point: Vector2, _rng: RandomNumberGenerator, material: Material) -> void:
+	var plant := MeshInstance3D.new()
+	plant.name = "IslandGroundPlant"
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(0.48, 0.62, 0.38)
+	plant.mesh = mesh
+	plant.material_override = material
+	plant.position = Vector3(point.x, _terrain_height(point) + 0.25, point.y)
+	add_child(plant)
 
 func _build_pond() -> void:
-	var point := Vector2(-4.0, -2.0)
+	var point := Vector2(-29.0, 25.0)
 	var pond := MeshInstance3D.new()
 	pond.name = "DecorativePond"
 	var disk := CylinderMesh.new()
-	disk.top_radius = 1.05
-	disk.bottom_radius = 1.05
-	disk.height = 0.025
-	disk.radial_segments = 20
+	disk.top_radius = 2.4
+	disk.bottom_radius = 2.4
+	disk.height = 0.06
+	disk.radial_segments = 24
 	pond.mesh = disk
-	var water := _make_material(Color(0.12, 0.43, 0.62))
-	water.metallic = 0.08
+	var water := _make_material(Color(0.12, 0.48, 0.68))
 	water.roughness = 0.28
 	pond.material_override = water
-	pond.position = Vector3(point.x, _terrain_height(point) + 0.045, point.y)
+	pond.position = Vector3(point.x, _terrain_height(point) + 0.06, point.y)
 	add_child(pond)
 
 func _build_props() -> void:
 	var colors := [Color(0.82, 0.45, 0.25), Color(0.28, 0.55, 0.72), Color(0.78, 0.68, 0.32), Color(0.45, 0.68, 0.38)]
 	for i in range(6):
-		var angle := TAU * float(i) / 6.0
-		var point := Vector2(cos(angle), sin(angle)) * 4.0
+		var angle := TAU * float(i) / 6.0 + 0.25
+		var point := Vector2(cos(angle), sin(angle)) * 13.0
 		var body := RigidBody3D.new()
 		body.name = "Grabbable_%02d" % i
 		body.add_to_group("grabbable")
-		body.position = Vector3(point.x, _terrain_height(point) + 0.55, point.y)
+		body.position = Vector3(point.x, _terrain_height(point) + 0.325, point.y)
 		body.mass = 0.8
 		var box := BoxMesh.new()
 		box.size = Vector3(0.65, 0.65, 0.65)
@@ -258,44 +320,194 @@ func _build_props() -> void:
 		body.add_child(collision)
 		add_child(body)
 
-
 func _build_survival_world() -> void:
-	# A small, ready-to-use camp sits beside the starting area.
-	var camp_point := Vector2(2.8, 1.8)
-	var camp := _new_interactable("campfire", "campfire_start", camp_point)
-	var fire_mesh := MeshInstance3D.new()
-	var flame := SphereMesh.new()
-	flame.radius = 0.28
-	flame.height = 0.62
-	fire_mesh.mesh = flame
-	fire_mesh.position.y = 0.36
-	fire_mesh.material_override = _make_material(Color(1.0, 0.34, 0.06))
-	camp.add_child(fire_mesh)
+	var base := Node3D.new()
+	base.name = "CentralBaseCamp"
+	base.add_to_group("central_base_camp")
+	add_child(base)
+	_build_camp_shelter(base, Vector2(-4.2, 1.4))
+	var campfire := _new_interactable("campfire", "campfire_start", Vector2.ZERO, base)
+	campfire.name = "campfire_start"
+	var flame := MeshInstance3D.new()
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.34
+	flame_mesh.height = 0.72
+	flame.mesh = flame_mesh
+	flame.position.y = 0.43
+	flame.material_override = _make_material(Color(1.0, 0.34, 0.055))
+	campfire.add_child(flame)
 	var fire_light := OmniLight3D.new()
-	fire_light.position.y = 0.55
+	fire_light.position.y = 0.62
 	fire_light.light_color = Color(1.0, 0.42, 0.12)
-	fire_light.light_energy = 0.65
-	fire_light.omni_range = 4.0
-	camp.add_child(fire_light)
-	_add_camp_prop(camp_point + Vector2(1.1, 0.2), Vector3(0.9, 0.22, 0.28), Color(0.32, 0.19, 0.10), "LogSeat")
-	_add_camp_prop(camp_point + Vector2(-0.9, -0.2), Vector3(0.8, 0.18, 0.5), Color(0.48, 0.38, 0.25), "Bedroll")
-	# A shoreline marker is visible and targetable from the beach.
-	var fish_point := Vector2(16.0, 0.0)
-	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fish_point)
+	fire_light.light_energy = 0.85
+	fire_light.omni_range = 6.0
+	campfire.add_child(fire_light)
+	for stone_index in range(12):
+		var angle := TAU * float(stone_index) / 12.0
+		var stone := MeshInstance3D.new()
+		stone.name = "FireRingStone"
+		var stone_mesh := SphereMesh.new()
+		stone_mesh.radius = 0.22
+		stone_mesh.height = 0.20
+		stone.mesh = stone_mesh
+		stone.position = Vector3(cos(angle) * 0.92, 0.13, sin(angle) * 0.92)
+		stone.material_override = _make_material(Color(0.43, 0.43, 0.39))
+		campfire.add_child(stone)
+	_add_camp_bedroll(base, Vector2(-1.9, 4.0))
+	_add_camp_log_seat(base, Vector2(2.6, 2.2), 0.0)
+	_add_camp_log_seat(base, Vector2(2.7, -2.0), 0.25)
+	_add_camp_storage(base, Vector2(4.1, 0.0))
+	_add_camp_wood_stack(base, Vector2(-1.7, -3.6))
+	_build_camp_paths()
+	var fishing_point := Vector2(0.0, -1.0).normalized() * (_coast_radius(-PI * 0.5) * 0.945)
+	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fishing_point)
 	var ripple := MeshInstance3D.new()
+	ripple.name = "FishingRipple"
 	var ripple_mesh := CylinderMesh.new()
-	ripple_mesh.top_radius = 0.62
-	ripple_mesh.bottom_radius = 0.62
-	ripple_mesh.height = 0.025
+	ripple_mesh.top_radius = 1.05
+	ripple_mesh.bottom_radius = 1.05
+	ripple_mesh.height = 0.035
 	ripple.mesh = ripple_mesh
-	ripple.position.y = 0.10
-	ripple.material_override = _make_material(Color(0.10, 0.48, 0.68))
+	ripple.position.y = 0.12
+	ripple.material_override = _make_material(Color(0.10, 0.52, 0.72))
 	fishing.add_child(ripple)
-	# Two harvestable trees with clear, stable world identities.
-	_new_harvest_tree(Vector2(-3.0, 4.0), "harvest_tree_oak_01")
-	_new_harvest_tree(Vector2(4.0, -4.0), "harvest_tree_oak_02")
+	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
+	_new_harvest_tree(Vector2(21.0, -13.0), "harvest_tree_oak_02")
 
-func _new_interactable(kind: String, object_id: String, point: Vector2) -> StaticBody3D:
+func _build_camp_shelter(parent: Node, point: Vector2) -> void:
+	var shelter := Node3D.new()
+	shelter.name = "CampShelter"
+	shelter.position = Vector3(point.x, _terrain_height(point), point.y)
+	parent.add_child(shelter)
+	var wood := _make_material(Color(0.34, 0.22, 0.13))
+	var roof_material := _make_material(Color(0.42, 0.31, 0.19))
+	for x_side in [-1.8, 1.8]:
+		for z_side in [-1.35, 1.35]:
+			var post_body := StaticBody3D.new()
+			post_body.name = "ShelterPost"
+			post_body.position = Vector3(x_side, 1.25, z_side)
+			var post_mesh := MeshInstance3D.new()
+			var post_shape_mesh := CylinderMesh.new()
+			post_shape_mesh.top_radius = 0.12
+			post_shape_mesh.bottom_radius = 0.15
+			post_shape_mesh.height = 2.5
+			post_mesh.mesh = post_shape_mesh
+			post_mesh.material_override = wood
+			post_body.add_child(post_mesh)
+			var post_collision := CollisionShape3D.new()
+			var post_shape := CylinderShape3D.new()
+			post_shape.radius = 0.15
+			post_shape.height = 2.5
+			post_collision.shape = post_shape
+			post_body.add_child(post_collision)
+			shelter.add_child(post_body)
+	for side in [-1.0, 1.0]:
+		var roof := MeshInstance3D.new()
+		roof.name = "ShelterRoofPanel"
+		var roof_mesh := BoxMesh.new()
+		roof_mesh.size = Vector3(2.85, 0.20, 3.9)
+		roof.mesh = roof_mesh
+		roof.position = Vector3(side * 0.72, 2.55, 0.0)
+		roof.rotation.z = deg_to_rad(side * 30.0)
+		roof.material_override = roof_material
+		shelter.add_child(roof)
+	var back_wall := MeshInstance3D.new()
+	back_wall.name = "ShelterBackWall"
+	var wall_mesh := BoxMesh.new()
+	wall_mesh.size = Vector3(3.5, 1.45, 0.16)
+	back_wall.mesh = wall_mesh
+	back_wall.position = Vector3(0.0, 0.82, 1.28)
+	back_wall.material_override = wood
+	shelter.add_child(back_wall)
+
+func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
+	var roll := MeshInstance3D.new()
+	roll.name = "CampBedroll"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.7, 0.18, 0.9)
+	roll.mesh = mesh
+	roll.position = Vector3(point.x, _terrain_height(point) + 0.12, point.y)
+	roll.material_override = _make_material(Color(0.48, 0.38, 0.25))
+	parent.add_child(roll)
+
+func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
+	var seat := MeshInstance3D.new()
+	seat.name = "CampLogSeat"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.19
+	mesh.bottom_radius = 0.22
+	mesh.height = 1.85
+	seat.mesh = mesh
+	seat.position = Vector3(point.x, _terrain_height(point) + 0.22, point.y)
+	seat.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	seat.rotation.y = rotation
+	seat.material_override = _make_material(Color(0.36, 0.23, 0.13))
+	parent.add_child(seat)
+
+func _add_camp_storage(parent: Node, point: Vector2) -> void:
+	var storage := StaticBody3D.new()
+	storage.name = "CampStorage"
+	storage.position = Vector3(point.x, _terrain_height(point) + 0.40, point.y)
+	var crate := MeshInstance3D.new()
+	crate.name = "StorageCrateMesh"
+	var crate_mesh := BoxMesh.new()
+	crate_mesh.size = Vector3(0.95, 0.8, 0.85)
+	crate.mesh = crate_mesh
+	crate.material_override = _make_material(Color(0.47, 0.30, 0.16))
+	storage.add_child(crate)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = crate_mesh.size
+	collision.shape = shape
+	storage.add_child(collision)
+	for band_x in [-0.31, 0.31]:
+		var band := MeshInstance3D.new()
+		var band_mesh := BoxMesh.new()
+		band_mesh.size = Vector3(0.09, 0.84, 0.88)
+		band.mesh = band_mesh
+		band.position.x = band_x
+		band.material_override = _make_material(Color(0.22, 0.23, 0.22))
+		storage.add_child(band)
+	parent.add_child(storage)
+
+func _add_camp_wood_stack(parent: Node, point: Vector2) -> void:
+	var stack := Node3D.new()
+	stack.name = "CampWoodStack"
+	stack.position = Vector3(point.x, _terrain_height(point), point.y)
+	parent.add_child(stack)
+	for index in range(4):
+		var log := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.14
+		mesh.bottom_radius = 0.16
+		mesh.height = 1.35
+		log.mesh = mesh
+		log.position = Vector3(0.0, 0.17 + float(index % 2) * 0.30, float(index / 2) * 0.34 - 0.17)
+		log.rotation_degrees.z = 90.0
+		log.material_override = _make_material(Color(0.39, 0.25, 0.14))
+		stack.add_child(log)
+
+func _build_camp_paths() -> void:
+	var directions := [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0)]
+	var path_material := _make_material(Color(0.62, 0.53, 0.37))
+	for direction in directions:
+		var path_end := direction * 48.0
+		var segments := 12
+		for index in range(segments):
+			var start := direction * (float(index) * 4.0)
+			var finish := direction * (float(index + 1) * 4.0)
+			var midpoint := (start + finish) * 0.5
+			var path := MeshInstance3D.new()
+			path.name = "CampTrailSegment"
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(1.7, 0.055, 4.1)
+			path.mesh = mesh
+			path.position = Vector3(midpoint.x, _terrain_height(midpoint) + 0.055, midpoint.y)
+			path.rotation.y = atan2(path_end.x, path_end.y)
+			path.material_override = path_material
+			add_child(path)
+
+func _new_interactable(kind: String, object_id: String, point: Vector2, parent: Node = null) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.set_script(INTERACTABLE_SCRIPT)
 	body.set("stable_id", object_id)
@@ -304,49 +516,38 @@ func _new_interactable(kind: String, object_id: String, point: Vector2) -> Stati
 	body.position = Vector3(point.x, _terrain_height(point), point.y)
 	var collision := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
-	shape.radius = 0.9
+	shape.radius = 1.1 if kind == "harvest_tree" else 0.95
 	collision.shape = shape
-	collision.position.y = 0.45
+	collision.position.y = 1.05 if kind == "harvest_tree" else 0.45
 	body.add_child(collision)
-	add_child(body)
+	if parent == null:
+		add_child(body)
+	else:
+		parent.add_child(body)
 	return body
 
 func _new_harvest_tree(point: Vector2, object_id: String) -> void:
 	var tree := _new_interactable("harvest_tree", object_id, point)
 	tree.add_to_group("harvestable_tree")
 	var trunk := MeshInstance3D.new()
+	trunk.name = "HarvestTrunk"
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.13
-	trunk_mesh.bottom_radius = 0.18
-	trunk_mesh.height = 1.2
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.30
+	trunk_mesh.height = 3.4
 	trunk.mesh = trunk_mesh
-	trunk.position.y = 0.6
-	trunk.material_override = _make_material(Color(0.30, 0.19, 0.11))
+	trunk.position.y = 1.7
+	trunk.material_override = _make_material(Color(0.31, 0.20, 0.12))
 	tree.add_child(trunk)
 	var crown := MeshInstance3D.new()
+	crown.name = "HarvestCrown"
 	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 0.68
-	crown_mesh.height = 1.0
+	crown_mesh.radius = 1.65
+	crown_mesh.height = 2.9
 	crown.mesh = crown_mesh
-	crown.position.y = 1.45
-	crown.material_override = _make_material(Color(0.16, 0.39, 0.18))
+	crown.position.y = 3.75
+	crown.material_override = _make_material(Color(0.16, 0.40, 0.18))
 	tree.add_child(crown)
-
-func _add_camp_prop(point: Vector2, dimensions: Vector3, color: Color, object_name: String) -> void:
-	var prop := MeshInstance3D.new()
-	prop.name = object_name
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	prop.mesh = mesh
-	prop.position = Vector3(point.x, _terrain_height(point) + dimensions.y * 0.5, point.y)
-	prop.material_override = _make_material(color)
-	add_child(prop)
-
-func _make_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	return material
 
 func _add_reticle() -> void:
 	var overlay := CanvasLayer.new()
@@ -364,7 +565,14 @@ func _add_reticle() -> void:
 	overlay.add_child(reticle)
 	add_child(overlay)
 
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
+
 func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
-		print("GEN7 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
+		var camera := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+		print("GEN8 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
