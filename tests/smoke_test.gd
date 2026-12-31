@@ -57,7 +57,40 @@ func _run() -> void:
 	assert(player.get("swipe_move") == Vector2.ZERO, "Control switching must clear swipe movement")
 	assert(not Input.is_action_pressed("move_forward"), "Control switching must release held movement actions")
 	player.call("set_control_mode", "swipe")
-	print("CHECKPOINT: acceleration, deceleration, air control and touch-state reset passed")
+	var movement_down := InputEventScreenTouch.new()
+	movement_down.index = 21
+	movement_down.pressed = true
+	movement_down.position = Vector2(100.0, 100.0)
+	player.call("_unhandled_input", movement_down)
+	var look_down := InputEventScreenTouch.new()
+	look_down.index = 22
+	look_down.pressed = true
+	look_down.position = Vector2(700.0, 100.0)
+	player.call("_unhandled_input", look_down)
+	assert(player.get("movement_touch_id") == 21 and player.get("look_touch_id") == 22, "Movement and look must own separate simultaneous touches")
+	var movement_drag := InputEventScreenDrag.new()
+	movement_drag.index = 21
+	movement_drag.position = Vector2(190.0, 100.0)
+	player.call("_unhandled_input", movement_drag)
+	var look_before := player.rotation.y
+	var look_drag := InputEventScreenDrag.new()
+	look_drag.index = 22
+	look_drag.position = Vector2(712.0, 100.0)
+	look_drag.relative = Vector2(12.0, 0.0)
+	player.call("_unhandled_input", look_drag)
+	assert(player.get("swipe_move").x > 0.9, "Movement touch must continue driving movement independently")
+	assert(not is_equal_approx(player.rotation.y, look_before), "Look touch must rotate the camera independently")
+	var movement_up := InputEventScreenTouch.new()
+	movement_up.index = 21
+	movement_up.pressed = false
+	player.call("_unhandled_input", movement_up)
+	assert(player.get("movement_touch_id") == -1 and player.get("look_touch_id") == 22, "Releasing movement must not release the look touch")
+	var look_up := InputEventScreenTouch.new()
+	look_up.index = 22
+	look_up.pressed = false
+	player.call("_unhandled_input", look_up)
+	assert(player.get("look_touch_id") == -1, "Look touch must release independently")
+	print("CHECKPOINT: acceleration, deceleration, air control, split-touch movement/look and touch-state reset passed")
 
 	var touch_hud := CanvasLayer.new()
 	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
