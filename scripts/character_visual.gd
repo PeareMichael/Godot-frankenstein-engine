@@ -69,6 +69,11 @@ func _build_rig() -> void:
 	for limb in ["upper_leg.L", "upper_leg.R", "lower_leg.L", "lower_leg.R"]:
 		_add_segment(limb, 0.39, 0.052, Color(0.10, 0.13, 0.17))
 	_add_joint("head", 0.22, Color(0.30, 0.67, 0.32))
+	_add_joint("neck", 0.09, Color(0.30, 0.67, 0.32))
+	_add_joint("hand.L", 0.075, Color(0.30, 0.67, 0.32))
+	_add_joint("hand.R", 0.075, Color(0.30, 0.67, 0.32))
+	_add_joint("foot.L", 0.08, Color(0.10, 0.13, 0.17))
+	_add_joint("foot.R", 0.08, Color(0.10, 0.13, 0.17))
 	_add_joint("pelvis", 0.14, Color(0.16, 0.20, 0.27))
 
 func _add_segment(bone_name: String, length: float, radius: float, color: Color) -> void:
@@ -96,11 +101,19 @@ func _add_joint(bone_name: String, radius: float, color: Color) -> void:
 	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
 	var mesh_instance := MeshInstance3D.new()
-	if bone_name == "head":
-		var head_mesh := BoxMesh.new()
-		head_mesh.size = Vector3(0.42, 0.46, 0.36)
-		mesh_instance.mesh = head_mesh
-		mesh_instance.position.y = 0.015
+	if bone_name in ["head", "chest", "pelvis", "foot.L", "foot.R"]:
+		var body_mesh := BoxMesh.new()
+		if bone_name == "head":
+			body_mesh.size = Vector3(0.42, 0.46, 0.36)
+			mesh_instance.position.y = 0.015
+		elif bone_name == "chest":
+			body_mesh.size = Vector3(0.50, 0.48, 0.30)
+		elif bone_name == "pelvis":
+			body_mesh.size = Vector3(0.34, 0.25, 0.25)
+		else:
+			body_mesh.size = Vector3(0.15, 0.09, 0.25)
+			mesh_instance.position.z = -0.045
+		mesh_instance.mesh = body_mesh
 	else:
 		var sphere := SphereMesh.new()
 		sphere.radius = radius
