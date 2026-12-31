@@ -283,6 +283,6 @@ func _add_reticle() -> void:
 func _print_planet_diagnostics(player: CharacterBody3D) -> void:
 	if not OS.is_debug_build():
 		return
-	var eye_radius := player.camera.global_position.length()
+	var eye_radius: float = player.camera.global_position.length()
 	var horizon_distance := sqrt(maxf(0.0, eye_radius * eye_radius - PLANET_RADIUS * PLANET_RADIUS))
 	print("GEN5 WORLD: radius=%.2f centre=%s player_radial=%.2f theoretical_horizon=%.2fm terrain_rings=%d segments=%d" % [PLANET_RADIUS, Vector3.ZERO, player.global_position.length(), horizon_distance, TERRAIN_RINGS, TERRAIN_SEGMENTS])
