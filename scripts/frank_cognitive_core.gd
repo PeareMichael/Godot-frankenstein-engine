@@ -77,7 +77,8 @@ func remember_dialogue(user_text: String, topic: String, response: String) -> vo
 
 func answer_follow_up(message: String) -> String:
 	var lower := message.strip_edges().to_lower()
-	var follow_up := lower in ["tell me more", "why?", "why", "explain that", "what about that", "what about it", "can you explain?"] or lower.begins_with("tell me more ")
+	var normalized := lower.trim_suffix("?").trim_suffix("!").strip_edges()
+	var follow_up := normalized in ["tell me more", "why", "explain that", "what about that", "what about it", "can you explain"] or normalized.begins_with("tell me more ")
 	var topic := str(dialogue_context.get("topic", ""))
 	if not follow_up or topic.is_empty():
 		return ""
