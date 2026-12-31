@@ -10,7 +10,18 @@ var depleted := false
 var cooking_timer: Timer
 var cooking_actor: WeakRef
 var fruit_stock := 5
+var fruit_regrow_clock := 0.0
+const FRUIT_REGROW_INTERVAL := 45.0
 var pond_fish_stock := 6
+
+func _process(delta: float) -> void:
+	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
+		return
+	fruit_regrow_clock += delta
+	if fruit_regrow_clock >= FRUIT_REGROW_INTERVAL:
+		fruit_regrow_clock = 0.0
+		fruit_stock += 1
+		_show_one_stock_visual("VisibleFruit_")
 
 func _resources_for(actor: Node) -> Node:
 	return actor.get_node_or_null("ActorResources") if actor != null else null
@@ -128,4 +139,10 @@ func _hide_one_stock_visual(prefix: String) -> void:
 	for child in get_children():
 		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
 			child.visible = false
+			return
+
+func _show_one_stock_visual(prefix: String) -> void:
+	for child in get_children():
+		if child is MeshInstance3D and child.name.begins_with(prefix) and not child.visible:
+			child.visible = true
 			return
