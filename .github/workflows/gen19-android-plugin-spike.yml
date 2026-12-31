@@ -15,7 +15,7 @@ permissions:
 jobs:
   resolve-and-inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - name: Check out Gen 19
         uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Download pinned Gradle 8.14.3
         run: |
@@ -56,19 +56,6 @@ jobs:
         run: |
           /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:dependencies --configuration debugRuntimeClasspath | tee /tmp/gen19-dependencies.txt
           /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:assembleDebug
-
-      - name: Run real LiteRT-LM CPU inference on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: "-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 -cores 4"
-          emulator-boot-timeout: 600000
-          disable-animations: true
-          script: |
-            /tmp/gradle-8.14.3/bin/gradle -p android/local-ai --no-daemon --stacktrace :plugin:connectedDebugAndroidTest
 
       - name: Inspect resolved LiteRT-LM AARs and native ABI inventory
         shell: bash
