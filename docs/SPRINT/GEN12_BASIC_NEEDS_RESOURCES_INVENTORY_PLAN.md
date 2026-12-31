@@ -157,6 +157,7 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - [x] Gen 12 package version metadata advanced to 0.12.0 / version code 12; both Android ARM ABIs remain enabled.
 - [x] Smoke test verifies needs, inventory resources, sleep learning, pass-out/wake, death at zero and previous-generation controls/world/interaction regressions.
 - [x] Review caught and fixed a smoke-test parse error and stale Gen 11 Android version assertion; subsequent validation passed.
-- [x] Review added renewable fruit stock, in-world need warnings and an inventory chat response to close survival-loop usability gaps.
+- [x] Review added renewable fruit stock and in-world need warnings.
+- [x] Review caught a missing inventory-chat response due to a source replacement mismatch; added the inventory and full survival-status response explicitly. Final CI rerun required.
 - [ ] Rerun Godot 4.8 import/startup and full regression smoke test against the final post-review commit.
 - [ ] Inspect final workflow/artifact naming and Android export preset; do not start APK until all review items pass.
