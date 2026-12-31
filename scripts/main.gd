@@ -5,6 +5,7 @@ extends Node3D
 ## Opening and interaction camera pitches are negative so the view angles down toward the terrain.
 ## The regression suite also validates real camera-ray selection and physical prop handling.
 ## Prop targeting is exercised from a realistic forward distance and matching downward pitch.
+## InteractionRay now starts at the player pivot, collinear with the camera view but without the boom offset.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
