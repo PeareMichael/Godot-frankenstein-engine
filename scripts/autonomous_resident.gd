@@ -3,6 +3,7 @@ extends CharacterBody3D
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
+const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -17,6 +18,7 @@ var curiosity := 58.0
 var survival_status := "alive"
 var health := 100.0
 var _survival_model: Variant
+var _cognitive_core: Variant
 var _material_experiment: Node
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
@@ -70,6 +72,7 @@ func _ready() -> void:
 	add_to_group("frankenstein_resident")
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
+	_cognitive_core = COGNITIVE_CORE_SCRIPT.new()
 	_material_experiment = Node.new()
 	_material_experiment.name = "MaterialExperimentSystem"
 	_material_experiment.set_script(MATERIAL_EXPERIMENT_SCRIPT)
@@ -179,6 +182,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
 			water_collected = bool(target.call("collect_fresh_water", self))
 		if water_collected:
+			_cognitive_core.call("record_experience", "collect_water", "collect fresh water from an observed pond", "fresh water added to inventory", "success")
 			state = "drink"
 			_survival_action_clock = 0.0
 			say("I've collected fresh water. I can carry this and drink when I need it.")
@@ -192,6 +196,7 @@ func _process(delta: float) -> void:
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
+				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
 				hydration = minf(100.0, hydration + float(water_definition.get("hydration_restore", WATER_RESTORE)))
 				state = "idle"
@@ -212,6 +217,7 @@ func _process(delta: float) -> void:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
 			_knows_sleep_restores_stamina = true
+			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
 			_remember("I learned through experience that sleeping restores five percent of my stamina. I should seek sleep before becoming exhausted.")
@@ -223,6 +229,7 @@ func _process(delta: float) -> void:
 			_eat_clock = 0.0
 			var food_item := _best_food_item()
 			if not food_item.is_empty() and bool(_resources.call("consume", food_item)):
+				_cognitive_core.call("record_experience", "seek_food", "restore hunger", "ate " + food_item, "success")
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
@@ -264,7 +271,9 @@ func _scan_world() -> void:
 			continue
 		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
 		var fact_id := str(observation.get("id", candidate.name))
-		_world_facts[fact_id] = {"kind": str(observation.get("kind", "unknown")), "position": candidate.global_position, "distance": distance, "available": bool(observation.get("available", false)), "observed_at": Time.get_ticks_msec()}
+		var fact := {"kind": str(observation.get("kind", "unknown")), "position": candidate.global_position, "distance": distance, "available": bool(observation.get("available", false)), "observed_at": Time.get_ticks_msec()}
+		_world_facts[fact_id] = fact
+		_cognitive_core.call("observe_fact", fact_id, fact, "observed", 0.9)
 		seen += 1
 	var now := Time.get_ticks_msec()
 	for fact_id in _world_facts.keys():
@@ -286,7 +295,11 @@ func _choose_goal() -> void:
 		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.22)})
 	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.20)})
-	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
+	for priority in priorities:
+		var action_name := "seek_" + str(priority["need"])
+		priority["score"] = _cognitive_core.call("evaluate_action", action_name, 100.0 - float(priority["seconds"]))
+	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": str(priorities[0]["need"]) if not priorities.is_empty() else state, "observed_facts": _world_facts.size()})
+	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("score", 0.0)) > float(b.get("score", 0.0)))
 	if not priorities.is_empty():
 		if state == "approach_object":
 			target = null
@@ -525,6 +538,7 @@ func release_held_object(remember_result: bool = true) -> bool:
 	_object_interest_cooldown = 10.0
 	if remember_result:
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
+		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
 	return true
 
 func _update_travel_watchdog(delta: float) -> void:
@@ -554,6 +568,7 @@ func _update_travel_watchdog(delta: float) -> void:
 		_water_retry_clock = 8.0
 	else:
 		_rest_retry_clock = 8.0
+	_cognitive_core.call("record_experience", failed_state, "reach the selected resource", "travel watchdog detected no progress", "failure")
 	say("I can't reach that place right now. I'll reconsider what to do.")
 
 func _pass_out(reason: String) -> void:
@@ -729,6 +744,7 @@ func receive_teaching(topic: String, explanation: String) -> String:
 	if clean_topic.is_empty() or clean_explanation.is_empty():
 		return "Could you explain that again? I want to learn it properly."
 	_learned_facts[clean_topic] = clean_explanation
+	_cognitive_core.call("teach_fact", clean_topic, clean_explanation)
 	while _learned_facts.size() > 32:
 		_learned_facts.erase(_learned_facts.keys()[0])
 	_remember("The player taught me about %s: %s" % [clean_topic, clean_explanation])
@@ -765,6 +781,9 @@ func _make_contextual_reply(message: String) -> String:
 	var lower := message.to_lower()
 	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
 		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
+	if lower.begins_with("what do you know about "):
+		var topic := message.substr("what do you know about ".length()).strip_edges().trim_suffix("?").to_lower()
+		return str(_cognitive_core.call("answer_knowledge_question", topic))
 	if lower.contains("sharpened stick") or lower.contains("what have you made"):
 		return "I experimented with a stone and a wooden stick and discovered how to make a sharpened stick." if bool(_resources.call("has_tool", "sharpened_stick")) else "I have not made a sharpened stick yet. I want to experiment with the materials around me."
 	if lower.contains("what is my name") or lower.contains("do you know my name"):
@@ -827,7 +846,7 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> bool:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 4)
+	config.set_value("meta", "schema_version", 5)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
@@ -843,6 +862,7 @@ func _save_memory() -> bool:
 	config.set_value("memory", "episodes", _memories)
 	config.set_value("knowledge", "sleep_restores_stamina", _knows_sleep_restores_stamina)
 	config.set_value("knowledge", "learned_facts", _learned_facts)
+	config.set_value("cognition", "state", _cognitive_core.call("save_state"))
 	config.set_value("social", "player_name", player_name)
 	config.set_value("social", "asked_player_name", _asked_player_name)
 	var save_error := config.save(MEMORY_PATH)
@@ -856,13 +876,16 @@ func _load_memory() -> void:
 	if config.load(MEMORY_PATH) != OK:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
-	if schema_version not in [1, 2, 3, 4]:
+	if schema_version not in [1, 2, 3, 4, 5]:
 		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	_knows_sleep_restores_stamina = bool(config.get_value("knowledge", "sleep_restores_stamina", false))
 	player_name = str(config.get_value("social", "player_name", ""))
 	_asked_player_name = bool(config.get_value("social", "asked_player_name", not player_name.is_empty()))
+	var saved_cognition: Variant = config.get_value("cognition", "state", {})
+	if saved_cognition is Dictionary:
+		_cognitive_core.call("restore_state", saved_cognition)
 	var saved_facts: Variant = config.get_value("knowledge", "learned_facts", {})
 	if saved_facts is Dictionary:
 		_learned_facts = saved_facts.duplicate(true)
