@@ -73,15 +73,15 @@ jobs:
           test -n "$SOURCE_APK"
           test -s "$SOURCE_APK"
           mkdir -p build/artifacts
-          cp "$SOURCE_APK" build/artifacts/GodotFrankensteinEngine-Gen2-debug.apk
-          APK="build/artifacts/GodotFrankensteinEngine-Gen2-debug.apk"
+          cp "$SOURCE_APK" build/artifacts/GodotFrankensteinEngine-Gen3-debug.apk
+          APK="build/artifacts/GodotFrankensteinEngine-Gen3-debug.apk"
           unzip -t "$APK"
           echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Godot-Frankenstein-Engine-Gen2-Android-debug
-          path: build/artifacts/GodotFrankensteinEngine-Gen2-debug.apk
+          name: Godot-Frankenstein-Engine-Gen3-Android-debug
+          path: build/artifacts/GodotFrankensteinEngine-Gen3-debug.apk
           if-no-files-found: error
           retention-days: 7
