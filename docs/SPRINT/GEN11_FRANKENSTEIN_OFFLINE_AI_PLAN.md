@@ -1,7 +1,7 @@
 # Gen 11 — FRANKENSTEIN: Offline Humanistic World AI (60-minute sprint)
 
 ## Status
-**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation.
+**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation. The final 10 minutes of the 60-minute sprint are protected for review, fixes and final verification.
 
 ## Owner intent
 Create FRANKENSTEIN, the first named, persistent, autonomous AI resident of the world. He must be part of the game, have his name visibly displayed above his head, perceive the world, remember experiences, have internal needs and goals, make decisions, act through the same world systems as the player, and operate without internet access. Assemble from free/open-source software where it is useful; do not add dependencies merely for their names or claims.
@@ -12,7 +12,8 @@ Create FRANKENSTEIN, the first named, persistent, autonomous AI resident of the 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Gen 11 branch: `feature/gen11-frankenstein-offline-ai`.
 - Branch created from `feature/gen10-first-ai-survival-resources`.
-- Gen 10 is currently prepared-only; its gameplay implementation is not present yet. Therefore Gen 11 is explicitly dependent on the Gen 10 implementation being completed and integrated before the full sprint can be executed. Do not silently invent missing resource, actor or interaction APIs. During execution, verify the actual Gen 10 branch head and adapt to its real interfaces.
+- Gen 10 implementation is now present on `feature/gen10-first-ai-survival-resources` at `90d9f9d730db34c4c3e95fde8a45b712f636d80f`; draft PR #11 remains open and unmerged. Its latest Godot 4.8 validation and Android debug APK export workflows both completed successfully. This is CI evidence, not owner-device acceptance.
+- The existing Gen 11 preparation branch is stale relative to that Gen 10 head (59 commits behind, with a divergent history). Before implementation, refresh/rebase the Gen 11 work branch onto the exact Gen 10 implementation head, preserving the Gen 11 planning commits. Do not implement against the stale Gen 9-era tree or silently invent missing resource, actor or interaction APIs.
 - Gen 9 PR #10 remains open/unmerged; Gen 8 and Gen 9 acceptance are not promoted.
 - Preserve Godot 4.8, GDScript-first project, Compatibility renderer, touch controls, existing player/world systems and Android export.
 - Minimum target remains Sony Xperia L3, Android 8.1 / API 27, 3 GB RAM, MediaTek MT6762 / Cortex-A53-class CPU, 32 GB storage. These are hard constraints, not an assumption that a large language model will run well.
@@ -68,60 +69,56 @@ A small utility-based goal selector plus finite action/state machine is the firs
 - No camera-image neural vision in this sprint. The game already has structured world data, which is more reliable and dramatically cheaper on this phone. A future visual perception model can be added behind the perception adapter.
 
 ## 60-minute implementation schedule
-The sprint clock starts only after Gen 10 has been implemented sufficiently and the owner says Start.
+The sprint clock starts only after the Gen 11 work branch has been refreshed onto the completed Gen 10 implementation and the owner separately says Start/Go. The final 10 minutes are reserved exclusively for review, fixes and final verification; no new feature scope is added during that period.
 
-### 00–05 — Integration audit and baseline
-- Inspect actual Gen 10 implementation and determine exact actor, inventory, interactable, resource, save and scene interfaces.
-- Confirm clean import and existing gameplay tests.
-- Record baseline frame-time / memory metrics where CI or target device measurement exists.
-- If Gen 10 is absent or its branch is not integrated, stop implementation and report the dependency blocker; do not build a duplicate world API.
+### 00–05 — Gen 10 integration audit and baseline
+- Confirm the work branch contains the exact Gen 10 source and inspect the real actor, inventory, interactable, resource, save and scene interfaces.
+- Confirm clean Godot 4.8 import, main-scene startup and the existing Gen 10 smoke/regression tests.
+- Record baseline frame-time / memory metrics where CI or target-device measurement exists.
+- If the Gen 10 implementation is missing or cannot be integrated safely, stop and report the blocker; do not duplicate Gen 10 systems.
 
 ### 05–12 — FRANKENSTEIN identity and presentation
 - Create a dedicated AI actor/controller scene using the existing humanoid visual and compatible movement controller.
-- Add a stable two-line nameplate above his head, oriented toward the camera, distance-scaled/clamped for readability and not occluding the character. The first/top line displays the full name exactly **"FRANKENSTEIN"**; the second line directly underneath displays the nickname exactly **"Frank"**. Keep the full name and nickname visually distinct and in that order.
+- Add a stable two-line nameplate above his head, oriented toward the camera, distance-scaled/clamped for readability and not occluding the character. The first/top line displays the full name exactly **FRANKENSTEIN**; the second line directly underneath displays the nickname exactly **"Frank"**, including the quotation marks.
 - Give him a stable unique actor ID and versioned persona configuration.
 - Ensure he is a world resident and does not inherit player camera, player input or touch HUD.
 
-### 12–22 — Perception and world model
+### 12–22 — Sight and world model
 - Implement a bounded perception service that samples nearby actors, resources and interactables on a timer.
 - Convert observed world entities into compact semantic facts, with distance, visibility, availability and observation time.
-- Maintain a small known-world map and stale-fact decay.
+- Maintain a small known-world map and stale-fact decay; distinguish directly seen facts from remembered or inferred facts.
 - Use existing Gen 10 shared interaction/resource interfaces; add adapters only where a real gap exists.
-- Add debug view/log for current observations and confidence.
+- Add a small debug view/log for current observations and confidence.
 
-### 22–32 — Needs, personality and memory
-- Add supported needs (hunger, rest/energy, curiosity, social connection; thirst only if a real water action exists).
-- Give FRANKENSTEIN stable traits that affect goal scores (curiosity, caution, sociability, persistence), with bounded values rather than arbitrary dialogue-only labels.
-- Record episodic events: discovered resource, collected/consumed item, failed attempt, player interaction, new location and goal completion.
-- Persist persona, needs, preferences and bounded memory using a versioned save file; handle new game, missing/corrupt save and schema migration safely.
-- Avoid saving every frame; batch or checkpoint at safe intervals/events.
+### 22–30 — Needs, personality and persistent memory
+- Implement a focused set of supported needs (hunger, rest/energy and curiosity; add social connection only if it has a meaningful action).
+- Give FRANKENSTEIN stable traits such as curiosity, caution and sociability that measurably affect goal scores.
+- Record bounded episodic events: discovered resource, collected/consumed item, failed attempt, player interaction, new location and goal completion.
+- Persist persona, needs, preferences and memory using a versioned save file; handle new game, missing/corrupt save and safe reload.
+- Avoid saving every frame; checkpoint at safe intervals/events.
 
-### 32–43 — Goal selection and autonomous action
-- Score candidate goals based on urgency, personality, distance, safety, freshness and expected outcome.
-- Build short plans from actions the world actually supports: seek fruit, collect/eat food, rest, explore a nearby unknown location, approach/acknowledge player, or resume a previous goal.
-- Execute through shared interaction APIs and actor inventory. Verify preconditions, range and outcome; never assume success.
-- Add interruption, failure recovery, target loss and cooldown handling so he does not oscillate or repeatedly attempt impossible actions.
-- Ensure he can continue acting without player prompts and without internet.
+### 30–39 — Autonomous decisions and actions
+- Score candidate goals using need urgency, personality, distance, safety, freshness and expected outcome.
+- Support at least two useful autonomous goals using real Gen 10 actions, prioritising seek/collect/eat food plus one additional supported behaviour such as explore or approach/acknowledge the player.
+- Execute through shared interaction APIs and actor inventory; validate preconditions, range and outcomes.
+- Add interruption, target-loss, failure recovery and cooldown handling to prevent oscillation and repeated impossible actions.
+- Ensure the agent acts without player prompts and without internet.
 
-### 43–52 — Speech output, text hearing and player chat
-- Implement FRANKENSTEIN's speech-output adapter and an in-world speech bubble attached to his character. Ensure readable wrapping, sensible duration/update behaviour, camera-facing presentation and conservative screen-space size.
-- Add a touch-friendly Chat entry on the existing player HUD; create a compact panel with conversation history, text input, send and close actions.
-- Route player-submitted text through a text-hearing/input adapter into the same conversation/intent layer used by future audio hearing. No microphone or audio recognition is required now.
-- Generate replies from persona, current observations, needs and recent memory; clearly distinguish player-provided information from direct sight observations and remembered facts.
-- Mirror relevant replies into chat history while keeping the speech bubble as his visible in-world speech.
-- Keep the dialogue engine local and deterministic/context-grounded. An optional language-model provider interface may be retained, but no model or network service is required.
+### 39–50 — Speech, text-hearing and player chat
+- Implement FRANKENSTEIN's speech-output adapter and an in-world speech bubble attached to his character, with readable wrapping, predictable lifetime/update behaviour and camera-facing presentation.
+- Add a touch-friendly Chat entry to the existing player HUD; create a compact panel with conversation history, text input, send and close actions.
+- Route player-submitted text through a modular text-hearing/input adapter. No microphone, audio capture or speech recognition is required in Gen 11.
+- Generate deterministic, context-grounded replies from identity, observations, needs and recent memory. Distinguish what he saw, what the player told him, what he remembers and what he does not know.
+- Mirror relevant replies into chat history while retaining the in-world speech bubble as his visible speech.
+- Keep the three initial channels modular: sight, speech output and text-based hearing/input. Leave clean extension points for real audio hearing and the two remaining human senses.
 
-### 52–57 — Verification and regression
-- Automated tests: both nameplate lines display the exact text and order (FRANKENSTEIN above Frank), with camera-facing behaviour; no player input/camera/HUD leakage; sight observations include nearby visible resources but exclude distant/occluded targets; stale facts decay; need values evolve; goal scoring changes with need/personality; action uses shared interaction contract; failed action recovers; episodic memory persists/reloads; text input reaches the text-hearing adapter; HUD chat opens/closes and sends messages; replies appear in the speech bubble and chat history; bubble wrapping/lifetime works; dialogue distinguishes observed, remembered and player-told facts; network-disabled operation has no missing-service errors.
-- Re-run Gen 10 survival/resource tests and Gen 7–9 movement, touch, camera, collision, fishing/cooking and prop regressions.
-- Check bounded memory growth, bounded observation frequency and no expensive per-frame full-world scans.
-
-### 57–60 — Android delivery
-- Run Godot 4.8 import/headless validation and Android export-preset checks.
-- Start Android debug APK workflow with filename `Gen11-Godot-Frankenstein-Engine.apk` and artifact name beginning `Gen11-`.
-- Verify APK archive and artifact upload. CI may complete after the 60-minute implementation window; report actual status.
-- Physical Xperia L3 installation, offline airplane-mode test, frame rate, memory, thermal behaviour, nameplate readability and AI behaviour remain owner acceptance.
-- No merge, production signing, release, publication, deployment or installation without separate explicit approval.
+### 50–60 — Protected review, fixes and final verification
+- Review the complete diff and inspect for regressions, unsafe assumptions, duplicated Gen 10 systems, unbounded loops, excessive per-frame work, save-data hazards and offline/network dependencies.
+- Run the focused Gen 11 tests: exact two-line nameplate text/order; camera-facing presentation; no player input/camera/HUD leakage; nearby/occluded/distant perception; stale-fact decay; needs/personality affecting goal choice; two autonomous goals using shared interactions; failure recovery; memory save/reload; chat open/close/send; text-hearing delivery; contextual replies in the speech bubble and chat history; bubble wrapping/lifetime; and no network-required runtime services.
+- Re-run the Gen 10 resource/survival tests and the essential Gen 7–9 movement, touch, camera, collision, fishing/cooking and prop regressions.
+- Fix the highest-impact defects found, then rerun the directly affected tests and the main smoke test. If a critical defect cannot be fixed safely within the window, disable/defer the affected optional behaviour and record it; do not conceal a failure.
+- Finish with clean Godot 4.8 import/headless validation and Android export-preset checks. Start the Android debug APK workflow with filename `Gen11-Godot-Frankenstein-Engine.apk` and artifact name beginning `Gen11-`. CI may finish after the 60-minute sprint; report its actual status.
+- Physical Xperia L3 installation, airplane-mode test, frame rate, memory, thermal behaviour, nameplate readability and AI behaviour remain owner acceptance. No merge, production signing, release, publication, deployment or installation without separate explicit approval.
 
 ## Device budgets and hard constraints
 - Design for 3 GB total device RAM shared with Android and the game. No assumed large resident LLM.
