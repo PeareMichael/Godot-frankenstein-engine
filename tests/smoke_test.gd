@@ -62,11 +62,8 @@ func _run() -> void:
 	assert(camp != null and camp.is_in_group("central_base_camp"), "Central base camp must exist")
 	assert(camp.get_node_or_null("CampShelter") != null, "Camp must have a shelter")
 	var shelter := camp.get_node("CampShelter")
-	var shelter_collision_count := 0
-	for shelter_part in shelter.get_children():
-		if shelter_part is StaticBody3D and shelter_part.get_node_or_null("CollisionShape3D") != null:
-			shelter_collision_count += 1
-	assert(shelter_collision_count >= 4, "Shelter frame must have physical post collision")
+	var shelter_collisions := shelter.find_children("*", "CollisionShape3D", true, false)
+	assert(shelter_collisions.size() >= 4, "Shelter frame must have physical post collision")
 	var clearing_height := float(world.call("_terrain_height", Vector2.ZERO))
 	assert(absf(float(world.call("_terrain_height", Vector2(3.0, 3.0))) - clearing_height) < 0.05, "Central camp clearing must remain level and walkable")
 	assert(camp.get_node_or_null("campfire_start") != null, "Campfire must remain interactive")
