@@ -308,6 +308,8 @@ func _run() -> void:
 	var hydration_before_drinking := float(resident.get("hydration"))
 	resident.global_position = pond.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(pond.call("can_collect_fresh_water", resident), "Frank must be able to collect fresh water at the pond without a fishing rod")
+	var pond_observation: Dictionary = pond.call("get_observation", resident)
+	assert(bool(pond_observation.get("available", false)) and pond_observation.get("actions", []).has("collect_water"), "Frank must perceive freshwater collection as an available pond action without fishing equipment")
 	resident.global_position = pond.global_position + Vector3(0.0, 0.0, 5.0)
 	assert(not pond.call("can_collect_fresh_water", resident), "Fresh water collection must reject actors outside interaction range")
 	resident.global_position = pond.global_position + Vector3(0.0, 0.0, 1.0)
