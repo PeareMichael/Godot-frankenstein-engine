@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## Planet-relative first-person controller. No visible avatar is required.
+## Planet-relative first-person controller with responsive movement and physical carrying.
 
 @export var move_speed: float = 4.5
 @export var jump_speed: float = 4.0
@@ -7,6 +7,13 @@ extends CharacterBody3D
 @export var carry_distance: float = 2.0
 @export var throw_strength: float = 7.0
 @export var planet_radius: float = 12.0
+@export var ground_acceleration: float = 18.0
+@export var ground_deceleration: float = 24.0
+@export var air_acceleration: float = 8.0
+@export var air_deceleration: float = 3.0
+@export var carry_spring_strength: float = 28.0
+@export var carry_damping: float = 8.0
+@export var carry_max_acceleration: float = 55.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -27,10 +34,42 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	up_direction = (global_position - planet_center).normalized()
 
+func _process(_delta: float) -> void:
+	var reticle := get_tree().get_first_node_in_group("interaction_reticle") as Label
+	if reticle == null:
+		return
+	if is_instance_valid(held_body):
+		reticle.text = "+"
+		reticle.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28))
+	elif interaction_ray.is_colliding():
+		var target := interaction_ray.get_collider()
+		if target is RigidBody3D and target.is_in_group("grabbable"):
+			reticle.add_theme_color_override("font_color", Color(0.35, 1.0, 0.48))
+		else:
+			reticle.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	else:
+		reticle.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+
 func set_control_mode(mode: String) -> void:
 	control_mode = "dpad" if mode == "dpad" else "swipe"
+	_reset_touch_state()
+	_release_movement_actions()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_reset_touch_state()
+		_release_movement_actions()
+
+func _reset_touch_state() -> void:
 	swipe_move = Vector2.ZERO
 	movement_touch_id = -1
+	look_touch_id = -1
+
+func _release_movement_actions() -> void:
+	Input.action_release("move_forward")
+	Input.action_release("move_back")
+	Input.action_release("move_left")
+	Input.action_release("move_right")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -84,18 +123,15 @@ func _physics_process(delta: float) -> void:
 	var input_vector := swipe_move if control_mode == "swipe" else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
 	var direction := (global_basis * local_direction).slide(radial_up).normalized()
-	var tangent_velocity := velocity.slide(radial_up)
-	if direction.length_squared() > 0.001:
-		tangent_velocity = direction * move_speed
-	else:
-		tangent_velocity = tangent_velocity.move_toward(Vector3.ZERO, move_speed * 5.0 * delta)
+	var grounded := is_on_floor()
+	var tangent_velocity := _calculate_tangent_velocity(velocity.slide(radial_up), direction, delta, grounded)
 
 	var vertical_speed := velocity.dot(radial_up)
-	if is_on_floor():
+	if grounded:
 		vertical_speed = maxf(vertical_speed, 0.0)
 	else:
 		vertical_speed -= gravity_strength * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if Input.is_action_just_pressed("jump") and grounded:
 		vertical_speed = jump_speed
 
 	velocity = tangent_velocity + radial_up * vertical_speed
@@ -110,7 +146,24 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("throw_object") and is_instance_valid(held_body):
 		_throw_held()
 	if is_instance_valid(held_body):
-		held_body.global_position = camera.global_position + (-camera.global_basis.z * carry_distance)
+		_update_held_body()
+
+func _calculate_tangent_velocity(current: Vector3, direction: Vector3, delta: float, grounded: bool) -> Vector3:
+	var acceleration := ground_acceleration if grounded else air_acceleration
+	var deceleration := ground_deceleration if grounded else air_deceleration
+	var target := direction * move_speed
+	var rate := acceleration if direction.length_squared() > 0.001 else deceleration
+	return current.move_toward(target, rate * delta)
+
+func _update_held_body() -> void:
+	if not is_instance_valid(held_body):
+		held_body = null
+		return
+	var target_position := camera.global_position + (-camera.global_basis.z * carry_distance)
+	var position_error := target_position - held_body.global_position
+	var desired_acceleration := position_error * carry_spring_strength - held_body.linear_velocity * carry_damping
+	desired_acceleration = desired_acceleration.limit_length(carry_max_acceleration)
+	held_body.apply_central_force(desired_acceleration * held_body.mass)
 
 func _align_to_surface(target_up: Vector3) -> void:
 	var current_up := global_basis.y.normalized()
@@ -125,20 +178,24 @@ func _toggle_grab() -> void:
 	if not interaction_ray.is_colliding():
 		return
 	var candidate := interaction_ray.get_collider()
-	if candidate is RigidBody3D and candidate.is_in_group("grabbable"):
+	if candidate is RigidBody3D and candidate.is_in_group("grabbable") and not candidate.freeze:
 		held_body = candidate
-		held_body.freeze = true
-		held_body.linear_velocity = Vector3.ZERO
-		held_body.angular_velocity = Vector3.ZERO
+		held_body.add_collision_exception_with(self)
 
-func _drop_held() -> void:
-	if is_instance_valid(held_body):
-		held_body.freeze = false
-	held_body = null
-
-func _throw_held() -> void:
+func _release_held_body() -> RigidBody3D:
 	var body := held_body
 	held_body = null
 	if is_instance_valid(body):
-		body.freeze = false
+		body.remove_collision_exception_with(self)
+	return body
+
+func _drop_held() -> void:
+	var body := _release_held_body()
+	if is_instance_valid(body):
+		body.sleeping = false
+
+func _throw_held() -> void:
+	var body := _release_held_body()
+	if is_instance_valid(body):
+		body.sleeping = false
 		body.apply_central_impulse(-camera.global_basis.z * throw_strength)
