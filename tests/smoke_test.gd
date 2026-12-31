@@ -141,7 +141,7 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory.cfg"), "Frank's episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=11") and export_config.contains("version/name=\"0.11.0\""), "Gen 11 Android package version must be incremented")
+	assert(export_config.contains("version/code=12") and export_config.contains("version/name=\"0.12.0\""), "Gen 12 Android package version must be incremented")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
