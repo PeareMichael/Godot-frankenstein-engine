@@ -1,4 +1,5 @@
 name: Godot 4.8 validation
+# Gen 8 extended 60-minute regression hardening.
 
 on:
   workflow_dispatch:
@@ -41,14 +42,14 @@ jobs:
             echo "Main scene emitted a runtime error."
             exit 1
           fi
-          grep -q "GEN7 WORLD:" /tmp/main-scene.log
+          grep -q "GEN8 WORLD:" /tmp/main-scene.log
 
       - name: Verify island, rig, controls and interactions
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen6-smoke.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen6-smoke.log; then
-            echo "Gen 7 regression test emitted an error."
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen8-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen8-smoke.log; then
+            echo "Gen 8 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 7 character rig, island baseline, touch controls, physics props, actor resources, fishing cooldown, tree harvest, campsite cooking and shared interaction contract" /tmp/gen6-smoke.log
+          grep -q "PASS: Gen 8 island scale, irregular coast, coastal wall, deep-water recovery, camera framing, interaction ray reach, terrain-following paths, physical camp, tree proportions, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log

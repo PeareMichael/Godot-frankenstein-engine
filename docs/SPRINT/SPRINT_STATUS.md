@@ -1,41 +1,61 @@
 # Godot Frankenstein Engine — Sprint Status
 
-## Active generation: Gen 7 — Living Island Survival
+## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: IMPLEMENTATION COMPLETE. Owner start approval received on 2026-12-31.
+Status: post-review code and Android build validated; physical-device acceptance pending.
 
-- Branch: `feature/gen7-living-character-animation`
-- Base: Gen 6 commit `4d869da2cd3902a898934e80f5f0883969662073`
-- Draft PR: [#7 — Gen 7: Living Island Survival](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/7)
-- Gen 6 PR #6 remains open, draft and unchanged.
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen8-world-scale-island-reconstruction`.
+- Current validated source head: `5c86635ef31bf2c3b6802d2ed675ff6541775be7`.
+- Exact Gen 7 base: `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`.
+- Draft PR #8: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/8
+- Plan: [Gen 8 — World Scale & Island Reconstruction](GEN8_WORLD_SCALE_ISLAND_RECONSTRUCTION_PLAN.md).
+- Sprint duration authorised by owner: 60 minutes.
+- Gen 7 PR #7 remains open, draft and unmerged. Gen 6 PR #6 remains open, draft and unchanged.
 
-## Implemented checkpoint
+## Original Gen 8 scope
 
-- [x] Actor-owned session resource ledger for wood, raw fish and cooked fish.
-- [x] Shared actor-oriented interaction contract with structured observations.
-- [x] Shoreline fishing spot and cooldown.
-- [x] Two harvestable trees; three interactions each, two wood yielded on depletion.
-- [x] Ready-built, already-lit campsite, log seat/bedroll props and cooking timer.
-- [x] Responsive procedural character animation states layered over the existing 18-bone rig.
-- [x] Contextual touch interaction and compact resource readout.
-- [x] Gen 7 smoke-test coverage and Gen 7 Android artifact naming.
+- Reconstruct the small Gen 7 disc into a roughly 120 m irregular island with beaches, hills, coastal transitions and surrounding ocean.
+- Correct rendering, material response, normals, terrain collision and object proportions.
+- Maintain 1 unit = 1 metre with the 1.8 m player capsule as scale reference.
+- Build a central base camp with shelter, lit/cookable fire ring, bedroll, seating, storage, supplies and outward paths.
+- Preserve Gen 7 character animation, touch controls, physics props, fishing, wood gathering, cooking, resource ledger and shared actor interaction interfaces.
+- Android-first, Godot 4.8 Compatibility renderer, ARMv7 + ARM64, Xperia L3 / Android 8.1 minimum.
 
-## Verification
+## Detailed post-sprint review — remediation completed
 
-- [x] Godot 4.8 import/resource validation.
-- [x] Main scene headless smoke test.
-- [x] Gen 7 automated test: resource ledger, fishing cooldown, tree depletion, cooking completion and shared interaction methods.
-- [x] Android debug APK export and archive verification.
-- [x] Artifact upload: `Gen7-Godot-Frankenstein-Engine-Android`, ID `18305256232`.
-- [ ] Owner installation and physical Xperia L3 / Android 8.1 acceptance.
+- [x] Added a visible coastal side wall from the outer terrain ring to the underwater boundary, with matching concave collision.
+- [x] Added a deep-water recovery volume and a player-side fall-height fallback; both return the player to the saved safe spawn.
+- [x] Moved fishing interaction to accessible beach terrain above sea level; placed the ripple at sea level just offshore.
+- [x] Corrected opening camera framing and pitch, and oriented the player toward the central camp.
+- [x] Moved the interaction ray to the player camera pivot. It remains collinear with the camera view but no longer loses useful reach to the camera boom offset; it excludes the player body.
+- [x] Moved carried-object positioning in front of the player instead of relative to the offset camera.
+- [x] Made trail segments follow sampled terrain heights and extended them toward the coast.
+- [x] Added collision to shelter roof panels, back wall, bedroll and log seating, in addition to the existing posts and storage.
+- [x] Added regression checks for coastal wall, water recovery, shore/ripple placement, camera framing, actual camera-ray targeting, physical prop grabbing/throwing, terrain-following paths and camp collision.
+- [x] Corrected the GDScript trail-coordinate type inference and applied camera setup after the player enters the scene tree.
+- [x] Updated the validation workflow's success marker to match the expanded smoke-test output.
+- [ ] Owner physical-device visual, gameplay and performance acceptance on Xperia L3 / Android 8.1.
 
-Latest confirmed Godot validation run: `52905058123` — SUCCESS.
-Latest Android debug APK run: `52905058115` — SUCCESS.
-APK: `Gen7-Godot-Frankenstein-Engine.apk`, 55,527,476 bytes. Artifact SHA-256: `5a7ef5e39102081bc1dea4bcdd7159b46b649526657513db32f0f8c8bc3bf484` (artifact ZIP).
+## Fresh post-review validation evidence
 
-## Boundaries
+- Godot 4.8 validation run `52911051787` — SUCCESS. Import, main-scene startup, expanded island/camp/interaction smoke tests and preserved Gen 7 regressions passed.
+- Android debug APK run `52911051824` — SUCCESS. Godot Android export, APK archive integrity verification and artifact upload passed.
+- Validated source head: `5c86635ef31bf2c3b6802d2ed675ff6541775be7`.
+- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,547,956 bytes.
+- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306758548`, ZIP size 55,105,069 bytes.
+- Artifact SHA-256: `f1aa949c93386edaf7a5212501aa7e733713d3e037f173a0ef557f1a7640b66d`.
+- [Download post-review Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52911051824/artifacts/18306758548).
+- Artifact expiry: 2027-01-07.
 
-- The former Gen 8 survival scope is absorbed into Gen 7; there is no separate Gen 8 implementation sprint for these features.
-- Future AI agent, autonomous decision-making and navigation are not implemented; only the AI-ready world interaction contract is included.
-- No merge, production signing, release, publication, deployment or installation.
-- CI evidence does not establish physical-device acceptance.
+## Remaining acceptance
+
+- CI proves the project imports, starts, passes the automated spatial/gameplay regressions and exports a valid APK. It does not prove how the island looks or performs on the Xperia L3.
+- Owner installation and physical visual/gameplay/performance testing remain outstanding.
+- The earlier APK artifact `18306184516` is superseded by post-review artifact `18306758548`.
+
+## Approval boundaries
+
+- Owner authorised implementation and remediation within Gen 8.
+- No merge, production signing, release, publication, deployment or installation without separate explicit approval.
+- The APK is a CI-produced debug build, not a production-signed release.

@@ -18,9 +18,10 @@ shape = SubResource("CapsuleShape3D_player")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.35, 0)
+rotation = Vector3(-0.279253, 0, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
-spring_length = 4.2
+spring_length = 5.8
 margin = 0.25
 collision_mask = 1
 
@@ -29,7 +30,7 @@ position = Vector3(0, 0, 0.15)
 current = true
 fov = 70.0
 near = 0.08
-far = 80.0
+far = 240.0
 
-[node name="InteractionRay" type="RayCast3D" parent="CameraPivot/SpringArm3D/Camera3D"]
-target_position = Vector3(0, 0, -3.8)
+[node name="InteractionRay" type="RayCast3D" parent="CameraPivot"]
+target_position = Vector3(0, 0, -3.7)

@@ -5,6 +5,7 @@ extends CharacterBody3D
 @export var jump_speed: float = 4.0
 @export var look_sensitivity: float = 0.0025
 @export var carry_distance: float = 2.4
+@export var interaction_reach: float = 3.7
 @export var throw_strength: float = 7.0
 @export var ground_acceleration: float = 18.0
 @export var ground_deceleration: float = 24.0
@@ -17,7 +18,7 @@ extends CharacterBody3D
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
-@onready var interaction_ray: RayCast3D = $CameraPivot/SpringArm3D/Camera3D/InteractionRay
+@onready var interaction_ray: RayCast3D = $CameraPivot/InteractionRay
 
 var held_body: RigidBody3D
 var control_mode := "dpad"
@@ -26,9 +27,14 @@ var look_touch_id := -1
 var movement_origin := Vector2.ZERO
 var swipe_move := Vector2.ZERO
 var gravity_strength: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+const FALL_RECOVERY_HEIGHT := -1.5
+var recovery_position := Vector3.ZERO
+var recovery_rotation := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
+	interaction_ray.add_exception(self)
+	interaction_ray.target_position = Vector3(0.0, 0.0, -interaction_reach)
 	up_direction = Vector3.UP
 	floor_snap_length = 0.35
 	floor_constant_speed = true
@@ -65,6 +71,17 @@ func _process(_delta: float) -> void:
 			reticle.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	else:
 		reticle.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+
+func set_recovery_point(position: Vector3, facing: Vector3) -> void:
+	recovery_position = position
+	recovery_rotation = facing
+
+func recover_from_fall() -> void:
+	if is_instance_valid(held_body):
+		_drop_held()
+	global_position = recovery_position
+	rotation = recovery_rotation
+	velocity = Vector3.ZERO
 
 func set_control_mode(mode: String) -> void:
 	control_mode = "dpad" if mode == "dpad" else "swipe"
@@ -157,6 +174,9 @@ func _physics_process(delta: float) -> void:
 	if (Input.is_action_just_pressed("jump") or _consume_touch_jump()) and grounded:
 		velocity.y = jump_speed
 	move_and_slide()
+	if global_position.y < FALL_RECOVERY_HEIGHT:
+		recover_from_fall()
+		return
 
 	if Input.is_action_just_pressed("interact"):
 		_toggle_grab()
@@ -176,7 +196,7 @@ func _update_held_body() -> void:
 	if not is_instance_valid(held_body):
 		held_body = null
 		return
-	var target_position := camera.global_position + (-camera.global_basis.z * carry_distance)
+	var target_position := global_position + Vector3.UP * 1.15 + (-global_basis.z * carry_distance)
 	var position_error := target_position - held_body.global_position
 	var desired_acceleration := position_error * carry_spring_strength - held_body.linear_velocity * carry_damping
 	desired_acceleration = desired_acceleration.limit_length(carry_max_acceleration)
