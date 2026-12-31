@@ -1,6 +1,6 @@
 # Gen 8 — World Scale & Island Reconstruction (60-Minute Sprint)
 
-Status: IMPLEMENTATION COMPLETE — automated validation and Android APK succeeded; owner-device acceptance pending.
+Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression hardening and fresh Android artifact all passed; owner-device acceptance pending.
 
 ## Agreed goal
 
@@ -170,7 +170,7 @@ Do not change the package identity, Android ABI targets, landscape mode, touch-f
 
 ## Implementation checkpoint and acceptance status
 
-This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. The owner authorised Gen 8 implementation on 2026-12-31. The implementation checkpoint is complete on this branch. Automated validation and Android APK export passed; physical Xperia L3 / Android 8.1 visual and gameplay acceptance remains with the owner.
+This plan is saved on `feature/gen8-world-scale-island-reconstruction`, based on Gen 7 head `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`. The owner authorised Gen 8 implementation on 2026-12-31. The extended 60-minute implementation and regression-hardening checkpoint is complete. Physical Xperia L3 / Android 8.1 visual and gameplay acceptance remains with the owner.
 
 ### Implementation evidence
 
@@ -226,3 +226,14 @@ The first implementation phase delivered the island, coastline, terrain collisio
 - Final artifact URL: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516
 - The extended checks verified 20,448+ terrain collision vertices, 5.8 m spring-arm framing, a level central clearing, shelter post collision and the preserved Gen 7 interaction/gameplay suite.
 - Xperia L3 / Android 8.1 physical acceptance remains with the owner. CI does not claim a physical install or visual acceptance.
+
+
+### Final extended-phase evidence
+
+- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
+- Godot 4.8 validation run `52908948571` — SUCCESS (import, main-scene smoke, structural world/collision/camp checks and Gen 7 gameplay regressions).
+- Android debug APK run `52908948560` — SUCCESS (export, archive integrity verification and upload).
+- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.
+- Artifact ID `18306184516`; ZIP size 55,098,385 bytes; SHA-256 `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
+- Download: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516
+- Owner installation and visual/gameplay testing remain outstanding; CI is not physical-device acceptance.
