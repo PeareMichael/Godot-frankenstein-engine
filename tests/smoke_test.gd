@@ -47,6 +47,7 @@ func _run() -> void:
 	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
 	var capsule := player_collision.shape as CapsuleShape3D
 	assert(is_equal_approx(capsule.height, 1.8), "Player remains the 1.8 m scale reference")
+	assert(player.get_node("CharacterVisual").get_script().resource_path == "res://scripts/character_visual.gd", "Player must retain the original shared humanoid visual")
 	var skeleton := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 	assert(skeleton != null and skeleton.get_bone_count() >= 18, "Reusable humanoid skeleton must exist")
 	assert(skeleton.find_bone("head") >= 0 and skeleton.find_bone("upper_leg.L") >= 0 and skeleton.find_bone("hand.R") >= 0, "Humanoid bone names must be stable")
@@ -118,6 +119,7 @@ func _run() -> void:
 	assert(resident.get_node_or_null("SpeechBubble") is Label3D, "Frank must have an in-world speech bubble")
 	assert(resident.is_in_group("frankenstein_resident"), "The upgraded Gen 10 resident must retain a stable Frankenstein identity")
 	var frank_visual := resident.get_node("CharacterVisual")
+	assert(frank_visual.get_script().resource_path == "res://scripts/frankenstein_visual.gd", "Frank must use his isolated Frankenstein avatar visual")
 	var frank_head := frank_visual.get_node("HumanoidSkeleton/Attach_head")
 	assert(frank_head.get_child_count() >= 7, "Frankenstein avatar must include a face and visible bolt details")
 	assert((frank_visual.get_node("HumanoidSkeleton/Attach_chest").get_child(0).mesh is BoxMesh), "Frank must have a defined torso rather than a narrow stick rig")
