@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 	var action_button := get_tree().get_first_node_in_group("context_action_button") as Button
 	var resources := get_node_or_null("ActorResources")
 	if status != null and resources != null:
-		status.text = "WOOD %d   RAW FISH %d   COOKED %d" % [resources.call("get_count", "wood"), resources.call("get_count", "raw_fish"), resources.call("get_count", "cooked_fish")]
+		status.text = "WOOD %d  FRUIT %d  FISH %d  COOKED %d  ROD %s" % [resources.call("get_count", "wood"), resources.call("get_count", "fruit"), resources.call("get_count", "raw_fish"), resources.call("get_count", "cooked_fish"), "YES" if resources.call("has_tool", "fishing_rod") else "NO"]
 	if interaction_ray.is_colliding():
 		var focused := interaction_ray.get_collider()
 		if focused != null and focused.has_method("get_interaction_prompt"):
