@@ -20,6 +20,10 @@ var _knows_sleep_restores_stamina := false
 var _sleep_gain_target := 0.0
 var _water_retry_clock := 0.0
 var _food_retry_clock := 0.0
+var _rest_retry_clock := 0.0
+var _travel_watch_clock := 0.0
+var _travel_stuck_clock := 0.0
+var _last_travel_position := Vector3.ZERO
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
@@ -88,6 +92,7 @@ func _ready() -> void:
 	up_direction = Vector3.UP
 	floor_snap_length = 0.3
 	_load_memory()
+	_last_travel_position = global_position
 	_remember("I woke up in the island camp.")
 
 func _process(delta: float) -> void:
@@ -101,6 +106,7 @@ func _process(delta: float) -> void:
 		energy = maxf(0.0, energy - 0.12 * delta)
 	_water_retry_clock = maxf(0.0, _water_retry_clock - delta)
 	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
+	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
@@ -204,6 +210,7 @@ func _process(delta: float) -> void:
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
 		_move_toward_player()
+	_update_travel_watchdog(delta)
 	if _save_clock >= 30.0:
 		_save_clock = 0.0
 		_save_memory()
@@ -247,7 +254,7 @@ func _choose_goal() -> void:
 		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.42)})
 	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
 		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.32)})
-	if energy <= sleep_threshold:
+	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
 	if not priorities.is_empty():
@@ -330,6 +337,35 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
+
+func _update_travel_watchdog(delta: float) -> void:
+	if state not in ["seek_food", "seek_water", "seek_rest"]:
+		_travel_watch_clock = 0.0
+		_travel_stuck_clock = 0.0
+		_last_travel_position = global_position
+		return
+	_travel_watch_clock += delta
+	if _travel_watch_clock < 2.0:
+		return
+	_travel_watch_clock = 0.0
+	if global_position.distance_to(_last_travel_position) < 0.25:
+		_travel_stuck_clock += 2.0
+	else:
+		_travel_stuck_clock = 0.0
+	_last_travel_position = global_position
+	if _travel_stuck_clock < 4.0:
+		return
+	var failed_state := state
+	state = "idle"
+	target = null
+	_travel_stuck_clock = 0.0
+	if failed_state == "seek_food":
+		_food_retry_clock = 8.0
+	elif failed_state == "seek_water":
+		_water_retry_clock = 8.0
+	else:
+		_rest_retry_clock = 8.0
+	say("I can't reach that place right now. I'll reconsider what to do.")
 
 func _pass_out(reason: String) -> void:
 	if survival_status != "alive":
