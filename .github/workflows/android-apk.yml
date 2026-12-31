@@ -79,7 +79,10 @@ jobs:
           SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           AAPT="$(find "$SDK_PATH/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$AAPT"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='com.pearemichael.godotfrankensteinengine'"
+          "$AAPT" dump badging "$APK"
+          APKSIGNER="$(find "$SDK_PATH/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
