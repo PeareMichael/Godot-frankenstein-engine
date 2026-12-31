@@ -27,10 +27,14 @@ Working branch: `feature/gen14-curiosity-social-learning`
 - Teach Frank: `teach campfire_safety: A campfire is hot and can burn you.`
 - Ask Frank: `What is my name?`
 
-## Verification
+## Verification — passed
 
-- GitHub Actions Godot 4.8 headless import, main-scene startup and smoke/regression workflow.
-- Automated assertions cover the new social-learning and item-transfer interfaces.
+- Godot 4.8 project import and resource validation: **passed**.
+- Main-scene startup smoke test: **passed**.
+- Full smoke/regression suite, including curiosity, player-name learning and persistence, bounded approach, teaching and persistence, generic item transfer, plus retained Gen 13/12/11/10/9/8/7 checks: **passed**.
+- Push validation run: [52993264505](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52993264505) — **SUCCESS**.
+- Draft PR validation run: [52993269795](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52993269795) — **SUCCESS**.
+- Validated source commit: `e794fd3ea9cb6be677c1b90869f7aa684b779f91`.
 - Physical Xperia L3 acceptance is not claimed by CI.
 
 ## Boundaries and limitations
