@@ -37,6 +37,21 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var reticle := get_tree().get_first_node_in_group("interaction_reticle") as Label
+	var status := get_tree().get_first_node_in_group("survival_status") as Label
+	var action_button := get_tree().get_first_node_in_group("context_action_button") as Button
+	var resources := get_node_or_null("ActorResources")
+	if status != null and resources != null:
+		status.text = "WOOD %d   RAW FISH %d   COOKED %d" % [resources.call("get_count", "wood"), resources.call("get_count", "raw_fish"), resources.call("get_count", "cooked_fish")]
+	if interaction_ray.is_colliding():
+		var focused := interaction_ray.get_collider()
+		if focused != null and focused.has_method("get_interaction_prompt"):
+			var prompt: String = focused.call("get_interaction_prompt", self)
+			if action_button != null:
+				action_button.text = prompt
+		elif action_button != null:
+			action_button.text = "GRAB" if focused is RigidBody3D and focused.is_in_group("grabbable") else "INTERACT"
+	elif action_button != null:
+		action_button.text = "GRAB"
 	if reticle == null:
 		return
 	if is_instance_valid(held_body):
@@ -178,6 +193,9 @@ func _toggle_grab() -> void:
 	if candidate is RigidBody3D and candidate.is_in_group("grabbable") and not candidate.freeze:
 		held_body = candidate
 		held_body.add_collision_exception_with(self)
+	elif candidate != null and candidate.has_method("interact"):
+		# Player input delegates to the same world-object method exposed to future AI.
+		candidate.call("interact", self)
 
 func _release_held_body() -> RigidBody3D:
 	var body := held_body
