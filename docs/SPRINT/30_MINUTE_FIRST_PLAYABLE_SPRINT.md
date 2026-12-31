@@ -1,28 +1,31 @@
 # 30-Minute First Playable Sprint
 
 ## Goal
-Create the smallest genuinely playable Godot 4.8 3D prototype in this empty repository, using a lightweight renderer and no external asset dependencies. Keep the architecture compatible with the project's Xperia L3 / Android 8.1 target.
+Create the smallest genuinely playable Godot 4.8 Android prototype, using the Compatibility renderer and no external asset dependencies. Minimum device target: Sony Xperia L3 / Android 8.1 (API 27).
 
 ## Delivered foundation
 - Godot project configuration and main scene.
 - Procedurally generated lit test area and eight physics props.
-- First-person controller with mouse look, WASD movement and jump.
-- Touchscreen directional controls, touch-look, jump, grab and throw actions.
+- First-person movement and jump logic.
+- Android touchscreen D-pad, touch-look, jump, grab and throw actions.
 - Physics-object grab, carry, drop and throw.
 - Modular player scene/script so movement and interaction can be replaced independently.
-- GitHub Actions validation and structural smoke test.
+- Landscape orientation and 60 FPS cap.
+- Android debug export preset for API 27+ with 32-bit and 64-bit ARM ABIs.
+- GitHub Actions validation for project import, launch, Android preset, touch controls and physics interaction.
 
 ## Acceptance checks
 1. Project imports in Godot 4.8 without missing resources.
 2. Main scene runs and shows the test area.
-3. Desktop player can move, look and jump.
-4. Touchscreen UI is created on devices reporting touchscreen availability.
-5. E / GRAB grabs and drops an object; Q / THROW throws it.
-6. Project remains free of imported third-party assets and heavy rendering dependencies.
-7. Compatibility renderer remains selected for low-resource/mobile compatibility.
+3. Android export preset loads with stable package ID, API 27 minimum and ARM ABIs.
+4. Touchscreen UI creates four movement controls and three action buttons.
+5. Touch D-pad actions press and release correctly.
+6. Grab/carry/drop/throw physics interaction passes automated behaviour tests.
+7. Compatibility renderer, landscape orientation and 60 FPS cap remain selected.
+8. Debug APK exports, installs and completes the touch interaction loop on Xperia L3 / Android 8.1.
 
 ## Validation status
-Godot 4.8 import, main-scene launch, and structural smoke tests pass in GitHub Actions. Manual interaction testing and Xperia L3 / Android 8.1 device validation remain outstanding.
+Godot 4.8 project import, headless scene launch and automated structural/interaction tests have passed in GitHub Actions on the earlier prototype. The Android export preset and mobile configuration are now covered by the updated CI smoke test; its latest run is pending. APK export and physical Xperia L3 validation remain outstanding.
 
 ## Boundaries
-This is a prototype, not a completed engine. Reusable integrations for AI/autonomy, navigation, world generation, survival, resources/crafting, weather and broader simulation systems are later layers. Reuse established upstream systems after licence and compatibility checks. Do not merge, sign, release, publish, deploy or install without explicit owner approval.
+This is a first prototype, not a completed engine. Reusable integrations for AI/autonomy, navigation, world generation, survival, resources/crafting, weather and broader simulation systems are later layers. Reuse established upstream systems after licence and compatibility checks. Desktop gameplay is not an acceptance gate. Do not merge, production-sign, release, publish, deploy or install without explicit owner approval.
