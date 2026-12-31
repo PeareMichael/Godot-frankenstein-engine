@@ -97,7 +97,12 @@ func _add_segment(bone_name: String, length: float, radius: float, color: Color)
 	capsule.radius = radius
 	capsule.height = length
 	mesh_instance.mesh = capsule
-	mesh_instance.position.y = -length * 0.5
+	var direction := Vector3.DOWN
+	if bone_name.begins_with("upper_arm") or bone_name.begins_with("lower_arm"):
+		direction = Vector3(-1.0, -0.15, 0.0) if bone_name.ends_with(".L") else Vector3(1.0, -0.15, 0.0)
+		direction = direction.normalized()
+	mesh_instance.position = direction * (length * 0.5)
+	mesh_instance.quaternion = Quaternion(Vector3.DOWN, direction)
 	mesh_instance.material_override = _material(color)
 	attachment.add_child(mesh_instance)
 
