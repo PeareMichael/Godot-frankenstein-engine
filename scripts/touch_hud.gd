@@ -208,6 +208,6 @@ func _send_chat() -> void:
 	chat_history += "YOU: %s\nFRANK: %s\n" % [message, reply]
 	var lines := chat_history.split("\n")
 	while lines.size() > 10:
-		lines.pop_front()
+		lines.remove_at(0)
 	chat_history = "\n".join(lines)
 	chat_history_label.text = chat_history
