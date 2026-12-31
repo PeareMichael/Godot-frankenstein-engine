@@ -43,6 +43,8 @@ func _run() -> void:
 	var controls := touch_hud.get_child(0).get_children()
 	print("CHECKPOINT: touch HUD created with %d controls" % controls.size())
 	assert(controls.size() == 9, "Touch HUD must create movement, action, settings and menu controls")
+	for i in range(4):
+		assert((controls[i] as Button).visible, "All on-screen D-pad buttons must remain visible in swipe mode")
 	var forward_button := controls[0] as Button
 	forward_button.button_down.emit()
 	assert(Input.is_action_pressed("move_forward"), "D-pad movement button must press its movement action")
@@ -53,8 +55,12 @@ func _run() -> void:
 	var picker := mode_panel.get_child(0).get_child(1) as OptionButton
 	picker.item_selected.emit(1)
 	assert(player.get("control_mode") == "dpad", "Settings must switch to D-pad mode")
+	for i in range(4):
+		assert((controls[i] as Button).visible, "D-pad buttons must remain visible after switching modes")
 	picker.item_selected.emit(0)
 	assert(player.get("control_mode") == "swipe", "Settings must switch back to swipe mode")
+	for i in range(4):
+		assert((controls[i] as Button).visible, "D-pad buttons must remain visible after returning to swipe mode")
 	print("CHECKPOINT: settings mode switching passed")
 
 	var test_body := RigidBody3D.new()
