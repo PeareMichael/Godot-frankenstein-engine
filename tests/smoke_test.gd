@@ -288,7 +288,7 @@ func _run() -> void:
 		await physics_frame
 	player.set_virtual_joystick_input(Vector2.ZERO)
 	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
-	resident.set("hunger", 40.0)
+	resident.set("hunger", 30.0)
 	var ai_waited := 0.0
 	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 1 or resident.hunger <= 42.0) and ai_waited < 22.0:
 		await create_timer(0.5).timeout
