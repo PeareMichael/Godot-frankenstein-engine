@@ -2,17 +2,18 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: POST-SPRINT REVIEW REMEDIATION IMPLEMENTED — corrected source and expanded acceptance tests are awaiting fresh Godot 4.8 and Android CI validation; owner-device acceptance remains pending.
+<badge color="success">Post-review code and Android build validated</badge>
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
+- Current validated source head: `5c86635ef31bf2c3b6802d2ed675ff6541775be7`.
 - Exact Gen 7 base: `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`.
 - Draft PR #8: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/8
 - Plan: [Gen 8 — World Scale & Island Reconstruction](GEN8_WORLD_SCALE_ISLAND_RECONSTRUCTION_PLAN.md).
 - Sprint duration authorised by owner: 60 minutes.
 - Gen 7 PR #7 remains open, draft and unmerged. Gen 6 PR #6 remains open, draft and unchanged.
 
-## Agreed scope
+## Original Gen 8 scope
 
 - Reconstruct the small Gen 7 disc into a roughly 120 m irregular island with beaches, hills, coastal transitions and surrounding ocean.
 - Correct rendering, material response, normals, terrain collision and object proportions.
@@ -21,38 +22,40 @@ Status: POST-SPRINT REVIEW REMEDIATION IMPLEMENTED — corrected source and expa
 - Preserve Gen 7 character animation, touch controls, physics props, fishing, wood gathering, cooking, resource ledger and shared actor interaction interfaces.
 - Android-first, Godot 4.8 Compatibility renderer, ARMv7 + ARM64, Xperia L3 / Android 8.1 minimum.
 
-## Original implementation evidence
+## Detailed post-sprint review — remediation completed
 
-- Island radius: 60 m, with deterministic irregular coastline.
-- Terrain: 36 rings × 96 segments; visual terrain and collision share generated surface data.
-- Central camp: shelter, lit fire ring, bedroll, log seats, storage, wood supply and four outward trail paths.
-- Runtime diagnostic reported 51 decorative trees.
-- Original extended Gen 8 validation run `52908948571` and Android artifact run `52908948560` passed for source head `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
-- Original APK artifact ID `18306184516` is superseded by the post-review build once the new validation completes.
+- [x] Added a visible coastal side wall from the outer terrain ring to the underwater boundary, with matching concave collision.
+- [x] Added a deep-water recovery volume and a player-side fall-height fallback; both return the player to the saved safe spawn.
+- [x] Moved fishing interaction to accessible beach terrain above sea level; placed the ripple at sea level just offshore.
+- [x] Corrected opening camera framing and pitch, and oriented the player toward the central camp.
+- [x] Moved the interaction ray to the player camera pivot. It remains collinear with the camera view but no longer loses useful reach to the camera boom offset; it excludes the player body.
+- [x] Moved carried-object positioning in front of the player instead of relative to the offset camera.
+- [x] Made trail segments follow sampled terrain heights and extended them toward the coast.
+- [x] Added collision to shelter roof panels, back wall, bedroll and log seating, in addition to the existing posts and storage.
+- [x] Added regression checks for coastal wall, water recovery, shore/ripple placement, camera framing, actual camera-ray targeting, physical prop grabbing/throwing, terrain-following paths and camp collision.
+- [x] Corrected the GDScript trail-coordinate type inference and applied camera setup after the player enters the scene tree.
+- [x] Updated the validation workflow's success marker to match the expanded smoke-test output.
+- [ ] Owner physical-device visual, gameplay and performance acceptance on Xperia L3 / Android 8.1.
 
-## Post-sprint detailed review — implemented, validation pending
+## Fresh post-review validation evidence
 
-- [x] Add a visible coastal side wall and matching concave collision, closing the exposed terrain edge.
-- [x] Add a deep-water recovery volume and a last-resort fall recovery path to the saved player spawn.
-- [x] Move the fishing interaction point onto above-water beach terrain and place its ripple at sea level just offshore.
-- [x] Improve first camera framing and orient the starting player toward the central camp.
-- [x] Extend the interaction ray by the camera boom distance plus usable reach; explicitly exclude the player body from its own ray.
-- [x] Move carried-object positioning to a point in front of the player instead of in front of the offset camera.
-- [x] Make trail segments follow sampled terrain heights and extend them toward the coast.
-- [x] Add collision to shelter roof panels, back wall, bedroll and log seating as well as the shelter posts and storage.
-- [x] Add regression checks for coastal wall, water recovery, shore/ripple placement, camera framing, interaction ray targeting, physical prop grabbing/throwing, terrain-following paths and camp collision.
-- [ ] Fresh Godot 4.8 import, main-scene and full regression validation on the latest source head.
-- [ ] Fresh Android debug APK export and archive verification from the latest source head.
-- [ ] Owner physical-device acceptance on Xperia L3 / Android 8.1.
+- Godot 4.8 validation run `52911051787` — SUCCESS. Import, main-scene startup, expanded island/camp/interaction smoke tests and preserved Gen 7 regressions passed.
+- Android debug APK run `52911051824` — SUCCESS. Godot Android export, APK archive integrity verification and artifact upload passed.
+- Validated source head: `5c86635ef31bf2c3b6802d2ed675ff6541775be7`.
+- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,547,956 bytes.
+- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306758548`, ZIP size 55,105,069 bytes.
+- Artifact SHA-256: `f1aa949c93386edaf7a5212501aa7e733713d3e037f173a0ef557f1a7640b66d`.
+- [Download post-review Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52911051824/artifacts/18306758548).
+- Artifact expiry: 2027-01-07.
 
-### Validation history and current source
+## Remaining acceptance
 
-- A first post-review CI attempt on `95207becfd939fe439a322a29ec1c869b3fb2a15` failed at script parsing because inferred Vector2 trail variables needed explicit types.
-- That issue was corrected in `eb32b76634e967d95fcdecd2c4a1aade7737a1a8`; the prop-ray test was then tightened in `94d2c363ac8154a551f4aaf3da5ceb06b2a31fcf`.
-- The latest code commit above is the candidate for fresh validation. Do not describe the earlier failed run as a failure of the corrected source, and do not describe the corrected source as passing until a fresh run reports success.
+- CI proves the project imports, starts, passes the automated spatial/gameplay regressions and exports a valid APK. It does not prove how the island looks or performs on the Xperia L3.
+- Owner installation and physical visual/gameplay/performance testing remain outstanding.
+- The earlier APK artifact `18306184516` is superseded by post-review artifact `18306758548`.
 
 ## Approval boundaries
 
 - Owner authorised implementation and remediation within Gen 8.
 - No merge, production signing, release, publication, deployment or installation without separate explicit approval.
-- CI evidence does not establish physical-device acceptance.
+- The APK is a CI-produced debug build, not a production-signed release.
