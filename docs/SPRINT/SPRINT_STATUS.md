@@ -1,8 +1,8 @@
 # Godot Frankenstein Engine — Sprint Status
 
-## Active generation: Gen 9 — Android Playability & World Polish
+## Latest implemented generation: Gen 9 — Android Playability & World Polish
 
-Status: implementation in progress; Godot 4.8 validation passed; Android debug export running; physical-device acceptance pending.
+Status: implementation and CI delivery complete; physical-device acceptance pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen9-android-playability-polish`.
@@ -12,8 +12,34 @@ Status: implementation in progress; Godot 4.8 validation passed; Android debug e
 - Owner-authorised sprint duration: 20 minutes.
 - Completed: default virtual joystick with D-pad/swipe alternatives; player movement integration; arm capsule alignment; deferred nonessential decoration; shared material cache; startup timing; generation-first APK naming.
 - Godot 4.8 validation run `52963383696` — SUCCESS, including forward/lateral joystick movement and preserved Gen 8/Gen 7 regressions.
-- Android debug export run `52963383628` — in progress at last check.
-- No merge, production signing, release, publication, deployment or installation.
+- Android debug export run `52963383628` — SUCCESS. APK archive verification and artifact upload passed.
+- Artifact: `Gen9-Godot-Frankenstein-Engine-Android`, ID `18328483725`, ZIP size 55,110,143 bytes; expires 2027-01-07.
+- APK source code matches current Gen 9 branch; two commits after the workflow SHA changed documentation only.
+- Gen 9 draft PR #10 remains open and unmerged. No production signing, release, publication, deployment or installation.
+
+## Current generation: Gen 10 — First AI, Survival Resources & Compact Island
+
+Status: **implementation and CI delivery complete; owner physical-device acceptance pending**. The owner authorised the 70-minute sprint at 2026-12-31 13:01 UTC.
+
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen10-first-ai-survival-resources`.
+- Latest implementation source commit: `78d48a32eaf88ed41984f4799f797e8100621616`.
+- Preparation base: Gen 9 source head `31936ddf252226f007b1a078fb066d25e7f5eeda`.
+- Plan: [Gen 10 — First AI, Survival Resources & Compact Island](GEN10_FIRST_AI_SURVIVAL_RESOURCES_PLAN.md).
+- Owner-authorised duration: 70 minutes, including the sprint-only final 10-minute optimisation and extended-check block.
+- Weighted implementation/CI completion: **100%**. Physical-device owner acceptance is a separate pending gate and is not claimed complete.
+- Delivered: approximately 84 m irregular island bounds (39 m base radius; measured mesh AABB approximately 84.3 m × 80.8 m), while retaining 1 m/unit and existing object dimensions; data-defined shared inventory for wood, fruit, raw fish, cooked fish and fishing rod; exactly one starting player rod; visible/depleting fruit tree; inland pond with six visible fish and finite stock; rod-gated fishing; and one autonomous hungry resident using idle/seek/collect/eat states and the same interaction contract as the player.
+- Preserved: Gen 9 joystick default, D-pad/swipe fallbacks, humanoid rig, camp/shelter, campfire cooking, shore fishing, wood harvesting, physics props, camera and touch controls.
+- Optimisations: AI food scans are timer-bounded (1.25 s), resident nameplate refresh is throttled to 2 Hz, pond fish and fruit share mesh resources, interaction availability is computed once per observation, and the world caches its player reference for recovery checks. Campfire completion now holds a weak reference to the current actor so an actor removed during cooking is handled safely.
+- Godot 4.8 validation run [`52971925191`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971925191) — **SUCCESS**. Import, main-scene startup and the full Gen 10 smoke test passed, including autonomous fruit collection/eating and hunger restoration, fruit/pond stock depletion and visual removal, missing-rod rejection, inventory underflow protection, cooking overlap prevention, actor removal during a cooking timer, and retained Gen 7/8/9 regressions.
+- CI headless startup sample: playable core 50 ms; deferred decoration 19 ms; total 73 ms. This is a headless CI measurement, not Xperia L3 runtime performance.
+- Android debug export run [`52971925163`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971925163) — **SUCCESS**. APK archive integrity verification and artifact upload passed.
+- APK: `Gen10-Godot-Frankenstein-Engine.apk`, 55,564,680 bytes. Artifact: `Gen10-Godot-Frankenstein-Engine-Android`, ID `18332354219`, ZIP size 55,121,579 bytes, SHA-256 `20abad6405ef6079738cb1220b5648a8fc211856eccfa4ede7de022d0f29aa0f`; expires 2027-01-07.
+- Android package version code 10 (`0.10.0`); ARMv7 and ARM64 enabled; Godot 4.8 Compatibility renderer retained.
+- Draft PR #11: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/11 (open, unmerged; based on the Gen 9 playability branch).
+- The CI APK uses a temporary debug signing key. If its signature differs from an already-installed build, uninstall the older app before installing this APK.
+- Outstanding owner checks: install and test on the Xperia L3 / Android 8.1; verify visuals, touch controls, AI movement/food cycle, frame rate, memory and thermals. CI export does not prove physical-device compatibility.
+- No merge, production signing, release, publication, deployment or installation has been performed.
 
 ## Previous generation: Gen 8 — World Scale & Island Reconstruction
 

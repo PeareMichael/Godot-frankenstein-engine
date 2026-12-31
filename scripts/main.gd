@@ -15,7 +15,7 @@ const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 
 const METRES_PER_UNIT := 1.0
 const PLAYER_HEIGHT := 1.8
-const ISLAND_RADIUS := 60.0
+const ISLAND_RADIUS := 39.0
 const TERRAIN_RINGS := 36
 const TERRAIN_SEGMENTS := 96
 const TERRAIN_SEED := 3408
@@ -31,6 +31,7 @@ const TRAIL_WIDTH := 1.7
 const SHELTER_POST_HEIGHT := 2.5
 
 var _material_cache: Dictionary = {}
+var _player: CharacterBody3D
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
@@ -47,7 +48,11 @@ func _ready() -> void:
 	resources.name = "ActorResources"
 	resources.set_script(RESOURCE_SCRIPT)
 	player.add_child(resources)
+	resources.call("add", "fishing_rod", 1)
 	add_child(player)
+	_player = player
+	_add_first_resident()
+
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
 	if DisplayServer.is_touchscreen_available():
@@ -56,20 +61,19 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
-	print("GEN9 WORLD: playable_core_ready_ms=%d" % (Time.get_ticks_msec() - startup_started))
+	print("GEN10 WORLD: playable_core_ready_ms=%d" % (Time.get_ticks_msec() - startup_started))
 	# Let the player and controls render before adding non-essential decorative nodes.
 	await get_tree().process_frame
 	var decoration_started := Time.get_ticks_msec()
 	_build_surface_life()
 	_build_pond()
-	print("GEN9 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
+	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
 	# Last-resort recovery also covers bodies that miss the deep-water trigger.
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
-	if player != null and player.global_position.y < -14.0:
-		player.call("recover_from_fall")
+	if _player != null and _player.global_position.y < -14.0:
+		_player.call("recover_from_fall")
 
 func _smoothstep(edge_a: float, edge_b: float, value: float) -> float:
 	var t := clampf((value - edge_a) / maxf(edge_b - edge_a, 0.0001), 0.0, 1.0)
@@ -94,7 +98,7 @@ func _terrain_height(point: Vector2) -> float:
 	var hills := 2.65 * exp(-((point - Vector2(-21.0, -15.0)).length_squared()) / 175.0)
 	hills += 2.25 * exp(-((point - Vector2(22.0, 16.0)).length_squared()) / 150.0)
 	hills += 2.0 * exp(-((point - Vector2(-12.0, 31.0)).length_squared()) / 125.0)
-	hills += 1.8 * exp(-((point - Vector2(30.0, -27.0)).length_squared()) / 145.0)
+	hills += 1.8 * exp(-((point - Vector2(24.0, -20.0)).length_squared()) / 145.0)
 	var rolling := (sin(point.x * 0.105) * cos(point.y * 0.12) + sin((point.x + point.y) * 0.075)) * 0.22
 	height += (hills + rolling) * inland
 	var clearing_weight := 1.0 - _smoothstep(CAMP_CLEARING_RADIUS * 0.62, CAMP_CLEARING_RADIUS, point.length())
@@ -369,20 +373,34 @@ func _add_ground_plant(point: Vector2, _rng: RandomNumberGenerator, material: Ma
 	add_child(plant)
 
 func _build_pond() -> void:
-	var point := Vector2(-29.0, 25.0)
-	var pond := MeshInstance3D.new()
-	pond.name = "DecorativePond"
+	var point := Vector2(-18.0, 19.0)
+	var pond := _new_interactable("pond_fishing", "inland_pond_fishing", point)
+	pond.name = "InlandPond"
+	pond.add_to_group("inland_pond")
+	var water_mesh := MeshInstance3D.new()
+	water_mesh.name = "PondWater"
 	var disk := CylinderMesh.new()
-	disk.top_radius = 2.4
-	disk.bottom_radius = 2.4
+	disk.top_radius = 2.7
+	disk.bottom_radius = 2.7
 	disk.height = 0.06
-	disk.radial_segments = 24
-	pond.mesh = disk
+	disk.radial_segments = 28
+	water_mesh.mesh = disk
 	var water := _make_material(Color(0.12, 0.48, 0.68))
 	water.roughness = 0.28
-	pond.material_override = water
-	pond.position = Vector3(point.x, _terrain_height(point) + 0.06, point.y)
-	add_child(pond)
+	water_mesh.material_override = water
+	water_mesh.position.y = 0.08
+	pond.add_child(water_mesh)
+	var fish_mesh := SphereMesh.new()
+	fish_mesh.radius = 0.16
+	fish_mesh.height = 0.12
+	for fish_index in range(6):
+		var fish := MeshInstance3D.new()
+		fish.name = "VisiblePondFish_%d" % fish_index
+		fish.mesh = fish_mesh
+		fish.scale = Vector3(1.7, 0.55, 0.8)
+		fish.position = Vector3(cos(float(fish_index) * TAU / 6.0) * 1.35, 0.18, sin(float(fish_index) * TAU / 4.0) * 1.35)
+		fish.material_override = _make_material(Color(0.92, 0.72, 0.36))
+		pond.add_child(fish)
 
 func _build_props() -> void:
 	var colors := [Color(0.82, 0.45, 0.25), Color(0.28, 0.55, 0.72), Color(0.78, 0.68, 0.32), Color(0.45, 0.68, 0.38)]
@@ -465,6 +483,57 @@ func _build_survival_world() -> void:
 	fishing.add_child(ripple)
 	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
 	_new_harvest_tree(Vector2(21.0, -13.0), "harvest_tree_oak_02")
+	_build_fruit_tree(Vector2(-1.0, -10.0))
+
+func _build_fruit_tree(point: Vector2) -> void:
+	var tree := _new_interactable("fruit_tree", "fruit_tree_apple_01", point)
+	tree.name = "FruitTree"
+	tree.add_to_group("food_source")
+	var trunk := MeshInstance3D.new()
+	trunk.name = "FruitTreeTrunk"
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.20
+	trunk_mesh.bottom_radius = 0.30
+	trunk_mesh.height = 3.2
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 1.6
+	trunk.material_override = _make_material(Color(0.36, 0.22, 0.12))
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	crown.name = "FruitTreeCrown"
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.55
+	crown_mesh.height = 2.5
+	crown.mesh = crown_mesh
+	crown.position.y = 3.35
+	crown.material_override = _make_material(Color(0.18, 0.43, 0.20))
+	tree.add_child(crown)
+	var fruit_mesh := SphereMesh.new()
+	fruit_mesh.radius = 0.17
+	fruit_mesh.height = 0.20
+	for index in range(5):
+		var fruit := MeshInstance3D.new()
+		fruit.name = "VisibleFruit_%d" % index
+		fruit.mesh = fruit_mesh
+		var angle := TAU * float(index) / 5.0
+		fruit.position = Vector3(cos(angle) * 1.15, 2.8 + sin(angle * 2.0) * 0.45, sin(angle) * 1.15)
+		fruit.material_override = _make_material(Color(0.82, 0.12, 0.08))
+		tree.add_child(fruit)
+
+func _add_first_resident() -> void:
+	var resident := CharacterBody3D.new()
+	resident.name = "FirstAutonomousResident"
+	resident.set_script(load("res://scripts/autonomous_resident.gd"))
+	var spawn := Vector2(-7.0, -10.0)
+	resident.position = Vector3(spawn.x, _terrain_height(spawn) + 0.06, spawn.y)
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.30
+	capsule.height = 1.75
+	collision.shape = capsule
+	collision.position.y = 0.875
+	resident.add_child(collision)
+	add_child(resident)
 
 func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 	var shelter := Node3D.new()
@@ -635,6 +704,7 @@ func _new_interactable(kind: String, object_id: String, point: Vector2, parent: 
 	body.set("stable_id", object_id)
 	body.set("interaction_kind", kind)
 	body.name = object_id
+	body.add_to_group("survival_interactables")
 	body.position = Vector3(point.x, _terrain_height(point), point.y)
 	var collision := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
@@ -701,4 +771,4 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 		var camera := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-		print("GEN9 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
+		print("GEN10 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f camp=central trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])

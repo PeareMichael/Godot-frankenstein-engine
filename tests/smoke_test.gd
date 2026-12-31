@@ -1,5 +1,5 @@
 extends SceneTree
-## Gen 8 world-scale, terrain, camp and Gen 7 gameplay regression checks.
+## Gen 10 resource/AI acceptance with Gen 9/8/7 gameplay regression checks.
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -23,7 +23,7 @@ func _run() -> void:
 	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
 	var terrain_mesh := island.get_node("ProceduralIslandMesh") as MeshInstance3D
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
-	assert(terrain_mesh.mesh.get_aabb().size.x >= 105.0 and terrain_mesh.mesh.get_aabb().size.z >= 105.0, "Island must be substantially larger than Gen 7's 36 m disc")
+	assert(terrain_mesh.mesh.get_aabb().size.x >= 80.0 and terrain_mesh.mesh.get_aabb().size.x <= 88.0 and terrain_mesh.mesh.get_aabb().size.z >= 76.0 and terrain_mesh.mesh.get_aabb().size.z <= 86.0, "Irregular island bounds must measure approximately 84 m across")
 	assert(world.get_node_or_null("SurroundingOcean") != null, "Surrounding ocean must exist")
 	assert(world.get_node_or_null("DeepWaterRecovery") is Area3D, "Deep water must have a player recovery boundary")
 	var ocean := world.get_node("SurroundingOcean") as MeshInstance3D
@@ -31,7 +31,7 @@ func _run() -> void:
 	assert(world.call("_coast_radius", 0.0) != world.call("_coast_radius", PI * 0.5), "Coastline must vary by direction")
 	assert(absf(float(world.call("_coast_radius", 0.0)) - float(world.call("_coast_radius", PI * 0.5))) > 1.0, "Coastline variation must be visible")
 	assert(float(world.call("_terrain_height", Vector2.ZERO)) > 0.8, "Central camp clearing must be above sea level")
-	assert(float(world.call("_terrain_height", Vector2(0.0, -57.0))) < 0.5, "Coastal terrain must slope toward sea level")
+	assert(float(world.call("_terrain_height", Vector2(0.0, -40.0))) < 0.5, "Coastal terrain must slope toward sea level")
 
 	var player := world.get_node("Player") as CharacterBody3D
 	assert(player != null and player.is_in_group("player"), "Player must exist")
@@ -86,12 +86,38 @@ func _run() -> void:
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 	assert(get_nodes_in_group("island").size() == 1, "There must be one island terrain body")
 	assert(get_nodes_in_group("ocean").size() == 1, "There must be one surrounding ocean")
-	assert(get_nodes_in_group("camp_trail_segment").size() >= 48, "Base camp must have four terrain-following paths leading toward the coast")
+	assert(get_nodes_in_group("camp_trail_segment").size() >= 32, "Base camp must have four terrain-following paths leading toward the coast")
 	for trail in get_nodes_in_group("camp_trail_segment"):
 		assert(trail.has_meta("ground_start_height") and trail.has_meta("ground_end_height"), "Every trail segment must record its terrain-following endpoints")
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
+	assert(resources.call("has_tool", "fishing_rod"), "Player must start with a fishing rod")
+	assert(resources.call("get_count", "fishing_rod") == 1, "Player must start with exactly one fishing rod")
+	assert(resources.call("get_definition", "fruit").get("edible", false), "Fruit must be defined as edible")
+	resources.call("add", "fruit", 2)
+	assert(resources.call("get_count", "fruit") == 2, "Inventory must add and count fruit")
+	assert(resources.call("consume", "fruit") and resources.call("get_count", "fruit") == 1, "Inventory must consume edible items")
+	assert(not resources.call("consume", "wood"), "Non-edible materials must not be consumable")
+	var fruit_tree := world.get_node_or_null("FruitTree")
+	assert(fruit_tree != null and fruit_tree.is_in_group("food_source"), "A visible fruit source must exist")
+	var initial_fruit_stock := int(fruit_tree.get("fruit_stock"))
+	assert(fruit_tree.call("can_interact", player), "Fruit source must be collectable")
+	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) > 0, "Fruit stock must be observable")
+	var pond := world.get_node_or_null("InlandPond")
+	assert(pond != null and pond.is_in_group("inland_pond"), "Functional inland pond must exist")
+	assert(pond.call("get_observation", player).get("fish_stock", 0) > 0, "Pond fish stock must be observable")
+	var resident := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
+	assert(resident != null and resident.is_in_group("autonomous_ai") and get_nodes_in_group("autonomous_ai").size() == 1, "Exactly one autonomous resident must spawn")
+	assert(resident.get_node_or_null("CameraPivot") == null and resident.get_node_or_null("TouchRoot") == null, "AI must not inherit player camera or touch HUD")
+	assert(resident.get_node_or_null("ActorResources") != null, "AI must have its own actor inventory")
+	assert(resident.get_node_or_null("CharacterVisual") != null, "AI must reuse the shared character visual")
+	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
+	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
+	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 4, "Collecting fruit must visibly deplete one fruit mesh")
+	assert(resources.call("consume", "fruit"), "Collected fruit must be consumable")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).size() >= 4, "Pond must display visible fish")
+	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "AI must expose a readable in-world status label")
 	var fishing := world.get_node("shore_fishing_spot")
 	var fishing_point := Vector2(fishing.global_position.x, fishing.global_position.z)
 	var fishing_ratio := float(world.call("_normalized_coast_distance", fishing_point))
@@ -107,9 +133,9 @@ func _run() -> void:
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
 	# Exercise the actual camera ray from the player rather than calling interact directly.
-	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 2.0)
+	player.global_position = Vector3(fishing_point.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing_point.y + 1.5)
 	player.rotation.y = 0.0
-	player.camera_pivot.rotation.x = deg_to_rad(-8.0)
+	player.camera_pivot.rotation.x = deg_to_rad(-18.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
@@ -134,13 +160,40 @@ func _run() -> void:
 	for _hit in range(3):
 		assert(tree.call("interact", player), "Harvest tree must accept chop interaction")
 	assert(resources.call("get_count", "wood") == 2, "Depleted tree must yield two wood")
+	assert(not resources.call("remove", "wood", 999) and resources.call("get_count", "wood") == 2, "Inventory must reject underflow")
 	assert(not tree.call("interact", player), "Depleted tree must not be harvestable again")
 	assert(campfire.call("interact", player), "Ready-lit campsite fire must accept raw fish")
 	assert(not campfire.call("interact", player), "Campfire must prevent overlapping cooking")
 	await create_timer(3.2).timeout
 	assert(resources.call("get_count", "cooked_fish") == 1, "Cooking timer must produce cooked fish")
+	var transient_actor := Node3D.new()
+	var transient_resources := Node.new()
+	transient_resources.name = "ActorResources"
+	transient_resources.set_script(load("res://scripts/actor_resources.gd"))
+	transient_resources.call("add", "raw_fish", 1)
+	transient_actor.add_child(transient_resources)
+	root.add_child(transient_actor)
+	assert(campfire.call("interact", transient_actor), "A second actor must be able to use the shared campfire")
+	transient_actor.queue_free()
+	await create_timer(3.2).timeout
+	assert(not campfire.get("is_cooking") and resources.call("get_count", "cooked_fish") == 1, "Cooking timer must safely ignore an actor removed before completion")
+	resources.call("remove", "fishing_rod", 1)
+	assert(not pond.call("can_interact", player), "Pond fishing must require the fishing rod")
+	assert(not pond.call("interact", player), "Pond must refuse catches without the rod")
+	resources.call("add", "fishing_rod", 1)
+	assert(pond.call("interact", player), "Rod-equipped player must catch fish from the inland pond")
+	assert(pond.get("pond_fish_stock") == 5, "Pond stock must decrease after a successful catch")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 5, "Catching fish must visibly deplete one fish mesh")
+	assert(resources.call("get_count", "raw_fish") == 1, "Successful pond catch must add raw fish")
+	for _catch in range(5):
+		assert(pond.call("interact", player), "Pond must allow catches while stock remains")
+	assert(pond.get("pond_fish_stock") == 0 and not pond.call("can_interact", player), "Pond must become unavailable when fish stock is empty")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fish visuals must deplete with pond stock")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
+	assert(resident != null and resident.is_in_group("autonomous_ai"), "First autonomous resident must be present as a separate actor")
+	assert(resident.get_node_or_null("CharacterVisual/HumanoidSkeleton") != null, "Autonomous resident must reuse the humanoid rig")
+	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "Autonomous resident must expose a readable in-world status nameplate")
 	player.set_control_mode("swipe")
 	assert(player.control_mode == "swipe", "Swipe movement mode must remain selectable")
 	player.set_control_mode("dpad")
@@ -185,5 +238,15 @@ func _run() -> void:
 		await physics_frame
 	player.set_virtual_joystick_input(Vector2.ZERO)
 	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
-	print("PASS: Gen 9 virtual joystick, arm alignment, Gen 8 island/coast/camp regressions, Gen 7 movement/rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
+	var ai_waited := 0.0
+	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 2 or resident.hunger <= 42.0) and ai_waited < 22.0:
+		await create_timer(0.5).timeout
+		ai_waited += 0.5
+	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 2, "Autonomous resident must collect fruit through the shared interaction contract")
+	assert(resident.hunger > 60.0, "Autonomous resident must eat fruit and restore hunger")
+	while int(fruit_tree.get("fruit_stock")) > 0:
+		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
+	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
+	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
+	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
