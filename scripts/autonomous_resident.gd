@@ -462,6 +462,9 @@ func _move_toward_player() -> void:
 		return
 	var offset := player.global_position - global_position
 	offset.y = 0.0
+	if offset.length() > 18.0:
+		state = "idle"
+		return
 	if offset.length() <= 2.6:
 		velocity.x = 0.0
 		velocity.z = 0.0
