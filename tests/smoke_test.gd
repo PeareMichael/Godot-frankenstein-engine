@@ -170,6 +170,19 @@ func _run() -> void:
 	for _frame in range(30):
 		await physics_frame
 	Input.action_release("move_forward")
-	assert(player.global_position.distance_to(start_position) > 0.35, "Default D-pad movement input must move the grounded player")
+	assert(player.global_position.distance_to(start_position) > 0.35, "D-pad fallback must move the grounded player")
+	player.set_control_mode("joystick")
+	player.set_virtual_joystick_input(Vector2(0.0, -1.0))
+	var joystick_forward_start := player.global_position
+	for _frame in range(30):
+		await physics_frame
+	player.set_virtual_joystick_input(Vector2.ZERO)
+	assert(player.global_position.distance_to(joystick_forward_start) > 0.35, "Virtual joystick forward input must move the grounded player")
+	player.set_virtual_joystick_input(Vector2(1.0, 0.0))
+	var joystick_lateral_start := player.global_position
+	for _frame in range(30):
+		await physics_frame
+	player.set_virtual_joystick_input(Vector2.ZERO)
+	assert(player.global_position.distance_to(joystick_lateral_start) > 0.35, "Virtual joystick lateral input must move the grounded player")
 	print("PASS: Gen 9 virtual joystick, arm alignment, Gen 8 island/coast/camp regressions, Gen 7 movement/rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions")
 	quit(0)
