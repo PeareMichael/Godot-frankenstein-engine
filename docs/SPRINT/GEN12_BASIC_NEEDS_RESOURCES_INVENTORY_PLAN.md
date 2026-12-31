@@ -132,3 +132,12 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - The APK is a debug build, not a production release. CI success is not owner-device acceptance.
 - No merge, production signing/release, publication, deployment or owner-device installation without separate explicit approval.
 - PR #13 (Gen 11) remains open, draft and unmerged. Gen 12 work should be proposed in a separate draft PR targeting `feature/gen11-frankenstein-offline-ai`.
+
+
+## Preparation checkpoint
+- Preparation branch was created from the exact Gen 11 PR #13 head `44e6bd4ecd12321ab9f6695dc89f7ff45cf3b7db`.
+- The preparation plan is committed at `f39bf34e2af4d8fb474c84e285852fc614ee8980`.
+- Android export configuration was pre-staged without running a build: export preset now targets `Gen12-Godot-Frankenstein-Engine.apk`, version name `0.12.0`, version code `12`; both `armeabi-v7a` and `arm64-v8a` remain enabled.
+- The Gen 12 Android APK workflow is manual-dispatch-only and uses the Gen 12 artifact name. It has no push or pull-request trigger, so implementation commits cannot accidentally build an APK before the protected review.
+- Current preparation branch head after documentation and export-pipeline staging: `b0f711054f8b74112f57d35a9bf654e50482b61c`.
+- No gameplay source, scene or test implementation has been changed. No validation workflow or APK workflow has been started.
