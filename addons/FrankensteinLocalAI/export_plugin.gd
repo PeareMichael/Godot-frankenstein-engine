@@ -14,6 +14,7 @@ func _exit_tree() -> void:
 class AndroidExportPlugin extends EditorExportPlugin:
 	const PLUGIN_NAME := "FrankensteinLocalAI"
 	const LITERT_DEPENDENCY := "com.google.ai.edge.litertlm:litertlm-android:0.20.1"
+	const COROUTINES_DEPENDENCY := "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
 
 	func _supports_platform(platform: EditorExportPlatform) -> bool:
 		return platform is EditorExportPlatformAndroid
@@ -23,7 +24,7 @@ class AndroidExportPlugin extends EditorExportPlugin:
 		return PackedStringArray([PLUGIN_NAME + "/bin/" + build_type + "/" + PLUGIN_NAME + "-" + build_type + ".aar"])
 
 	func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
-		return PackedStringArray([LITERT_DEPENDENCY])
+		return PackedStringArray([LITERT_DEPENDENCY, COROUTINES_DEPENDENCY])
 
 	func _get_name() -> String:
 		return PLUGIN_NAME
