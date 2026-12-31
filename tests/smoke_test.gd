@@ -228,6 +228,15 @@ func _run() -> void:
 	assert((hud.get_node("TouchRoot/FrankChatPanel") as PanelContainer).visible, "Chat button action must open the panel")
 	hud.call("_close_chat")
 	assert(not (hud.get_node("TouchRoot/FrankChatPanel") as PanelContainer).visible, "Chat close action must return to gameplay")
+	hud.call("_toggle_chat")
+	var frank_chat_input := hud.get("chat_input") as LineEdit
+	frank_chat_input.text = "what is your name"
+	hud.call("_send_chat")
+	assert((hud.get("chat_history_label") as Label).text.contains("YOU: what is your name"), "Player chat must retain the submitted message")
+	assert((hud.get("chat_history_label") as Label).text.contains("FRANK:"), "Player chat must show Frank's reply")
+	var frank_save := ConfigFile.new()
+	assert(frank_save.load("user://frankenstein_memory.cfg") == OK, "Frank's memory save must be readable")
+	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 1, "Frank's memory save must have a supported schema version")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
