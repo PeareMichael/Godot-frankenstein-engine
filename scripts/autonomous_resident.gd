@@ -302,6 +302,8 @@ func _choose_goal() -> void:
 					say("My stamina is getting low. I need to sleep before I become exhausted.")
 				state = "seek_rest"
 		return
+	if state in ["approach_object", "carry_object"]:
+		return
 	if state == "seek_food":
 		state = "idle"
 		target = null
