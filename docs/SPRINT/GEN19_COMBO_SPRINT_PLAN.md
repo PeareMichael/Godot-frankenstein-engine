@@ -5,8 +5,8 @@
 **Branch:** `feature/gen19-integrated-local-ai-new-world`  
 **Starting commit:** `d49bd652e0efb0c457ec508ad7078af3e12bd567` (Gen 18B head)  
 **Accepted baseline:** Gen16 remains accepted; this sprint does not promote a new baseline.  
-**Status:** Combo Sprint preparation complete; implementation not started. See [Gen19 Combo Sprint Closeout](GEN19_COMBO_SPRINT_CLOSEOUT.md).  
-**Next sprint:** Gen19 implementation sprint, requiring its own explicit start/approval.
+**Status:** Combo Sprint preparation complete; Gen19 implementation sprint active. See [Gen19 Implementation Status](GEN19_IMPLEMENTATION_STATUS.md).  
+**Implementation sprint:** explicitly started by the owner on 2026-12-31; progress is tracked in [Gen19 Implementation Status](GEN19_IMPLEMENTATION_STATUS.md).
 
 ## Objective
 
@@ -126,9 +126,9 @@ Do not implement every future mechanic. The goal is clear ownership and replacea
 
 Progress is evidence-weighted. Do not award points for plans alone when the schedule requires a verified fact or artifact.
 
-## Following implementation sprint (separate approval)
+## Implementation sprint (started 2026-12-31)
 
-Proposed 60-minute order:
+The owner explicitly started implementation. Current execution sequence (with evidence and remaining gates in the status document):
 1. 0–12 min: Gradle host, plugin v2 skeleton, pinned dependency resolution and AAR ABI inventory.
 2. 12–25 min: bundled model asset, automated extraction/checksum/progress/error lifecycle.
 3. 25–35 min: asynchronous GDScript provider bridge and deterministic fallback regression.
@@ -175,4 +175,4 @@ This is intentionally aggressive. If runtime packaging blocks, preserve the work
 
 ## Sprint result
 
-This Combo Sprint is complete only when the evidence-backed research, architecture inspection, feasibility decisions, implementation schedule and risk/fallback plan are recorded. It does not itself implement the runtime, refactor the world or build a Gen19 APK. The next implementation sprint needs a separate explicit start.
+This Combo Sprint is complete only when the evidence-backed research, architecture inspection, feasibility decisions, implementation schedule and risk/fallback plan are recorded. It does not itself implement the runtime, refactor the world or build a Gen19 APK. The Combo Sprint itself remained preparation-only. The separately started implementation sprint is active and tracked in [Gen19 Implementation Status](GEN19_IMPLEMENTATION_STATUS.md).
