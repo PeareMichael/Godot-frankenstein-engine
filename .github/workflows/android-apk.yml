@@ -57,7 +57,6 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Export Godot Android debug APK
-        id: export
         uses: firebelley/godot-export@v8.0.0
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/.android/debug.keystore
@@ -72,36 +71,24 @@ jobs:
           use_preset_export_path: true
           cache: true
 
-      - name: Verify APK package metadata
+      - name: Verify Android APK
+        shell: bash
         run: |
+          set -euo pipefail
           APK="build/android/GodotFrankensteinEngine-debug.apk"
           test -s "$APK"
-          SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_PATH"
           APKSIGNER="$(find "$SDK_PATH/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$APKSIGNER" && test -x "$APKSIGNER"
+          test -n "$APKSIGNER"
+          test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
+
           APK_CONTENTS="$(unzip -Z1 "$APK")"
-          printf '%s\n' "$APK_CONTENTS" | grep -q '^lib/armeabi-v7a/libgodot_android.so
-
-      - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Godot-Frankenstein-Engine-Android-debug
-          path: build/android/GodotFrankensteinEngine-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-          printf '%s\n' "$APK_CONTENTS" | grep -q '^lib/arm64-v8a/libgodot_android.so
-
-      - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Godot-Frankenstein-Engine-Android-debug
-          path: build/android/GodotFrankensteinEngine-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-          echo "Verified APK exists, is signed, and contains ARMv7 and ARM64 Godot libraries."
+          printf '%s\n' "$APK_CONTENTS" | grep -Fqx 'lib/armeabi-v7a/libgodot_android.so'
+          printf '%s\n' "$APK_CONTENTS" | grep -Fqx 'lib/arm64-v8a/libgodot_android.so'
+          echo "Verified signed APK with ARMv7 and ARM64 Godot libraries."
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
