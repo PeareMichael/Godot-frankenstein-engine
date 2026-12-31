@@ -3,6 +3,8 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
+const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
+const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const ISLAND_RADIUS := 18.0
 const TERRAIN_RINGS := 18
 const TERRAIN_SEGMENTS := 48
@@ -16,8 +18,13 @@ func _ready() -> void:
 	_build_surface_life()
 	_build_pond()
 	_build_props()
+	_build_survival_world()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	player.position = Vector3(0.0, _terrain_height(Vector2.ZERO) + 0.04, 0.0)
+	var resources := Node.new()
+	resources.name = "ActorResources"
+	resources.set_script(RESOURCE_SCRIPT)
+	player.add_child(resources)
 	add_child(player)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
@@ -251,6 +258,89 @@ func _build_props() -> void:
 		body.add_child(collision)
 		add_child(body)
 
+
+func _build_survival_world() -> void:
+	# A small, ready-to-use camp sits beside the starting area.
+	var camp_point := Vector2(2.8, 1.8)
+	var camp := _new_interactable("campfire", "campfire_start", camp_point)
+	var fire_mesh := MeshInstance3D.new()
+	var flame := SphereMesh.new()
+	flame.radius = 0.28
+	flame.height = 0.62
+	fire_mesh.mesh = flame
+	fire_mesh.position.y = 0.36
+	fire_mesh.material_override = _make_material(Color(1.0, 0.34, 0.06))
+	camp.add_child(fire_mesh)
+	var fire_light := OmniLight3D.new()
+	fire_light.position.y = 0.55
+	fire_light.light_color = Color(1.0, 0.42, 0.12)
+	fire_light.light_energy = 0.65
+	fire_light.omni_range = 4.0
+	camp.add_child(fire_light)
+	_add_camp_prop(camp_point + Vector2(1.1, 0.2), Vector3(0.9, 0.22, 0.28), Color(0.32, 0.19, 0.10), "LogSeat")
+	_add_camp_prop(camp_point + Vector2(-0.9, -0.2), Vector3(0.8, 0.18, 0.5), Color(0.48, 0.38, 0.25), "Bedroll")
+	# A shoreline marker is visible and targetable from the beach.
+	var fish_point := Vector2(16.0, 0.0)
+	var fishing := _new_interactable("fishing_spot", "shore_fishing_spot", fish_point)
+	var ripple := MeshInstance3D.new()
+	var ripple_mesh := CylinderMesh.new()
+	ripple_mesh.top_radius = 0.62
+	ripple_mesh.bottom_radius = 0.62
+	ripple_mesh.height = 0.025
+	ripple.mesh = ripple_mesh
+	ripple.position.y = 0.10
+	ripple.material_override = _make_material(Color(0.10, 0.48, 0.68))
+	fishing.add_child(ripple)
+	# Two harvestable trees with clear, stable world identities.
+	_new_harvest_tree(Vector2(-3.0, 4.0), "harvest_tree_oak_01")
+	_new_harvest_tree(Vector2(4.0, -4.0), "harvest_tree_oak_02")
+
+func _new_interactable(kind: String, object_id: String, point: Vector2) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.set_script(INTERACTABLE_SCRIPT)
+	body.set("stable_id", object_id)
+	body.set("interaction_kind", kind)
+	body.name = object_id
+	body.position = Vector3(point.x, _terrain_height(point), point.y)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.9
+	collision.shape = shape
+	collision.position.y = 0.45
+	body.add_child(collision)
+	add_child(body)
+	return body
+
+func _new_harvest_tree(point: Vector2, object_id: String) -> void:
+	var tree := _new_interactable("harvest_tree", object_id, point)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.13
+	trunk_mesh.bottom_radius = 0.18
+	trunk_mesh.height = 1.2
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 0.6
+	trunk.material_override = _make_material(Color(0.30, 0.19, 0.11))
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 0.68
+	crown_mesh.height = 1.0
+	crown.mesh = crown_mesh
+	crown.position.y = 1.45
+	crown.material_override = _make_material(Color(0.16, 0.39, 0.18))
+	tree.add_child(crown)
+
+func _add_camp_prop(point: Vector2, dimensions: Vector3, color: Color, object_name: String) -> void:
+	var prop := MeshInstance3D.new()
+	prop.name = object_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	prop.mesh = mesh
+	prop.position = Vector3(point.x, _terrain_height(point) + dimensions.y * 0.5, point.y)
+	prop.material_override = _make_material(color)
+	add_child(prop)
+
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -276,4 +366,4 @@ func _add_reticle() -> void:
 func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
-		print("GEN6 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
+		print("GEN7 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
