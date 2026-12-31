@@ -381,6 +381,7 @@ func _run() -> void:
 	resident.set("hunger", 90.0)
 	resident.set("hydration", 90.0)
 	resident.set("energy", 30.0)
+	resident.set("_rest_retry_clock", 0.0)
 	resident.call("_choose_goal")
 	assert(resident.get("state") == "seek_rest", "After learning, Frank must proactively seek sleep before stamina becomes critical")
 	resident.set("energy", 92.0)
