@@ -145,6 +145,20 @@ func touch_jump() -> void:
 func touch_interact() -> void:
 	_toggle_grab()
 
+func give_item_to_frank(item_id: String, amount: int = 1) -> String:
+	var frank := get_tree().get_first_node_in_group("frankenstein_resident")
+	var resources := get_node_or_null("ActorResources")
+	if frank == null or resources == null:
+		return "I can't find Frank or my inventory."
+	if global_position.distance_to(frank.global_position) > 3.5:
+		return "I need to move closer to Frank before giving him something."
+	if amount < 1 or amount > 99 or not resources.call("has", item_id, amount):
+		return "I don't have that many of this item."
+	if not frank.has_method("receive_item_from_player") or not bool(frank.call("receive_item_from_player", item_id, amount)):
+		return "Frank couldn't carry that item."
+	resources.call("remove", item_id, amount)
+	return "I gave Frank %d %s." % [amount, item_id.replace("_", " ")]
+
 func touch_throw() -> void:
 	if is_instance_valid(held_body):
 		_throw_held()
