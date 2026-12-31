@@ -38,7 +38,7 @@ func _ready() -> void:
 	_resources.name = "ActorResources"
 	_resources.set_script(RESOURCE_SCRIPT)
 	add_child(_resources)
-	var visual_scene := load("res://scenes/character_visual.tscn") as PackedScene
+	var visual_scene := load("res://scenes/frankenstein_visual.tscn") as PackedScene
 	if visual_scene != null:
 		add_child(visual_scene.instantiate())
 	_nameplate = Label3D.new()
