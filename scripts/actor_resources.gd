@@ -45,3 +45,12 @@ func get_definition(resource: String) -> Dictionary:
 
 func get_inventory_snapshot() -> Dictionary:
 	return counts.duplicate(true)
+
+func restore_inventory_snapshot(snapshot: Dictionary) -> void:
+	var restored: Dictionary = {}
+	for item_id in ITEM_DEFINITIONS.keys():
+		var amount := maxi(0, int(snapshot.get(item_id, 0)))
+		if not bool(ITEM_DEFINITIONS[item_id].get("stackable", true)):
+			amount = mini(amount, 1)
+		restored[item_id] = amount
+	counts = restored
