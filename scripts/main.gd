@@ -37,6 +37,7 @@ func _physics_process(_delta: float) -> void:
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
+	world.name = "WorldEnvironment"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
