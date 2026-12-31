@@ -42,7 +42,7 @@ func _run() -> void:
 	provider.connect("generation_failed", func(_id: int, reason: String) -> void:
 		errors["reason"] = reason
 	)
-	provider.generate_async(43, "bad context", {}, resident)
+	provider.call("generate_async", 43, "bad context", {}, resident)
 	await process_frame
 	assert(not str(errors["reason"]).is_empty(), "Invalid provider context must fail explicitly")
 	print("PASS: Gen 18 provider interface, deferred offline fallback, cancellation and error handling")
