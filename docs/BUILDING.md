@@ -6,7 +6,7 @@
 - Compatibility renderer.
 - Debug APK preset: `Android`.
 - Package ID: `com.pearemichael.godotfrankensteinengine`.
-- Minimum Android SDK: 27.
+- Uses Godot's default minimum SDK; the Xperia L3 target runs Android 8.1 / API 27.
 - ABIs: armeabi-v7a and arm64-v8a.
 
 ## Configure Godot for Android export
