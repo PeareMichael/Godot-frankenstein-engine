@@ -16,6 +16,13 @@ func attempt_sharpen_stick(actor: Node3D, stick: Node3D, stone: Node3D) -> Dicti
 	if inventory != null and inventory.has_method("add") and not bool(inventory.call("add", "sharpened_stick", 1)):
 		return {"success": false, "reason": "inventory_full"}
 	stick.set_meta("transformed", true)
+	var resource_mesh := stick.get_node_or_null("NaturalResourceMesh") as MeshInstance3D
+	if resource_mesh != null:
+		var sharpened_mesh := CylinderMesh.new()
+		sharpened_mesh.top_radius = 0.006
+		sharpened_mesh.bottom_radius = 0.065
+		sharpened_mesh.height = 0.85
+		resource_mesh.mesh = sharpened_mesh
 	stick.set_meta("tool_kind", "sharpened_stick")
 	stick.set_meta("durability", 65.0)
 	stick.set_meta("sharpness", 0.65)
