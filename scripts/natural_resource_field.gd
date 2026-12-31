@@ -82,7 +82,7 @@ func _create_resource(resource_id: String, kind: String, point: Vector2, resourc
 		mesh_instance.mesh = stick_mesh
 		mesh_instance.rotation.z = deg_to_rad(72.0)
 		var stick_shape := CapsuleShape3D.new()
-		stick_shape.radius = 0.065
+		stick_shape.radius = 0.14
 		stick_shape.height = 0.9
 		collision.shape = stick_shape
 		collision.rotation.z = deg_to_rad(72.0)
@@ -92,7 +92,7 @@ func _create_resource(resource_id: String, kind: String, point: Vector2, resourc
 		stone_mesh.height = 0.38
 		mesh_instance.mesh = stone_mesh
 		var stone_shape := SphereShape3D.new()
-		stone_shape.radius = 0.22
+		stone_shape.radius = 0.3
 		collision.shape = stone_shape
 	body.add_child(mesh_instance)
 	body.add_child(collision)
