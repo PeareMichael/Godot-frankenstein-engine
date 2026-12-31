@@ -482,7 +482,7 @@ func _build_survival_world() -> void:
 	fishing.add_child(ripple)
 	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
 	_new_harvest_tree(Vector2(21.0, -13.0), "harvest_tree_oak_02")
-	_build_fruit_tree(Vector2(13.0, 17.0))
+	_build_fruit_tree(Vector2(15.0, -10.0))
 
 func _build_fruit_tree(point: Vector2) -> void:
 	var tree := _new_interactable("fruit_tree", "fruit_tree_apple_01", point)
@@ -523,7 +523,7 @@ func _add_first_resident() -> void:
 	var resident := CharacterBody3D.new()
 	resident.name = "FirstAutonomousResident"
 	resident.set_script(load("res://scripts/autonomous_resident.gd"))
-	var spawn := Vector2(-7.0, -8.0)
+	var spawn := Vector2(-10.0, -10.0)
 	resident.position = Vector3(spawn.x, _terrain_height(spawn) + 0.06, spawn.y)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
