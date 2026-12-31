@@ -10,7 +10,8 @@ func _run() -> void:
 	var world := main_scene.instantiate()
 	root.add_child(world)
 	await process_frame
-	await physics_frame
+	for _frame in range(6):
+		await physics_frame
 	var island := world.get_node_or_null("IslandTerrain") as StaticBody3D
 	assert(island != null and island.is_in_group("island"), "Island terrain must exist")
 	assert(island.get_node_or_null("IslandCollision") != null, "Island collision must exist")
@@ -38,5 +39,12 @@ func _run() -> void:
 	assert(hud.get_child_count() > 0, "Touch HUD must construct")
 	var terrain_height: float = world.call("_terrain_height", Vector2.ZERO)
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
+	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
+	var start_position := player.global_position
+	Input.action_press("move_forward")
+	for _frame in range(30):
+		await physics_frame
+	Input.action_release("move_forward")
+	assert(player.global_position.distance_to(start_position) > 0.35, "Default D-pad movement input must move the grounded player")
 	print("PASS: Gen 6 island/ocean, world-up grounding, third-person camera, humanoid rig, perspective, touch HUD, D-pad/swipe settings, six grabbable props and reticle")
 	quit(0)
