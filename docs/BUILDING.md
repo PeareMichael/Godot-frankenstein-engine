@@ -17,11 +17,12 @@
 The GitHub Actions Android workflow exports a temporary debug-signed APK artifact. It is not a production release.
 
 ## Gen 2 touch controls
-- Default: swipe movement by dragging from the left side of the screen.
-- Look: drag on the right side of the screen.
-- Settings button: switch between swipe and D-pad movement.
-- The selected movement mode is saved in `user://settings.cfg`.
-- Jump, grab/drop and throw remain action buttons.
+- Default movement: swipe by dragging on the left side of the screen.
+- Camera look: drag on the right side of the screen.
+- Visible on-screen D-pad buttons remain displayed while swipe is the active movement method.
+- Jump, grab/drop and throw buttons remain displayed.
+- Settings menu is available on-screen to switch the active movement method between swipe and D-pad.
+- The selected movement mode is saved in `user://settings.cfg`; changing modes never hides the on-screen controls.
 
 ## Planet movement
 The prototype uses a simple spherical collision body and gravity directed towards the planet centre. The player controller aligns its local up direction to the surface normal. This is an initial low-cost planet implementation, not a terrain or orbital simulation.
@@ -29,7 +30,7 @@ The prototype uses a simple spherical collision body and gravity directed toward
 ## Device acceptance
 1. Download the Android debug artifact from the Gen 2 pull request's Actions checks.
 2. Install it on the Xperia L3.
-3. Verify launch, swipe movement, camera look, settings persistence, jump and physics interactions.
+3. Verify launch, default swipe movement, visible D-pad/action buttons, camera look, settings persistence, jump and physics interactions.
 4. Walk around the planet and check that gravity and orientation remain stable.
 5. Check crashes, touch overlap, frame pacing, memory and thermal behaviour.
 
