@@ -17,6 +17,7 @@ func setup(player: Node) -> void:
 	target_player.call("set_control_mode", mode)
 
 	var root := Control.new()
+	root.name = "TouchRoot"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
