@@ -14,6 +14,7 @@ const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affordance.gd")
 const WORLD_STATE_MANAGER_SCRIPT = preload("res://scripts/world_state_manager.gd")
+const NATURAL_RESOURCE_FIELD_SCRIPT = preload("res://scripts/natural_resource_field.gd")
 
 const METRES_PER_UNIT := 1.0
 const PLAYER_HEIGHT := 1.8
@@ -45,6 +46,10 @@ func _ready() -> void:
 	_build_island()
 	_build_ocean()
 	_build_props()
+	var gen16_resource_field := Node3D.new()
+	gen16_resource_field.name = "Gen16NaturalResources"
+	gen16_resource_field.set_script(NATURAL_RESOURCE_FIELD_SCRIPT)
+	add_child(gen16_resource_field)
 	_build_survival_world()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	var spawn_point := Vector2(3.5, -5.5)
