@@ -471,7 +471,7 @@ func _run() -> void:
 	for material_candidate in world.get_tree().get_nodes_in_group("natural_resources"):
 		var candidate_observation: Dictionary = material_candidate.call("get_observation", resident)
 		var candidate_id := str(candidate_observation.get("id", ""))
-		var candidate_distance := resident.global_position.distance_to(material_candidate.global_position)
+		var candidate_distance: float = float(resident.global_position.distance_to(material_candidate.global_position))
 		var candidate_observed := bool(resident.call("_has_observed_available_resource", material_candidate))
 		print("GEN19 experiment candidate: id=%s kind=%s distance=%.2f observed_available=%s" % [candidate_id, str(candidate_observation.get("material_kind", "")), candidate_distance, candidate_observed])
 	var material_experiment_succeeded := bool(resident.call("_try_autonomous_material_experiment"))
