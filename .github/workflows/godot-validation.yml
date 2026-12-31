@@ -12,6 +12,7 @@ on:
       - feature/gen17-conversation-intelligence
       - feature/gen18-local-ai-runtime
       - feature/gen18b-litertlm-runtime-spike
+      - feature/gen19-integrated-local-ai-new-world
   pull_request:
     paths:
       - "project.godot"
@@ -98,3 +99,12 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 18 provider interface, deferred offline fallback, cancellation and error handling" /tmp/gen18-provider.log
+      - name: Verify Gen 19 resource-only starting world
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen19_resource_world_test.gd --quit-after 2400 2>&1 | tee /tmp/gen19-resource-world.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen19-resource-world.log; then
+            echo "Gen 19 resource-only world test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 19 resource-only new world" /tmp/gen19-resource-world.log
