@@ -8,20 +8,47 @@ var _phase := 0.0
 func _ready() -> void:
 	_build_rig()
 
+var _was_grounded := true
+var _landing_time := 0.0
+
 func _process(delta: float) -> void:
 	var actor := get_parent() as CharacterBody3D
 	if actor == null or skeleton == null:
 		return
 	var speed := Vector2(actor.velocity.x, actor.velocity.z).length()
+	var grounded := actor.is_on_floor()
+	var carrying := is_instance_valid(actor.get("held_body"))
 	if speed > 0.15:
-		_phase += delta * (7.0 if speed > 3.0 else 4.5)
+		_phase += delta * (9.0 if speed > 3.0 else 6.0)
 	else:
-		_phase = move_toward(_phase, 0.0, delta * 2.0)
-	var swing := sin(_phase) * clampf(speed / 4.5, 0.0, 1.0) * 0.48
-	_set_pose("upper_leg.L", Vector3.RIGHT, swing)
-	_set_pose("upper_leg.R", Vector3.RIGHT, -swing)
-	_set_pose("upper_arm.L", Vector3.RIGHT, -swing * 0.65)
-	_set_pose("upper_arm.R", Vector3.RIGHT, swing * 0.65)
+		_phase += delta * 1.8
+	if _was_grounded and not grounded:
+		_landing_time = 0.0
+	elif not _was_grounded and grounded:
+		_landing_time = 0.22
+	if _landing_time > 0.0:
+		_landing_time = maxf(0.0, _landing_time - delta)
+	_was_grounded = grounded
+	var moving := clampf(speed / 4.5, 0.0, 1.0)
+	var swing := sin(_phase) * moving * (0.48 if speed < 3.0 else 0.62)
+	var airborne := not grounded
+	var landing := _landing_time / 0.22
+	var leg_tuck := 0.42 if airborne else 0.0
+	var carry_arm := -0.85 if carrying else 0.0
+	skeleton.reset_bone_poses()
+	_set_pose("upper_leg.L", Vector3.RIGHT, swing + leg_tuck + landing * 0.24)
+	_set_pose("upper_leg.R", Vector3.RIGHT, -swing + leg_tuck + landing * 0.24)
+	_set_pose("lower_leg.L", Vector3.RIGHT, -leg_tuck * 0.7)
+	_set_pose("lower_leg.R", Vector3.RIGHT, -leg_tuck * 0.7)
+	_set_pose("upper_arm.L", Vector3.RIGHT, carry_arm - swing * 0.65 + (0.5 if airborne else 0.0))
+	_set_pose("upper_arm.R", Vector3.RIGHT, carry_arm + swing * 0.65 + (0.5 if airborne else 0.0))
+	_set_pose("lower_arm.L", Vector3.RIGHT, 0.25 if carrying else 0.0)
+	_set_pose("lower_arm.R", Vector3.RIGHT, 0.25 if carrying else 0.0)
+	_set_pose("spine", Vector3.RIGHT, sin(_phase * 0.5) * (0.025 if speed < 0.15 else 0.0) - landing * 0.12)
+	_set_pose("head", Vector3.RIGHT, -landing * 0.08)
+	if speed > 0.12:
+		var facing := atan2(actor.velocity.x, actor.velocity.z)
+		rotation.y = lerp_angle(rotation.y, facing, minf(1.0, delta * 9.0))
 
 func _build_rig() -> void:
 	skeleton = Skeleton3D.new()
