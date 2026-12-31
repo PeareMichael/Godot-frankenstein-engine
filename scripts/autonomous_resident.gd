@@ -104,6 +104,13 @@ func _process(delta: float) -> void:
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
 		_move_to_explore_target(delta)
+	elif state == "rest":
+		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
+		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
+		energy = minf(100.0, energy + 4.0 * delta)
+		if energy >= 65.0:
+			state = "idle"
+			_remember("I rested and recovered my energy.")
 	elif state == "approach_player":
 		_move_toward_player()
 	if _save_clock >= 30.0:
@@ -139,19 +146,22 @@ func _scan_world() -> void:
 		_world_facts.erase(_world_facts.keys()[0])
 
 func _choose_goal() -> void:
-	if state in ["collect_food", "eat", "approach_player"]:
+	if state in ["collect_food", "eat", "approach_player", "rest"]:
 		return
 	if hunger <= 65.0:
 		state = "seek_food"
 		if not is_instance_valid(target):
 			_select_food()
 		return
+	if energy < 25.0:
+		state = "rest"
+		return
 	if state == "seek_food":
 		state = "idle"
 		target = null
 	if _explore_clock <= 0.0:
-		_explore_clock = 4.0 + _rng.randf_range(0.0, 4.0)
-		_explore_target = global_position + Vector3(_rng.randf_range(-5.0, 5.0), 0.0, _rng.randf_range(-5.0, 5.0))
+		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
+		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
 		_explore_target.x = clampf(_explore_target.x, -27.0, 27.0)
 		_explore_target.z = clampf(_explore_target.z, -27.0, 27.0)
 		state = "explore"
@@ -240,6 +250,9 @@ func receive_player_message(message: String) -> String:
 	if cleaned.is_empty():
 		return ""
 	_remember("The player told me: " + cleaned.left(150))
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
+		state = "approach_player"
 	var reply := _make_contextual_reply(cleaned)
 	say(reply)
 	return reply
@@ -293,6 +306,7 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> void:
 	var config := ConfigFile.new()
+	config.set_value("meta", "schema_version", 1)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
@@ -305,6 +319,8 @@ func _save_memory() -> void:
 func _load_memory() -> void:
 	var config := ConfigFile.new()
 	if config.load(MEMORY_PATH) != OK:
+		return
+	if int(config.get_value("meta", "schema_version", 0)) != 1:
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
