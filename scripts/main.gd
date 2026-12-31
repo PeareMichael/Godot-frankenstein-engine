@@ -260,6 +260,7 @@ func _add_reticle() -> void:
 	var overlay := CanvasLayer.new()
 	var reticle := Label.new()
 	reticle.text = "+"
+	reticle.add_to_group("interaction_reticle")
 	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	reticle.set_anchors_preset(Control.PRESET_CENTER)
