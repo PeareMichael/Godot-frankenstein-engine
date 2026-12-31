@@ -18,7 +18,7 @@ extends CharacterBody3D
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
-@onready var interaction_ray: RayCast3D = $CameraPivot/SpringArm3D/Camera3D/InteractionRay
+@onready var interaction_ray: RayCast3D = $CameraPivot/InteractionRay
 
 var held_body: RigidBody3D
 var control_mode := "dpad"
@@ -33,7 +33,7 @@ var recovery_rotation := Vector3.ZERO
 func _ready() -> void:
 	add_to_group("player")
 	interaction_ray.add_exception(self)
-	interaction_ray.target_position = Vector3(0.0, 0.0, -(spring_arm.spring_length + interaction_reach))
+	interaction_ray.target_position = Vector3(0.0, 0.0, -interaction_reach)
 	up_direction = Vector3.UP
 	floor_snap_length = 0.35
 	floor_constant_speed = true

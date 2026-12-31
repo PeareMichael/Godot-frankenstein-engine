@@ -41,7 +41,7 @@ func _run() -> void:
 	assert(player.camera_pivot.rotation.x < -0.1, "Opening camera must look down enough to frame the island and camp")
 	assert(absf(absf(player.rotation.y) - PI) < 0.01, "Player must initially face the central camp")
 	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
-	assert(player.interaction_ray.target_position.length() >= spring_arm.spring_length + 3.5, "Interaction ray must reach from the offset camera to objects in front of the player")
+	assert(player.interaction_ray.target_position.length() >= 3.5, "Interaction ray must cover the configured forward interaction reach from the player head")
 	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
 	assert(player.camera.near <= 0.1 and player.camera.far >= 200.0, "Camera must see the expanded island")
 	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
