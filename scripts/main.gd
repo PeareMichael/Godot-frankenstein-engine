@@ -30,12 +30,13 @@ const TRAIL_SEGMENT_LENGTH := 3.5
 const TRAIL_WIDTH := 1.7
 const SHELTER_POST_HEIGHT := 2.5
 
+var _material_cache: Dictionary = {}
+
 func _ready() -> void:
+	var startup_started := Time.get_ticks_msec()
 	_build_environment()
 	_build_island()
 	_build_ocean()
-	_build_surface_life()
-	_build_pond()
 	_build_props()
 	_build_survival_world()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
@@ -55,6 +56,13 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
+	print("GEN9 WORLD: playable_core_ready_ms=%d" % (Time.get_ticks_msec() - startup_started))
+	# Let the player and controls render before adding non-essential decorative nodes.
+	await get_tree().process_frame
+	var decoration_started := Time.get_ticks_msec()
+	_build_surface_life()
+	_build_pond()
+	print("GEN9 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
@@ -680,9 +688,13 @@ func _add_reticle() -> void:
 	add_child(overlay)
 
 func _make_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html(true)
+	if _material_cache.has(key):
+		return _material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 1.0
+	_material_cache[key] = material
 	return material
 
 func _print_island_diagnostics(player: CharacterBody3D) -> void:
