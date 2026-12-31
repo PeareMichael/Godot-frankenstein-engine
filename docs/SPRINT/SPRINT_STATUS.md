@@ -1,29 +1,38 @@
-# Gen 2 Sprint Status
+# Godot Frankenstein Engine — Sprint Status
 
-## Goal
-Deliver a playable Android debug APK with a small spherical planet, planet-relative movement, swipe controls and a simple settings menu. Minimum physical target: Sony Xperia L3 / Android 8.1 (API 27).
+## Active generation: Gen 7 — Living Island Survival
 
-## Implemented in the Gen 2 branch
-- [x] Separate branch from the Gen 1 prototype.
-- [x] Low-cost spherical planet mesh and collision.
-- [x] Player radial gravity and surface-relative orientation.
-- [x] Left-side swipe movement and right-side swipe camera look.
-- [x] Settings menu to switch between swipe and D-pad.
-- [x] Local persistence for selected movement mode.
-- [x] Jump and grab/carry/drop/throw code retained.
-- [x] Six simple grabbable objects on the planet.
-- [x] Automated checks expanded for planet, controls, settings and interactions.
-- [x] Android APK workflow changed to run on pull requests/manual dispatch only, avoiding duplicate push + pull-request APK builds.
+Status: IN PROGRESS. Owner start approval received on 2026-12-31.
 
-## Verification pending
-- [ ] Godot 4.8 project import and script parsing on the Gen 2 branch.
-- [ ] Main scene and planet smoke test.
-- [ ] Touch/settings/interaction automated test.
-- [ ] Android debug APK export and archive verification.
-- [ ] Owner installation and physical Xperia L3 acceptance.
+- Branch: `feature/gen7-living-character-animation`
+- Base: Gen 6 commit `4d869da2cd3902a898934e80f5f0883969662073`
+- Draft PR: [#7 — Gen 7: Living Island Survival](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/7)
+- Gen 6 PR #6 remains open, draft and unchanged.
 
-## Important limitation
-The planet is a simple sphere with basic surface patches. This is not yet a detailed procedural world. Automated CI evidence does not establish physical-device performance or acceptance.
+## Implemented checkpoint
 
-## Approval boundary
-No merge, production signing, release, publication, deployment or device installation has occurred.
+- [x] Actor-owned session resource ledger for wood, raw fish and cooked fish.
+- [x] Shared actor-oriented interaction contract with structured observations.
+- [x] Shoreline fishing spot and cooldown.
+- [x] Two harvestable trees; three interactions each, two wood yielded on depletion.
+- [x] Ready-built, already-lit campsite, log seat/bedroll props and cooking timer.
+- [x] Responsive procedural character animation states layered over the existing 18-bone rig.
+- [x] Contextual touch interaction and compact resource readout.
+- [x] Gen 7 smoke-test coverage and Gen 7 Android artifact naming.
+
+## Verification
+
+- [x] Godot 4.8 import/resource validation.
+- [x] Main scene headless smoke test.
+- [x] Gen 7 automated test: resource ledger, fishing cooldown, tree depletion, cooking completion and shared interaction methods.
+- [ ] Android debug APK export and archive verification (workflow running).
+- [ ] Owner installation and physical Xperia L3 / Android 8.1 acceptance.
+
+Latest confirmed Godot validation run: `52904736749` — SUCCESS.
+
+## Boundaries
+
+- The former Gen 8 survival scope is absorbed into Gen 7; there is no separate Gen 8 implementation sprint for these features.
+- Future AI agent, autonomous decision-making and navigation are not implemented; only the AI-ready world interaction contract is included.
+- No merge, production signing, release, publication, deployment or installation.
+- CI evidence does not establish physical-device acceptance.
