@@ -469,6 +469,9 @@ func release_held_object(remember_result: bool = true) -> bool:
 	body.sleeping = false
 	body.linear_velocity = velocity * 0.25
 	body.angular_velocity = Vector3.ZERO
+	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
+	if world_state_manager != null and world_state_manager.has_method("save_object"):
+		world_state_manager.call("save_object", body)
 	held_body = null
 	target = null
 	state = "idle"
