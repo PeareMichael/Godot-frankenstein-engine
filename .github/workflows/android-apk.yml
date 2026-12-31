@@ -1,6 +1,6 @@
 name: Android debug APK
 
-# Gen5 artifact names start with the generation identifier.
+# Generation-first artifact naming is mandatory.
 on:
   workflow_dispatch:
   pull_request:
@@ -74,7 +74,7 @@ jobs:
           test -n "$SOURCE_APK"
           test -s "$SOURCE_APK"
           mkdir -p build/artifacts
-          APK="build/artifacts/Gen5-Godot-Frankenstein-Engine.apk"
+          APK="build/artifacts/Gen6-Godot-Frankenstein-Engine.apk"
           cp "$SOURCE_APK" "$APK"
           unzip -t "$APK"
           echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
@@ -82,7 +82,7 @@ jobs:
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Gen5-Godot-Frankenstein-Engine-Android
-          path: build/artifacts/Gen5-Godot-Frankenstein-Engine.apk
+          name: Gen6-Godot-Frankenstein-Engine-Android
+          path: build/artifacts/Gen6-Godot-Frankenstein-Engine.apk
           if-no-files-found: error
           retention-days: 7
