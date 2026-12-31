@@ -31,6 +31,7 @@ const TRAIL_WIDTH := 1.7
 const SHELTER_POST_HEIGHT := 2.5
 
 var _material_cache: Dictionary = {}
+var _player: CharacterBody3D
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
@@ -49,6 +50,7 @@ func _ready() -> void:
 	player.add_child(resources)
 	resources.call("add", "fishing_rod", 1)
 	add_child(player)
+	_player = player
 	_add_first_resident()
 
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
@@ -70,9 +72,8 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	# Last-resort recovery also covers bodies that miss the deep-water trigger.
-	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
-	if player != null and player.global_position.y < -14.0:
-		player.call("recover_from_fall")
+	if _player != null and _player.global_position.y < -14.0:
+		_player.call("recover_from_fall")
 
 func _smoothstep(edge_a: float, edge_b: float, value: float) -> float:
 	var t := clampf((value - edge_a) / maxf(edge_b - edge_a, 0.0001), 0.0, 1.0)
