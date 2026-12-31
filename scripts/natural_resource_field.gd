@@ -17,7 +17,15 @@ func _ready() -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RESOURCE_SEED
-	var placed := 0
+	# Keep one small natural wood/stone cluster so Frank can discover the
+	# relationship between materials and experiment without starter equipment.
+	var paired_wood_point := Vector2(-4.0, 3.3)
+	var paired_stone_point := Vector2(-2.5, 3.3)
+	_placed_points.append(paired_wood_point)
+	_placed_points.append(paired_stone_point)
+	_create_resource("gen19_natural_wood_001", "wood", paired_wood_point, 0.46, 18.0, 42.0, float(world.call("_terrain_height", paired_wood_point)))
+	_create_resource("gen19_natural_stone_002", "stone", paired_stone_point, 1.2, 70.0, 80.0, float(world.call("_terrain_height", paired_stone_point)))
+	var placed := 2
 	var attempts := 0
 	while placed < RESOURCE_COUNT and attempts < MAX_PLACEMENT_ATTEMPTS:
 		attempts += 1
