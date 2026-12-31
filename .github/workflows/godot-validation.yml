@@ -52,4 +52,4 @@ jobs:
             echo "Gen 11 / Gen 10 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions" /tmp/gen10-smoke.log
+          grep -q "PASS: Gen 12 hunger, hydration, stamina sleep, pass-out/death, inventory persistence and Gen 11/10/9/8/7 regressions" /tmp/gen10-smoke.log
