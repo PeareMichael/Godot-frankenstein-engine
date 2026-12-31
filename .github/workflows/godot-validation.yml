@@ -12,7 +12,7 @@ on:
       - ".github/workflows/godot-validation.yml"
 
 concurrency:
-  group: godot-validation-${{ github.event.pull_request.number || github.ref }}
+  group: godot-validation-gen10-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
