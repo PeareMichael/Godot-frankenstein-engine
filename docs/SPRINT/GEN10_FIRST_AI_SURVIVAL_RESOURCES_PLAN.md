@@ -1,7 +1,7 @@
-# Gen 10 — First AI, Survival Resources & Compact Island (60-minute sprint)
+# Gen 10 — First AI, Survival Resources & Compact Island (70-minute sprint)
 
 ## Status
-**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation. This 60-minute plan supersedes the earlier 20-minute preparation.
+**Implementation authorised and started by the owner.** This 70-minute plan supersedes the earlier 60-minute preparation.
 
 ## Goal
 Deliver the first small autonomous AI and a reusable resource/inventory foundation. The AI experiences hunger, chooses a nearby edible resource, approaches it, collects it through the same actor interaction contract used by the player, and eats it. The player starts with a fishing rod and can catch fish from a real inland pond. The island becomes more compact without changing the metre scale of the player, buildings, props or interactions.
@@ -54,7 +54,7 @@ Extend `ActorResources` with safe add/remove/has/count/consume and tool-check op
 - Add one clearly identifiable fruit-bearing tree with visible fruit and a shared interactable action. Fruit can be depleted; use a simple restock timer or fixed stock with clear behaviour. Existing wood trees continue working independently.
 - Keep the campfire's raw-fish-to-cooked-fish flow intact.
 
-## 60-minute implementation workload
+## 70-minute implementation workload
 
 ### 00:00–05:00 — Integration gate and baseline protection
 - Confirm branch head, Gen 9 source equivalence and working directory/project import.
@@ -102,7 +102,16 @@ Extend `ActorResources` with safe add/remove/has/count/consume and tool-check op
 - Confirm both ARMv7 and ARM64 remain selected and Compatibility renderer remains configured.
 - Update Android workflow output/artifact names to `Gen10-Godot-Frankenstein-Engine.apk` and `Gen10-Godot-Frankenstein-Engine-Android`; verify APK archive integrity before upload.
 - Start the Android debug build workflow. CI may finish after the 60-minute implementation window; report its actual state and wait for evidence rather than claiming an APK prematurely.
-- Physical Xperia L3 / Android 8.1 installation, visuals, AI movement, fishing touch interaction, frame rate, memory and thermal checks remain owner acceptance.
+
+### 60:00–70:00 — Optimisation and extended verification
+- Measure available startup/import/build timings and record the exact environment; do not claim runtime gains without repeatable measurements.
+- Inspect AI update cadence, target-query frequency and scene traversal; remove unnecessary per-frame scans and avoid allocations in hot paths.
+- Review procedural mesh/material reuse, physics-body count, collision complexity, render workload and memory-risk additions. Keep changes low-risk and preserve Compatibility renderer.
+- Exercise edge cases: empty fruit stock, depleted fruit target, no food, missing fishing rod, empty pond stock, repeated interactions, inventory underflow and actor removal during timers.
+- Re-run the broadest practical Gen 7/8/9/10 automated regression suite, Godot import/main-scene smoke and Android preset/ABI checks.
+- Verify APK archive integrity and artifact metadata if CI has completed; otherwise report pending workflow status and continue monitoring.
+- Produce an evidence-backed sprint report with weighted completion, measured timings, optimisation changes, test outcomes, build/artifact links, unresolved risks and owner-device checks.
+- Physical Xperia L3 / Android 8.1 frame-time, memory, thermal, visual and touch acceptance remains owner testing.
 
 ## Acceptance criteria
 1. Island is approximately 84 m across, with the same 1 m/unit scale and unchanged player/building/prop dimensions.
