@@ -448,6 +448,13 @@ func _run() -> void:
 	assert(resident.call("release_held_object", true), "Frank must be able to release a carried object")
 	assert(resident.get("held_body") == null and not test_object.freeze and resident.get("state") == "idle", "Released objects must return to the physics simulation and Frank must return to idle")
 	assert(resident.call("_save_memory"), "Frank's physical interaction memory must be persistable")
+	var saved_object_position := test_object.position
+	test_object.position = saved_object_position + Vector3(3.0, 0.0, 0.0)
+	var reloaded_world_state := Node.new()
+	reloaded_world_state.set_script(load("res://scripts/world_state_manager.gd"))
+	world.add_child(reloaded_world_state)
+	assert(reloaded_world_state.call("restore_object", test_object), "World state must restore a moved object's saved position after loading a fresh manager")
+	assert(test_object.position.distance_to(saved_object_position) < 0.01, "Moved physical objects must retain their positions across world-state reload")
 	resident.set("hunger", 0.0)
 	resident.call("_process", 0.1)
 	assert(resident.get("survival_status") == "dead", "Hunger reaching zero must permanently kill Frank")
