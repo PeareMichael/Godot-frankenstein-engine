@@ -21,7 +21,8 @@ extends CharacterBody3D
 @onready var interaction_ray: RayCast3D = $CameraPivot/InteractionRay
 
 var held_body: RigidBody3D
-var control_mode := "dpad"
+var control_mode := "joystick"
+var virtual_joystick_input := Vector2.ZERO
 var movement_touch_id := -1
 var look_touch_id := -1
 var movement_origin := Vector2.ZERO
@@ -84,7 +85,8 @@ func recover_from_fall() -> void:
 	velocity = Vector3.ZERO
 
 func set_control_mode(mode: String) -> void:
-	control_mode = "dpad" if mode == "dpad" else "swipe"
+	control_mode = mode if mode in ["joystick", "dpad", "swipe"] else "joystick"
+	virtual_joystick_input = Vector2.ZERO
 	_reset_touch_state()
 	_release_movement_actions()
 
@@ -95,6 +97,7 @@ func _notification(what: int) -> void:
 
 func _reset_touch_state() -> void:
 	swipe_move = Vector2.ZERO
+	virtual_joystick_input = Vector2.ZERO
 	movement_touch_id = -1
 	look_touch_id = -1
 
@@ -146,8 +149,15 @@ func touch_throw() -> void:
 	if is_instance_valid(held_body):
 		_throw_held()
 
+func set_virtual_joystick_input(value: Vector2) -> void:
+	virtual_joystick_input = value.limit_length(1.0)
+
 func _movement_input() -> Vector2:
-	return swipe_move if control_mode == "swipe" else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if control_mode == "joystick":
+		return virtual_joystick_input
+	if control_mode == "swipe":
+		return swipe_move
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 func _movement_direction(input_vector: Vector2) -> Vector3:
 	var forward := -global_basis.z
