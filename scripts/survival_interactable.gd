@@ -24,8 +24,12 @@ func can_interact(actor: Node) -> bool:
 
 func get_interaction_prompt(actor: Node) -> String:
 	if not can_interact(actor):
-		if interaction_kind == "campfire" and is_cooking:
-			return "Cooking..."
+		if interaction_kind == "campfire":
+			return "COOKING..." if is_cooking else "NEED RAW FISH"
+		if interaction_kind == "fishing_spot":
+			return "FISHING..."
+		if interaction_kind == "harvest_tree" and depleted:
+			return "DEPLETED"
 		return "Unavailable"
 	match interaction_kind:
 		"fishing_spot": return "FISH"
