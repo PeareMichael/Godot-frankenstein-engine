@@ -53,13 +53,14 @@ func get_interaction_prompt(actor: Node) -> String:
 
 func get_observation(actor: Node) -> Dictionary:
 	var resources := _resources_for(actor)
+	var available := can_interact(actor)
 	var actions: Array[String] = []
-	if can_interact(actor):
+	if available:
 		actions.append("interact")
 	return {
 		"id": stable_id,
 		"kind": interaction_kind,
-		"available": can_interact(actor),
+		"available": available,
 		"actions": actions,
 		"remaining_hits": remaining_hits if interaction_kind == "harvest_tree" else 0,
 		"fruit_stock": fruit_stock if interaction_kind == "fruit_tree" else 0,
@@ -118,12 +119,6 @@ func _finish_cooking(actor: Node) -> void:
 
 
 func _hide_one_stock_visual(prefix: String) -> void:
-	for child in get_children():
-		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
-			child.visible = false
-			return
-
-func _hide_one_visual(prefix: String) -> void:
 	for child in get_children():
 		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
 			child.visible = false
