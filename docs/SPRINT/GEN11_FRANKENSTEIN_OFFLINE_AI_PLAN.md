@@ -32,6 +32,18 @@ Create FRANKENSTEIN, the first named, persistent, autonomous AI resident of the 
   - sherpa-onnx project: https://github.com/k2-fsa/sherpa-onnx
   - Godot Android plugin / native integration documentation: https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html
 
+
+## Initial senses and player communication (owner-confirmed)
+FRANKENSTEIN begins with exactly three sensory/communication channels:
+1. **Sight** — structured visual-world perception through Godot world data and bounded visibility/physics queries. He identifies nearby objects, resources, actors, locations and relevant changes. This is not camera-image neural vision.
+2. **Speech** — his output channel. His words appear in an in-world speech bubble associated with his character, positioned/readable above or near his head. The bubble must wrap text, remain readable on the target screen, avoid excessive screen occupation and disappear or update predictably.
+3. **Hearing (text-based initially)** — his input channel. Text submitted by the player through the HUD chat interface is treated as heard language. The initial implementation does not require microphone access, audio capture or speech recognition.
+The architecture must keep sensory channels modular so actual audio hearing and the two remaining human senses can be added later without replacing the cognitive core. Do not add microphone/audio native dependencies in this sprint.
+
+**Player communication UI:** add a touch-friendly Chat option to the existing player HUD. Opening it presents a compact conversation panel with message history, a text-entry field and a send action; closing it returns to gameplay without losing the conversation. Sent player text is delivered to FRANKENSTEIN's text-hearing/input adapter. His context-grounded reply is shown in his world speech bubble and, where useful, mirrored in the chat history. Chat must not steal movement controls when closed, and touch targets must suit the Xperia L3 screen.
+
+**Conversation behaviour:** responses use identity/persona, current observations, needs and bounded memories. He should distinguish what he has actually observed, what the player told him, what he remembers and what he does not know. Support greetings, questions about his current activity, comments about known surroundings, recall of shared events and simple follow-up exchanges. No claim of literal audio hearing in this first version.
+
 ## Architecture decision: build a real offline cognitive agent first
 Use a small, modular, deterministic cognitive architecture as the always-available brain. This is the reliable path for the target phone and gives FRANKENSTEIN meaningful agency even when no generative model is available.
 
@@ -91,19 +103,20 @@ The sprint clock starts only after Gen 10 has been implemented sufficiently and 
 - Add interruption, failure recovery, target loss and cooldown handling so he does not oscillate or repeatedly attempt impossible actions.
 - Ensure he can continue acting without player prompts and without internet.
 
-### 43–50 — Humanistic interaction layer
-- Add a small contextual dialogue system using persona + current needs + recent memories + nearby world facts.
-- Responses must be grounded in facts he actually knows; no invented observations or claims of seeing/hearing events he did not perceive.
-- Support a small set of meaningful exchanges: greeting, asking about current goal/need, commenting on known surroundings, recalling a recent shared event and acknowledging help.
-- Keep dialogue authored/local in this sprint. Add a clean optional "language model provider" interface, but do not make a generative model a runtime requirement.
-- Text chat first; offline speech recognition/synthesis is deferred unless an already-vetted, API-27-compatible, ABI-complete integration is pre-staged and measured.
+### 43–52 — Speech output, text hearing and player chat
+- Implement FRANKENSTEIN's speech-output adapter and an in-world speech bubble attached to his character. Ensure readable wrapping, sensible duration/update behaviour, camera-facing presentation and conservative screen-space size.
+- Add a touch-friendly Chat entry on the existing player HUD; create a compact panel with conversation history, text input, send and close actions.
+- Route player-submitted text through a text-hearing/input adapter into the same conversation/intent layer used by future audio hearing. No microphone or audio recognition is required now.
+- Generate replies from persona, current observations, needs and recent memory; clearly distinguish player-provided information from direct sight observations and remembered facts.
+- Mirror relevant replies into chat history while keeping the speech bubble as his visible in-world speech.
+- Keep the dialogue engine local and deterministic/context-grounded. An optional language-model provider interface may be retained, but no model or network service is required.
 
-### 50–56 — Verification and regression
-- Automated tests: nameplate text and camera-facing behaviour; no player input/camera/HUD leakage; perception sees available nearby resources but not distant/occluded ones; stale facts decay; need values evolve; goal scoring changes with need/personality; action uses shared interaction contract; failed action recovers; episodic memory persists/reloads; dialogue is grounded in memory/world facts; network-disabled operation has no missing-service errors.
+### 52–57 — Verification and regression
+- Automated tests: nameplate text and camera-facing behaviour; no player input/camera/HUD leakage; sight observations include nearby visible resources but exclude distant/occluded targets; stale facts decay; need values evolve; goal scoring changes with need/personality; action uses shared interaction contract; failed action recovers; episodic memory persists/reloads; text input reaches the text-hearing adapter; HUD chat opens/closes and sends messages; replies appear in the speech bubble and chat history; bubble wrapping/lifetime works; dialogue distinguishes observed, remembered and player-told facts; network-disabled operation has no missing-service errors.
 - Re-run Gen 10 survival/resource tests and Gen 7–9 movement, touch, camera, collision, fishing/cooking and prop regressions.
 - Check bounded memory growth, bounded observation frequency and no expensive per-frame full-world scans.
 
-### 56–60 — Android delivery
+### 57–60 — Android delivery
 - Run Godot 4.8 import/headless validation and Android export-preset checks.
 - Start Android debug APK workflow with filename `Gen11-Godot-Frankenstein-Engine.apk` and artifact name beginning `Gen11-`.
 - Verify APK archive and artifact upload. CI may complete after the 60-minute implementation window; report actual status.
@@ -127,14 +140,15 @@ Gen 11 is complete only when:
 3. His supported needs and stable personality traits influence his decisions.
 4. He selects and performs at least two different useful goals autonomously using real world interactions.
 5. He remembers relevant past events across save/load.
-6. He can acknowledge/interact with the player using context-grounded responses.
-7. He continues operating with networking disabled.
-8. Existing player gameplay and Gen 10 systems remain intact.
-9. Godot validation passes and a correctly named Gen 11 Android APK is built and uploaded.
-10. Device performance and offline operation are clearly labelled as automated or physically tested; no unverified claim of Xperia L3 compatibility.
+6. He can acknowledge/interact with the player using context-grounded responses; his speech appears in an in-world bubble and the player can message him through the HUD chat option (text-based hearing).
+7. His initial three channels work: sight, speech output and text-based hearing/input. The sensory architecture permits future expansion to audio hearing and the other two senses.
+8. He continues operating with networking disabled.
+9. Existing player gameplay and Gen 10 systems remain intact.
+10. Godot validation passes and a correctly named Gen 11 Android APK is built and uploaded.
+11. Device performance and offline operation are clearly labelled as automated or physically tested; no unverified claim of Xperia L3 compatibility.
 
 ## Priority and fallback order
-1. Must deliver: named AI actor, offline perception/world model, needs/personality, autonomous goal selection/action through real interfaces, persistent memory, context-grounded text interaction.
+1. Must deliver: named AI actor, offline perception/world model, needs/personality, autonomous goal selection/action through real interfaces, persistent memory, context-grounded text interaction through the HUD chat, with speech-bubble output and text-based hearing input.
 2. If time is tight: keep one perception radius, three needs, three personality traits, a small bounded episodic memory and two autonomous goals. Preserve save/load and regression tests.
 3. Optional only: LLM dialogue provider, speech input/output, image-based vision, advanced pathfinding, multi-agent society and model training.
 4. Never sacrifice API-27 compatibility, offline operation, save safety, existing gameplay or a runnable Android build to squeeze in an unverified model.
