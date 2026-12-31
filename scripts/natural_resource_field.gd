@@ -13,11 +13,11 @@ func _create_resource(resource_id: String, kind: String, offset: Vector3, resour
 	var body := RigidBody3D.new()
 	body.name = resource_id
 	body.set_script(RESOURCE_SCRIPT)
-	body.stable_resource_id = resource_id
-	body.material_kind = kind
-	body.material_mass = resource_mass
-	body.hardness = resource_hardness
-	body.durability = resource_durability
+	body.set("stable_resource_id", resource_id)
+	body.set("material_kind", kind)
+	body.set("material_mass", resource_mass)
+	body.set("hardness", resource_hardness)
+	body.set("durability", resource_durability)
 	body.mass = resource_mass
 	body.position = offset
 	var mesh_instance := MeshInstance3D.new()
