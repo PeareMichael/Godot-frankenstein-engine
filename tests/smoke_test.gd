@@ -33,7 +33,8 @@ func _run() -> void:
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
 	assert(player.camera.near <= 0.1 and player.camera.far >= 200.0, "Camera must see the expanded island")
-	var capsule := player.get_node("CollisionShape3D").shape as CapsuleShape3D
+	var player_collision := player.get_node("CollisionShape3D") as CollisionShape3D
+	var capsule := player_collision.shape as CapsuleShape3D
 	assert(is_equal_approx(capsule.height, 1.8), "Player remains the 1.8 m scale reference")
 	var skeleton := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 	assert(skeleton != null and skeleton.get_bone_count() >= 18, "Reusable humanoid skeleton must exist")
@@ -44,11 +45,13 @@ func _run() -> void:
 	var decorative_trees := get_nodes_in_group("decorative_tree")
 	assert(decorative_trees.size() >= 12, "Island must have a meaningful population of correctly scaled trees")
 	var first_tree := decorative_trees[0] as Node3D
-	var tree_trunk := first_tree.get_child(0).mesh as CylinderMesh
+	var tree_trunk_mesh := first_tree.get_child(0) as MeshInstance3D
+	var tree_trunk := tree_trunk_mesh.mesh as CylinderMesh
 	assert(tree_trunk.height >= 3.0, "Decorative trees must be substantially taller than the player torso")
 	var harvest_tree := world.get_node("harvest_tree_oak_01")
 	assert(harvest_tree.is_in_group("harvestable_tree"), "Harvestable trees must remain distinct interactables")
-	assert((harvest_tree.get_node("HarvestTrunk").mesh as CylinderMesh).height >= 3.0, "Harvestable trees must use world scale")
+	var harvest_trunk := harvest_tree.get_node("HarvestTrunk") as MeshInstance3D
+	assert((harvest_trunk.mesh as CylinderMesh).height >= 3.0, "Harvestable trees must use world scale")
 
 	var camp := world.get_node_or_null("CentralBaseCamp") as Node3D
 	assert(camp != null and camp.is_in_group("central_base_camp"), "Central base camp must exist")
