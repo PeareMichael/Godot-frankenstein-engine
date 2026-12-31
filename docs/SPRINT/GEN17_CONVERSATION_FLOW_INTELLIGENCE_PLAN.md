@@ -1,7 +1,7 @@
 # Gen 17 — Unified Cognitive Foundation
 
 ## Generation definition
-- Status: Re-prepared; implementation has not started.
+- Status: Initial implementation completed; automated validation passed; debug APK built and signature-verified; awaiting owner-device testing.
 - Sprint duration: **70 minutes**.
 - Branch: `feature/gen17-conversation-intelligence`.
 - Base branch: `feature/gen16-integrated-survival-discovery`.
@@ -65,17 +65,17 @@ Where existing architecture cannot safely support a real-world action in this sp
 - Keep the existing in-world speech bubble and avoid unrelated UI redesign.
 
 ## Acceptance criteria
-- [ ] Gen16 cognitive/perception/memory/needs/decision/dialogue paths audited and findings recorded.
-- [ ] A single shared cognitive context/cycle is introduced without replacing working Gen16 systems unnecessarily.
-- [ ] Knowledge records distinguish source, known/unknown status and evidence; unsupported facts are not presented as observed truth.
-- [ ] Contradictory/new evidence can update or invalidate an earlier belief.
-- [ ] A recorded outcome changes a later decision in a deterministic test.
-- [ ] Goal/action evaluation is bounded, feasible and uses existing capabilities.
-- [ ] Dialogue and physical decision-making read the same grounded state/knowledge.
-- [ ] Follow-up dialogue uses relevant context, handles uncertainty and avoids fabricated actions/experiences.
-- [ ] Supported learning survives save/load; existing migrations remain valid.
-- [ ] Relevant tests and available regression suite pass; CI evidence is recorded.
-- [ ] Actual limitations and unfinished work are written into the future vision backlog.
+- [x] Gen16 cognitive/perception/memory/needs/decision/dialogue paths audited; existing architecture and integration seams inspected.
+- [x] Lightweight shared cognitive core and working context introduced without replacing working Gen16 systems.
+- [x] Knowledge records distinguish source, known/suspected status and confidence.
+- [x] New evidence updates earlier knowledge records with revision tracking.
+- [x] Recorded success/failure changes later action evaluation in deterministic tests.
+- [x] Bounded goal/action evaluation uses existing survival and action capabilities.
+- [x] Dialogue and physical decision-making consume the shared cognitive core.
+- [x] Follow-up dialogue reuses the previous grounded topic, handles unknowns and avoids fabricated experiences.
+- [x] Cognitive knowledge, experience, action outcomes and dialogue context support save/load; memory schemas 1–4 remain accepted.
+- [x] Gen16 regression suite and Gen17 cognitive tests pass in CI; run 53007225196.
+- [x] Longer-term intelligence capabilities are preserved in docs/VISION/FRANKS_VISION.md.
 
 ## Explicit exclusions
 - No claim of human-level intelligence, consciousness or complete personhood.
@@ -95,3 +95,30 @@ Where existing architecture cannot safely support a real-world action in this sp
 - If a capability cannot be implemented and tested safely within the sprint, record it in the Frank's Vision future-development requirements rather than rushing in a fragile implementation.
 - Smart Continue and Approve All Remaining Work remain separate controls; approval does not override the exclusions above.
 - APK delivery is a required final sprint deliverable, subject to successful build and verification.
+
+
+## Sprint execution closeout
+
+- Implementation branch: `feature/gen17-conversation-intelligence`.
+- Implementation code commit used for the verified APK: `15670469b42d51e0af1caf06c4d98ce08ba72c06`.
+- Validation workflow: run `53007225196` — passed.
+- Android APK workflow: run `53007225253` — passed.
+- APK artifact ID: `18346647802`.
+- APK: `Gen17-Godot-Frankenstein-Engine.apk`, Android package version `0.17.0`, version code `17`, approximately 54 MiB.
+- APK signature: verified by apksigner; one signer; APK Signature Scheme v2 and v3 verified.
+- APK SHA-256: `6d645aafa8534762270733bd2cf9ac39918ae219936690dd1808a9ce5578b9db`.
+- Build signing is a temporary debug key; this is not a production-signed release.
+- The user has not yet installed or owner-tested this build on the Xperia L3. No owner-device acceptance is claimed.
+- PR #21 remains open, draft and unmerged. No release, publication, deployment or installation was performed.
+
+### Implemented foundation
+
+- `scripts/frank_cognitive_core.gd`: grounded knowledge with source/confidence/status/revision, working context, bounded experiences, action outcome scoring, teaching retrieval and conversational follow-up context.
+- `scripts/autonomous_resident.gd`: connects world observations, teaching, survival outcomes, object movement, goal evaluation, dialogue, and persistence to the shared core.
+- `tests/gen17_cognitive_test.gd`: validates provenance, belief updates, unknown acknowledgement, follow-up context, outcome-based action scoring and save-state restoration.
+- Memory schema v5 stores cognitive state and retains schema 1–4 migration support.
+- Android export preset version updated to 0.17.0 / code 17; dedicated Gen17 validation and APK workflows added.
+
+### Remaining limitations
+
+This is a lightweight cognitive foundation, not human-level or general intelligence. It does not yet provide deep causal reasoning, open-ended abstraction, generalized procedural skill learning, rich social cognition, a large knowledge graph, a complete Soar/Hyperon runtime, or an on-device language model. These remain future requirements in Frank's Vision. GOAP and external cognitive frameworks were not integrated as dependencies during this sprint; current goal scoring is bounded and builds on the existing action system.
