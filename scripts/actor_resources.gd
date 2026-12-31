@@ -3,13 +3,14 @@ extends Node
 
 const ITEM_DEFINITIONS := {
 	"wood": {"display_name": "Wood", "stackable": true, "edible": false, "hunger_restore": 0.0, "tool": false},
-	"fruit": {"display_name": "Fruit", "stackable": true, "edible": true, "hunger_restore": 32.0, "tool": false},
+	"fruit": {"display_name": "Fruit", "stackable": true, "edible": true, "hunger_restore": 32.0, "hydration_restore": 0.0, "tool": false},
+	"water": {"display_name": "Fresh Water", "stackable": true, "edible": true, "hunger_restore": 0.0, "hydration_restore": 38.0, "tool": false},
 	"raw_fish": {"display_name": "Raw Fish", "stackable": true, "edible": true, "hunger_restore": 18.0, "tool": false},
 	"cooked_fish": {"display_name": "Cooked Fish", "stackable": true, "edible": true, "hunger_restore": 42.0, "tool": false},
 	"fishing_rod": {"display_name": "Fishing Rod", "stackable": false, "edible": false, "hunger_restore": 0.0, "tool": true}
 }
 
-var counts: Dictionary = {"wood": 0, "fruit": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0}
+var counts: Dictionary = {"wood": 0, "fruit": 0, "water": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0}
 
 func add(resource: String, amount: int = 1) -> void:
 	if not ITEM_DEFINITIONS.has(resource) or amount <= 0:
