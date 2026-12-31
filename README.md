@@ -2,24 +2,26 @@
 
 A modular, reusable Godot 4.8 foundation for assembling a playable 3D simulation from proven open-source systems.
 
-## First playable Android prototype
+## Gen 2 — Small Planet Playable Prototype
 
-This branch creates a lightweight 3D sandbox with a first-person camera and interactive physics props.
+This branch advances the first playable Android prototype into a small spherical world.
 
-- Android-first touchscreen D-pad, touch-look, jump, grab and throw controls.
-- Grab/carry/drop/throw physics interaction.
-- Eight procedural physics props; no third-party asset downloads.
-- Godot 4.8 Compatibility renderer.
-- Xperia L3 / Android 8.1 (API 27) is the minimum physical-device target.
+- Small low-cost spherical planet with a walkable collision surface.
+- Planet-relative first-person movement and radial gravity.
+- Swipe movement on the left side and swipe camera-look on the right.
+- Settings menu to switch between swipe and D-pad movement; selection is saved locally.
+- Jump and physics-object grab, carry, drop and throw retained.
+- Godot 4.8 Compatibility renderer; landscape; 60 FPS cap.
+- Xperia L3 / Android 8.1 (API 27) remains the minimum physical-device target.
 
 ## Android build
 
-A tracked debug export preset named `Android` targets the Xperia L3 (Android 8.1 / API 27) and includes armeabi-v7a and arm64-v8a. It uses Godot's default minimum SDK for the prebuilt export template. Export requires Godot 4.8 Android export templates and a configured Android SDK/JDK. See [Android Build and Run](docs/BUILDING.md).
+The tracked debug export preset named `Android` includes armeabi-v7a and arm64-v8a. See [Android Build and Run](docs/BUILDING.md). A successful CI APK export is not the same as physical-device acceptance.
 
 ## Development status
 
-The prototype is not yet device-accepted: APK export, Xperia L3 installation and physical touch/performance testing remain outstanding. AI/autonomy, navigation, world generation, survival, inventory/crafting, weather and save/load are later progressive integrations. Desktop is a development convenience, not an acceptance gate.
+Gen 2 is a small first step, not a finished planet/world generator. Terrain detail, weather, larger space, AI/autonomy, navigation, survival, inventory/crafting and save/load remain future progressive integrations.
 
-See [Architecture](docs/ARCHITECTURE.md), [Development Standard](docs/DEVELOPMENT_STANDARD.md), [Milestone 1](docs/MILESTONE_1.md), [Upstream Candidates](docs/UPSTREAM_CANDIDATES.md) and [Sprint Status](docs/SPRINT/SPRINT_STATUS.md).
+See [Architecture](docs/ARCHITECTURE.md), [Development Standard](docs/DEVELOPMENT_STANDARD.md), [Milestone 1](docs/MILESTONE_1.md), [Milestone 2](docs/MILESTONE_2.md), [Upstream Candidates](docs/UPSTREAM_CANDIDATES.md) and [Sprint Status](docs/SPRINT/SPRINT_STATUS.md).
 
-This repository is separate from Unity-Ai-Sim, World Lab: AI Sim and The Void. No merge, production signing, release, publication, deployment or device installation is authorised by the sprint start.
+This repository is separate from Unity-Ai-Sim, World Lab: AI Sim and The Void. No merge, production signing, release, publication, deployment or device installation is authorised by this sprint.
