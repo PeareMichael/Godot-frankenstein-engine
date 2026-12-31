@@ -366,4 +366,4 @@ func _add_reticle() -> void:
 func _print_island_diagnostics(player: CharacterBody3D) -> void:
 	if OS.is_debug_build():
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
-		print("GEN6 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
+		print("GEN7 WORLD: island_radius=%.1f player_spawn=(%.2f, %.2f, %.2f) camera_fov=%.1f terrain_rings=%d segments=%d skeleton_bones=%d" % [ISLAND_RADIUS, player.global_position.x, player.global_position.y, player.global_position.z, player.camera.fov, TERRAIN_RINGS, TERRAIN_SEGMENTS, rig.get_bone_count()])
