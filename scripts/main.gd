@@ -24,7 +24,7 @@ func _physics_process(_delta: float) -> void:
 	# Keep loose physics props attracted to the miniature planet instead of world-down gravity.
 	for item in get_tree().get_nodes_in_group("grabbable"):
 		if item is RigidBody3D and not item.freeze:
-			var radial_down := -item.global_position.normalized()
+			var radial_down: Vector3 = -item.global_position.normalized()
 			item.apply_central_force(radial_down * PLANET_GRAVITY * item.mass)
 
 func _build_environment() -> void:
@@ -79,7 +79,7 @@ func _build_planet() -> void:
 		patch_material.albedo_color = Color(0.29, 0.48, 0.25)
 		patch.material_override = patch_material
 		patch.position = normal * (PLANET_RADIUS + 0.04)
-		patch.basis = Basis(Vector3.UP, normal)
+		patch.basis = Basis.looking_at(normal, Vector3.RIGHT).rotated(Vector3.RIGHT, PI * 0.5)
 		add_child(patch)
 
 func _build_props() -> void:
@@ -91,7 +91,7 @@ func _build_props() -> void:
 		body.name = "Grabbable_%02d" % i
 		body.add_to_group("grabbable")
 		body.position = normal * (PLANET_RADIUS + 0.55)
-		body.basis = Basis(Vector3.UP, normal)
+		body.basis = Basis.looking_at(normal, Vector3.RIGHT).rotated(Vector3.RIGHT, PI * 0.5)
 		body.mass = 0.8
 		body.gravity_scale = 0.0
 		var box := BoxMesh.new()
