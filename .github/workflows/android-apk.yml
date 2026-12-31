@@ -75,15 +75,20 @@ jobs:
         shell: bash
         run: |
           set -e
-          APK="build/android/GodotFrankensteinEngine-debug.apk"
-          test -s "$APK"
-          unzip -t "$APK" >/dev/null
-          echo "Android debug APK exists and ZIP integrity check passed."
+          set -euo pipefail
+          SOURCE_APK="$(find build -type f -name '*.apk' -print -quit)"
+          test -n "$SOURCE_APK"
+          test -s "$SOURCE_APK"
+          mkdir -p build/artifacts
+          cp "$SOURCE_APK" build/artifacts/GodotFrankensteinEngine-debug.apk
+          APK="build/artifacts/GodotFrankensteinEngine-debug.apk"
+          unzip -t "$APK"
+          echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Godot-Frankenstein-Engine-Android-debug
-          path: build/android/GodotFrankensteinEngine-debug.apk
+          path: build/artifacts/GodotFrankensteinEngine-debug.apk
           if-no-files-found: error
           retention-days: 7
