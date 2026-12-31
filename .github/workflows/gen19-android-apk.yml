@@ -11,6 +11,7 @@ on:
       - "scripts/autonomous_resident.gd"
       - "scripts/main.gd"
       - "scripts/natural_resource_field.gd"
+      - "scripts/natural_resource.gd"
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/gen19-android-apk.yml"
