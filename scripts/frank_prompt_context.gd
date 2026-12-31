@@ -6,7 +6,7 @@ const MAX_FACTS := 8
 const MAX_EXPERIENCES := 4
 const MAX_CONTEXT_CHARS := 1800
 
-static func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictionary:
+func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictionary:
 	var facts: Array[Dictionary] = []
 	var experiences: Array[Dictionary] = []
 	var knowledge_value: Variant = cognitive_core.get("knowledge")
