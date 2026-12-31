@@ -72,7 +72,9 @@ func _run() -> void:
 	assert(get_nodes_in_group("central_base_camp").is_empty(), "No central camp group may be present")
 	assert(get_nodes_in_group("frank_rest_spot").is_empty(), "New worlds must not contain a prebuilt bedroll")
 	assert(get_nodes_in_group("camp_trail_segment").is_empty(), "New worlds must not contain camp paths")
-	assert(get_nodes_in_group("grabbable").is_empty(), "New worlds must not contain artificial starter props")
+	assert(get_nodes_in_group("grabbable").size() == 18, "Only the 18 natural resource objects should be physically grabbable")
+	for natural_object in get_nodes_in_group("grabbable"):
+		assert(natural_object.is_in_group("gen19_natural_resources"), "Grabbable starting objects must all be natural resources")
 	assert(world.get_node_or_null("campfire_start") == null, "New worlds must not contain a prebuilt campfire")
 	assert(world.get_node_or_null("CampStorage") == null, "New worlds must not contain starter storage")
 
