@@ -158,6 +158,15 @@ The first 50 minutes are implementation and continuous testing. Minutes 50–60 
 - [x] Smoke test verifies needs, inventory resources, sleep learning, pass-out/wake, death at zero and previous-generation controls/world/interaction regressions.
 - [x] Review caught and fixed a smoke-test parse error and stale Gen 11 Android version assertion; subsequent validation passed.
 - [x] Review added renewable fruit stock and in-world need warnings.
-- [x] Review caught a missing inventory-chat response due to a source replacement mismatch; added the inventory and full survival-status response explicitly. Final CI rerun required.
-- [ ] Rerun Godot 4.8 import/startup and full regression smoke test against the final post-review commit.
-- [ ] Inspect final workflow/artifact naming and Android export preset; do not start APK until all review items pass.
+- [x] Review caught a missing inventory-chat response due to a source replacement mismatch; added the inventory and full survival-status response explicitly.
+- [x] Final post-review Godot 4.8 validation passed: workflow run 52983544356 at commit 699e8c6f700dd0d99c36340f078eae787eff62e0.
+- [x] Final Android export configuration verified: Gen12 filename, version 0.12.0/code 12, Compatibility renderer retained, both ARM ABIs enabled.
+- [x] Android artifact workflow verified to upload only the generation-first Gen12 debug APK after its protected gate.
+- [x] Reran Godot 4.8 import/startup and full regression smoke test against the final post-review code; all passed.
+- [x] Inspected final workflow/artifact naming and Android export preset.
+- [ ] Run the post-review Android debug export, verify APK archive and artifact upload. This remains blocked until the controlled build trigger is committed.
+
+
+## Final review result
+- Review and code/test fixes are complete. The final post-review validation run passed.
+- Remaining delivery gate: produce and archive-verify the Gen12 Android debug APK. No merge, production release, publication, deployment or owner-device installation is authorized by this sprint.
