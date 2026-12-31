@@ -114,10 +114,12 @@ func interact(actor: Node) -> bool:
 
 func _finish_cooking() -> void:
 	is_cooking = false
-	var actor: Object = cooking_actor.get_ref() if cooking_actor != null else null
+	var actor: Node = null
+	if cooking_actor != null:
+		actor = cooking_actor.get_ref() as Node
 	cooking_actor = null
 	if is_instance_valid(actor):
-		var resources := actor.get_node_or_null("ActorResources")
+		var resources: Node = actor.get_node_or_null("ActorResources")
 		if resources != null:
 			resources.call("add", "cooked_fish", 1)
 
