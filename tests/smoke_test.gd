@@ -175,7 +175,7 @@ func _run() -> void:
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
 	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
 	player.rotation.y = PI
-	var resource_ray_origin_y := player.global_position.y + player.camera_pivot.position.y
+	var resource_ray_origin_y: float = float(player.global_position.y + player.camera_pivot.position.y)
 	player.camera_pivot.rotation.x = -atan((resource_ray_origin_y - prop.global_position.y) / 2.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
