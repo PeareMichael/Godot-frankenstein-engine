@@ -73,12 +73,18 @@ class LiteRTLMInferenceInstrumentedTest {
             }
             assertTrue("LiteRT-LM must return non-empty generated text", response.toString().isNotBlank())
         } finally {
-            withContext(Dispatchers.IO) {
-                try {
-                    conversation?.close()
-                } finally {
-                    engine?.close()
+            try {
+                withContext(dispatcher) {
+                    try {
+                        conversation?.cancelProcess()
+                        conversation?.close()
+                    } finally {
+                        engine?.close()
+                    }
                 }
+            } finally {
+                dispatcher.close()
+                executor.shutdown()
             }
         }
     }
