@@ -1,54 +1,62 @@
-# Gen 5 — Planet Perspective Scaling & Debugging
+# Gen 5 — Realistic Planet Perspective & Debugging
 
-Status: PREPARED — planning only. Do not implement until the owner separately says Start/Go.
+Status: PREPARED — planning only. Implementation must not begin until the owner separately says Start/Go.
 
 ## Starting point and protection
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Parent: Gen 4 branch `feature/gen4-movement-interaction`.
-- Preserve Gen 4 and all earlier generation branches and draft PRs unchanged.
-- New work belongs on `feature/gen5-planet-perspective-scaling`, based on the current Gen 4 branch.
-- Gen 4's current world is a radius-12 procedural planet centred at the origin; radial player alignment/gravity and terrain collision are already in place.
-- The player camera is in `scenes/player.tscn`, with near clip 0.05 and no project-specific perspective/debug tuning currently visible.
-- Main planet construction and procedural surface placement are in `scripts/main.gd`; player camera and radial controller are in `scripts/player.gd`.
+- Feature branch: `feature/gen5-planet-perspective-scaling`, based on Gen 4.
+- Preserve Gen 4 and earlier branches and draft PRs unchanged.
+- Current planet radius is 12 units, centred at the origin. Planet-relative gravity, radial player alignment and terrain collision are established.
+- Camera is in `scenes/player.tscn`; player controller in `scripts/player.gd`; procedural planet and surface life in `scripts/main.gd`.
 - No merge, production signing, release, publication, deployment or installation.
 
-## Goal
-Make the small planet read with a more convincing, stable sense of scale and perspective from first-person view, while adding diagnostics that expose scale, camera and radial-world regressions. Preserve actual world dimensions and physics unless testing proves a narrowly scoped correction is necessary.
+## Agreed goal
+Create a convincing, realistic planetary perspective from the player's viewpoint. The player should feel physically present on a small spherical world, not as though looking at a scaled model. Preserve the existing playable world and physics.
 
-## Recommended technical approach
-1. Keep the physical planet radius and collision geometry authoritative. Do not scale the planet node or mesh independently from its collision, props, player spawn, or radial gravity.
-2. Inspect and tune camera perspective deliberately: explicit FOV, near/far clip range and any camera offset/height assumptions. Avoid extreme FOV or a fake zoom that changes gameplay feel.
-3. Check the visual scale relationship among player capsule (1.8 high), props (0.65 units), terrain features, vegetation and planet radius. Prefer adjusting visual presentation or camera parameters over changing physics dimensions.
-4. Add lightweight debug output/checks for planet radius/centre, player radial distance and up alignment, camera FOV/clip values, terrain/collision bounds, and representative prop scale.
-5. Add regression assertions ensuring the planet remains centred, visual terrain and collision share the same generated surface, player stays aligned to the local radial normal, and camera settings remain within safe bounds.
-6. If the diagnosis shows no clear perspective defect, retain conservative camera defaults and deliver the diagnostics/tests rather than introducing speculative scaling.
+## Visual direction
+1. **Natural curved horizon:** the spherical surface should visibly fall away with distance, with curvature consistent with the actual radius and camera height.
+2. **Physically coherent perspective scaling:** nearby vegetation, props and terrain occupy more of the view; distant objects diminish naturally through perspective. Do not manually scale objects by distance as a substitute for perspective.
+3. **Atmospheric depth:** use restrained distance haze/sky blending if supported cleanly by Godot 4.8 Compatibility renderer. Keep the horizon readable; avoid heavy post-processing or expensive shaders.
+4. **Natural camera lens:** choose a measured field of view and appropriate near/far clipping. Avoid fisheye distortion, exaggerated zoom and camera clipping.
+5. **Consistent real-world proportions:** check player capsule height, prop size, vegetation, terrain detail and planet radius together. Preserve the existing 12-unit physical radius unless evidence proves the whole world scale must change.
+6. **Stable movement perspective:** camera view must remain comfortable while walking, looking around, jumping and using touch controls; no popping or sudden scale changes.
+
+## Debugging and technical approach
+- Establish the actual visual mismatch first using the current scene dimensions and camera settings.
+- Keep planet mesh, collision, surface placements, player spawn and radial gravity in one consistent coordinate/scale system. Never scale visuals separately from collision.
+- Add lightweight, opt-in diagnostics for planet radius/centre, player radial distance and up alignment, camera FOV/clip range, and representative object dimensions.
+- Add regression assertions for common planet centre, terrain/collision agreement, radial alignment, and safe camera projection settings.
+- Prefer built-in Godot features and existing project code. Do not add third-party dependencies or imported assets for this short sprint.
+- Atmosphere should use a simple Compatibility-renderer-friendly solution; if a convincing effect requires expensive rendering features, use a subtle fallback.
 
 ## Ten-minute implementation window
-- **0–2 min — diagnose:** inspect current camera defaults, scene/world dimensions, terrain bounds, spawn height, collision and radial calculations; identify the strongest evidenced mismatch.
-- **2–5 min — smallest correction:** implement one focused camera/perspective or visual-scale adjustment. Keep physics/world scale unchanged unless a verified bug requires a paired visual+collision change.
-- **5–7 min — diagnostics:** add concise opt-in debug reporting or assertions for planet/player/camera scale and radial alignment; avoid noisy per-frame logging in normal play.
-- **7–9 min — regression checks:** test planet centre/radius, mesh/collision consistency, player radial alignment, camera projection bounds and existing Gen 4 movement/touch/interactions.
-- **9–10 min — delivery:** commit the focused changes, update/create a draft PR against Gen 4, and start the existing Godot validation and Android debug APK workflows once through the PR trigger. CI may finish after the coding window.
+- **0–2 min — diagnose:** inspect camera defaults, planet curvature at player height, scene dimensions, terrain/collision, prop/vegetation scale and current rendering capabilities. Identify the strongest reproducible visual issue.
+- **2–5 min — perspective correction:** apply the smallest coherent improvement to camera lens/framing, visual scale or lightweight atmospheric depth. Keep physical world dimensions unchanged unless a verified systemic scale error demands a coordinated correction.
+- **5–7 min — diagnostics:** add concise opt-in camera/planet/player scale diagnostics and assertions; no per-frame log spam.
+- **7–9 min — regression validation:** verify curvature/perspective assumptions, collision and mesh consistency, player radial alignment, camera bounds, and existing Gen 4 movement, touch and interactions.
+- **9–10 min — delivery:** commit the changes, update/create a draft PR against Gen 4, and let the existing PR-only Godot validation and Android debug APK workflows run once. CI may finish after the coding window.
 
 ## Acceptance checks
-- Planet, terrain and collision retain matching dimensions and a common centre.
-- Player radial up remains aligned to the planet surface; movement, gravity, jump and interactions are unchanged.
-- Camera perspective improves or is explicitly validated as already appropriate; no clipping, severe distortion or unintended zoom.
-- Diagnostics make the key scale and camera assumptions inspectable without normal-play log spam.
-- Godot headless validation and regression smoke tests pass.
-- Android debug APK is exported and archived if CI completes; physical Xperia L3 / Android 8.1 testing remains owner acceptance.
+- Planet horizon and object perspective look more natural, without fake distance scaling or fisheye distortion.
+- Atmospheric depth is subtle and compatible with the mobile Compatibility renderer, or is omitted if not safely achievable.
+- Planet mesh, collision, props and player remain in a coherent scale and coordinate system.
+- Radial gravity, movement, jump, touch look, grab/carry/drop/throw and reticle remain functional.
+- Diagnostics expose key camera and scale assumptions without cluttering normal play.
+- Godot 4.8 validation and regression smoke tests pass.
+- Android debug APK artifact is produced and verified if CI completes; physical Xperia L3 / Android 8.1 acceptance remains with the owner.
 
-## Fallbacks and scope controls
-- If no reliable visual mismatch can be reproduced, do not alter camera feel; add targeted scale diagnostics and tests.
-- If a camera change breaks touch look or framing, revert it and retain diagnostics.
-- If a physics-scale issue is found, change the authoritative radius and every dependent spawn/terrain/collision/gravity reference together, with regression coverage; never apply an isolated node scale.
-- If time is short, prioritise a reproducible diagnosis, one safe correction and regression checks over visual polish.
-- No new dependencies, plugins, shaders, imported assets, complex LOD system, floating-origin rewrite or wholesale world redesign.
+## Fallbacks and scope limits
+- If no reproducible defect is found, preserve camera feel and deliver diagnostics plus regression tests rather than inventing a change.
+- If atmosphere is too costly or unsupported in the target renderer, retain the current sky and use only a lightweight distance cue if available.
+- If camera tuning harms touch gameplay or causes clipping, revert the tuning and keep diagnostics.
+- If physical scale is genuinely wrong, update all dependent dimensions and collision together with tests; never resize only the visible planet.
+- No LOD system, floating-origin rewrite, large biome/world redesign, heavy post-processing, new physics systems or wholesale controller rewrite.
 
-## Platform and delivery constraints
+## Platform and delivery
 - Godot 4.8, Compatibility renderer, landscape, 60 FPS, ARMv7 + ARM64, Android 8.1 / Xperia L3 minimum.
-- Keep PR/manual-only workflow triggers; do not add duplicate push triggers.
-- Debug APK only. CI success is not physical-device acceptance.
+- Preserve PR/manual-only workflow triggers and avoid duplicate builds.
+- Debug APK only. CI is not physical-device acceptance.
 
 ## Approval checkpoint
-The Gen 5 scope is prepared and saved as a planning checkpoint only. Wait for the owner to accept/revise the goal and then issue a separate Start/Go instruction before implementation.
+This revised realistic-perspective plan is saved for review only. Wait for owner acceptance and a separate Start/Go instruction before implementation.
