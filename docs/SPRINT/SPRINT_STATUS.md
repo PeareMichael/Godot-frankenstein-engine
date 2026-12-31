@@ -37,12 +37,17 @@ Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression harden
 - [x] Add regression assertion for the expanded camera framing.
 - [x] Add a structural assertion for generated terrain collision faces.
 - [x] Add central clearing levelness and shelter-post collision assertions.
-- [ ] Run fresh Godot 4.8 validation and full gameplay regression on the extended head.
-- [ ] Run a fresh Android debug APK export and archive verification.
-- [ ] Record fresh artifact evidence and update the draft PR.
+- [x] Run fresh Godot 4.8 validation and full gameplay regression on the extended head — run `52908948571` passed.
+- [x] Run a fresh Android debug APK export and archive verification — run `52908948560` passed.
+- [x] Record fresh artifact evidence and update the draft PR — artifact `18306184516`.
 - [ ] Owner physical-device acceptance on Xperia L3 / Android 8.1.
 
-## Final extended-phase evidence\n\n- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.\n- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.\n- [Download final Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516).\n\n## Approval boundaries
+## Final extended-phase evidence
+
+- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.\n- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
+- [Download final Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516).
+
+## Approval boundaries
 
 - Owner authorised implementation for this Gen 8 sprint.
 - No merge, production signing, release, publication, deployment or installation without separate explicit approval.
