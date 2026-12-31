@@ -9,9 +9,10 @@ const HUNGER_DRAIN := 1.1
 const SEEK_THRESHOLD := 65.0
 const SCAN_INTERVAL := 1.25
 
-var hunger := 100.0
+var hunger := 42.0
 var state := "idle"
 var target: Node3D
+var held_body: RigidBody3D
 var _scan_clock := 0.0
 var _eat_clock := 0.0
 var _resources: Node
