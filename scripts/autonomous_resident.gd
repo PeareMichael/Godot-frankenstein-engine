@@ -112,8 +112,8 @@ func _collect_food_target() -> void:
 		return
 	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
 		target = null
-	_scan_clock = 0.0
-	state = "seek_food"
-	return
+		_scan_clock = 0.0
+		state = "seek_food"
+		return
 	state = "eat"
 	_eat_clock = 0.0
