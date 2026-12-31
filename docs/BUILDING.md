@@ -1,36 +1,43 @@
-# Building and Running
+# Android Build and Run
 
-## Requirements
-- Godot Engine 4.8
-- No third-party assets or plugins are required.
+## Target
+- Godot Engine 4.8.
+- Android-first; minimum physical-device target: Sony Xperia L3 / Android 8.1 (API 27).
+- Compatibility renderer.
+- Debug APK preset: `Android`.
+- Package ID: `com.pearemichael.godotfrankensteinengine`.
+- Minimum Android SDK: 27.
+- ABIs: armeabi-v7a and arm64-v8a.
 
-## Run
-1. Clone this repository and check out `feature/first-playable-prototype` (or the reviewed PR branch).
-2. Open the repository folder in Godot 4.8.
-3. Allow the editor to import the project.
-4. Press F6 only if a scene is selected; otherwise press F5 to run the configured main scene.
+## Configure Godot for Android export
+1. Open the project in Godot 4.8.
+2. Use **Project → Install Android Build Template** if the editor reports that templates are missing.
+3. In Godot 4.8, use **Project → Setup Android Build…** to install/configure the Android and Java SDKs automatically, or configure their paths in Editor Settings.
+4. Open **Project → Export** and confirm the `Android` preset is present.
+5. Confirm the editor's Android SDK path and Java SDK path are configured. Do not put signing passwords or keystores in the repository.
+6. Export a **debug APK** to `build/android/GodotFrankensteinEngine-debug.apk`.
 
-## Desktop controls
-- WASD: move
-- Mouse: look around
-- Space: jump
-- E: grab or drop a nearby physics object
-- Q or left mouse button: throw the held object
-- Escape: release the mouse; click the window to recapture it
+The preset is a debug configuration, not a production release configuration. Export still requires the Godot 4.8 Android export template and a working Android SDK/JDK setup on the machine performing the export.
 
-## Touchscreen controls
-- Directional buttons at the lower-left: move
-- Drag on the right side of the screen: look
-- JUMP: jump
-- GRAB: grab or drop a physics object
-- THROW: throw the held object
+## Install and test
+1. Transfer the debug APK to the Xperia L3.
+2. Install it using Android's normal package installer (allow installation from the chosen file source if prompted).
+3. Launch and verify startup, landscape layout, movement D-pad, right-side touch-look, jump, grab/carry/drop and throw.
+4. Check for crashes, touch overlap, slowdowns, thermal rise and memory pressure during a short session.
+5. Record the Android version, device ABI, APK version and test results before claiming device acceptance.
 
-The touch HUD appears when Godot detects a touchscreen.
+Physical-device installation/testing has not yet been performed. No release signing or production distribution is configured.
 
-## Android target
-The project uses Godot's Compatibility renderer and has no external asset dependencies. Xperia L3 / Android 8.1 is the compatibility target carried by the project plan. An APK still requires a configured Godot 4.8 Android export template and Android SDK/JDK environment. Android packaging and physical-device validation are not claimed by this prototype commit.
+## Touch controls
+- Directional buttons at the lower-left: move.
+- Drag on the right side: look.
+- JUMP: jump.
+- GRAB: grab or drop a physics object.
+- THROW: throw the held object.
 
-## Known prototype limits
+The touch HUD is created when Godot reports touchscreen availability. Desktop keyboard/mouse input remains a development fallback only.
+
+## Current prototype limits
 - The touch controls are an initial D-pad/action-button implementation, not a polished virtual joystick.
 - The environment is generated from primitive meshes at runtime.
-- There is no save system, AI, navigation, crafting, or procedural terrain yet.
+- There is no save system, AI, navigation, crafting or procedural terrain yet.
