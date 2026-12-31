@@ -64,6 +64,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: "-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 -cores 4"
+          emulator-boot-timeout: 600000
           disable-animations: true
           script: |
             /tmp/gradle-8.14.3/bin/gradle -p android/local-ai --no-daemon --stacktrace :plugin:connectedDebugAndroidTest
