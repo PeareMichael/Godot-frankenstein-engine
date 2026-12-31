@@ -5,6 +5,7 @@ const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.g
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
 const PROMPT_CONTEXT_SCRIPT = preload("res://scripts/frank_prompt_context.gd")
+const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_provider.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -20,6 +21,12 @@ var survival_status := "alive"
 var health := 100.0
 var _survival_model: Variant
 var _cognitive_core: Variant
+var _language_provider: Variant
+var _language_request_id := 0
+var _active_language_request_id := 0
+var _last_player_message := ""
+signal local_language_response_ready(request_id: int, response: String)
+signal local_language_generation_failed(request_id: int, reason: String)
 var _material_experiment: Node
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
@@ -74,6 +81,9 @@ func _ready() -> void:
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
 	_cognitive_core = COGNITIVE_CORE_SCRIPT.new()
+	_language_provider = LITERT_PROVIDER_SCRIPT.new()
+	_language_provider.response_ready.connect(_on_local_language_response)
+	_language_provider.generation_failed.connect(_on_local_language_failure)
 	_material_experiment = Node.new()
 	_material_experiment.name = "MaterialExperimentSystem"
 	_material_experiment.set_script(MATERIAL_EXPERIMENT_SCRIPT)
@@ -789,7 +799,26 @@ func receive_player_message(message: String) -> String:
 	if not player_name.is_empty() and not cleaned.to_lower().contains("my name"):
 		reply = "%s, %s" % [player_name, reply]
 	say(reply)
+	if _language_provider != null and bool(_language_provider.call("is_available")):
+		if _active_language_request_id > 0:
+			_language_provider.call("cancel", _active_language_request_id)
+		_language_request_id += 1
+		_active_language_request_id = _language_request_id
+		_last_player_message = cleaned
+		_language_provider.call("generate_async", _active_language_request_id, cleaned, build_local_ai_context(), self)
 	return reply
+
+func _on_local_language_response(request_id: int, response: String, _provider_id: String) -> void:
+	if request_id != _active_language_request_id or response.strip_edges().is_empty():
+		return
+	_cognitive_core.call("remember_dialogue", _last_player_message, "", response)
+	say(response)
+	local_language_response_ready.emit(request_id, response)
+
+func _on_local_language_failure(request_id: int, reason: String) -> void:
+	if request_id != _active_language_request_id:
+		return
+	local_language_generation_failed.emit(request_id, reason)
 
 func build_local_ai_context() -> Dictionary:
 	## Exposes bounded, evidence-labelled context to an optional provider.
@@ -799,7 +828,8 @@ func build_local_ai_context() -> Dictionary:
 		"hydration": hydration,
 		"stamina": energy,
 		"survival_status": survival_status,
-		"current_activity": state
+		"current_activity": state,
+		"player_name": player_name
 	})
 
 func _make_contextual_reply(message: String) -> String:
