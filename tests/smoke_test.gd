@@ -160,11 +160,23 @@ func _run() -> void:
 	for _hit in range(3):
 		assert(tree.call("interact", player), "Harvest tree must accept chop interaction")
 	assert(resources.call("get_count", "wood") == 2, "Depleted tree must yield two wood")
+	assert(not resources.call("remove", "wood", 999) and resources.call("get_count", "wood") == 2, "Inventory must reject underflow")
 	assert(not tree.call("interact", player), "Depleted tree must not be harvestable again")
 	assert(campfire.call("interact", player), "Ready-lit campsite fire must accept raw fish")
 	assert(not campfire.call("interact", player), "Campfire must prevent overlapping cooking")
 	await create_timer(3.2).timeout
 	assert(resources.call("get_count", "cooked_fish") == 1, "Cooking timer must produce cooked fish")
+	var transient_actor := Node3D.new()
+	var transient_resources := Node.new()
+	transient_resources.name = "ActorResources"
+	transient_resources.set_script(load("res://scripts/actor_resources.gd"))
+	transient_resources.call("add", "raw_fish", 1)
+	transient_actor.add_child(transient_resources)
+	root.add_child(transient_actor)
+	assert(campfire.call("interact", transient_actor), "A second actor must be able to use the shared campfire")
+	transient_actor.queue_free()
+	await create_timer(3.2).timeout
+	assert(not campfire.get("is_cooking") and resources.call("get_count", "cooked_fish") == 1, "Cooking timer must safely ignore an actor removed before completion")
 	resources.call("remove", "fishing_rod", 1)
 	assert(not pond.call("can_interact", player), "Pond fishing must require the fishing rod")
 	assert(not pond.call("interact", player), "Pond must refuse catches without the rod")
@@ -173,6 +185,10 @@ func _run() -> void:
 	assert(pond.get("pond_fish_stock") == 5, "Pond stock must decrease after a successful catch")
 	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 5, "Catching fish must visibly deplete one fish mesh")
 	assert(resources.call("get_count", "raw_fish") == 1, "Successful pond catch must add raw fish")
+	for _catch in range(5):
+		assert(pond.call("interact", player), "Pond must allow catches while stock remains")
+	assert(pond.get("pond_fish_stock") == 0 and not pond.call("can_interact", player), "Pond must become unavailable when fish stock is empty")
+	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fish visuals must deplete with pond stock")
 
 	assert(player.control_mode == "joystick", "Virtual joystick must be the first-run movement mode")
 	assert(resident != null and resident.is_in_group("autonomous_ai"), "First autonomous resident must be present as a separate actor")
@@ -228,5 +244,9 @@ func _run() -> void:
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 2, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 60.0, "Autonomous resident must eat fruit and restore hunger")
+	while int(fruit_tree.get("fruit_stock")) > 0:
+		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
+	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
+	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
 	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
