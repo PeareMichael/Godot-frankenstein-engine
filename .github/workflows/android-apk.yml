@@ -78,15 +78,10 @@ jobs:
           test -s "$APK"
           SDK_PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           AAPT2="$(find "$SDK_PATH/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
-          if [ -n "$AAPT2" ] && [ -x "$AAPT2" ]; then
-            BADGING="$("$AAPT2" dump badging "$APK")"
-          else
-            APKANALYZER="$(find "$SDK_PATH/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
-            test -n "$APKANALYZER" && test -x "$APKANALYZER"
-            BADGING="$("$APKANALYZER" manifest print "$APK")"
-          fi
-          printf '%s\\n' "$BADGING"
-          echo "$BADGING" | grep -q 'com.pearemichael.godotfrankensteinengine'
+          test -n "$AAPT2" && test -x "$AAPT2"
+          PACKAGE_NAME="$("$AAPT2" dump packagename "$APK")"
+          echo "APK package: $PACKAGE_NAME"
+          test "$PACKAGE_NAME" = "com.pearemichael.godotfrankensteinengine"
           APKSIGNER="$(find "$SDK_PATH/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
