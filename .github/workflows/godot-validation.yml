@@ -36,4 +36,4 @@ jobs:
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 20 2>&1 | tee /tmp/gen4-smoke.log
-          grep -q "PASS: Gen 4 living planet, acceleration/deceleration, touch reset, swipe/D-pad settings, dynamic carry, drop/throw and reticle" /tmp/gen3-smoke.log
+          grep -q "PASS: Gen 4 living planet, acceleration/deceleration, touch reset, swipe/D-pad settings, dynamic carry, drop/throw and reticle" /tmp/gen4-smoke.log
