@@ -18,12 +18,12 @@ func _run() -> void:
 	var provider: Object = fallback_script.new()
 	var resident := FakeResident.new()
 	var result := {"request_id": -1, "response": "", "provider": ""}
-	provider.response_ready.connect(func(request_id: int, response: String, provider_id: String) -> void:
+	provider.connect("response_ready", func(request_id: int, response: String, provider_id: String) -> void:
 		result["request_id"] = request_id
 		result["response"] = response
 		result["provider"] = provider_id
 	)
-	provider.generate_async(41, "hello Frank", {"schema_version": 1}, resident)
+	provider.call("generate_async", 41, "hello Frank", {"schema_version": 1}, resident)
 	assert(str(result["response"]).is_empty(), "Fallback must not reply inline and block the chat caller")
 	await process_frame
 	assert(int(result["request_id"]) == 41, "Fallback must preserve request identity")
@@ -35,11 +35,11 @@ func _run() -> void:
 		cancelled["called"] = true
 	)
 	provider.generate_async(42, "cancel me", {"schema_version": 1}, resident)
-	provider.cancel(42)
+	provider.call("cancel", 42)
 	await process_frame
 	assert(not bool(cancelled["called"]), "Cancelled fallback requests must not emit a response")
 	var errors := {"reason": ""}
-	provider.generation_failed.connect(func(_id: int, reason: String) -> void:
+	provider.connect("generation_failed", func(_id: int, reason: String) -> void:
 		errors["reason"] = reason
 	)
 	provider.generate_async(43, "bad context", {}, resident)
