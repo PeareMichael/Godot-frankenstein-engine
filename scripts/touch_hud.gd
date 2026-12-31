@@ -5,6 +5,7 @@ var target_player: Node
 var movement_buttons: Array[Button] = []
 var joystick: Control
 var mode_picker: OptionButton
+var settings_panel: PanelContainer
 var chat_panel: PanelContainer
 var chat_history_label: Label
 var chat_input: LineEdit
@@ -64,7 +65,7 @@ func setup(player: Node) -> void:
 	settings_button.offset_right = -12.0
 	settings_button.offset_bottom = 54.0
 	root.add_child(settings_button)
-	var settings_panel := PanelContainer.new()
+	settings_panel = PanelContainer.new()
 	settings_panel.name = "MovementSettingsPanel"
 	settings_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	settings_panel.offset_left = -220.0
@@ -187,12 +188,17 @@ func _toggle_chat() -> void:
 	if chat_panel == null:
 		return
 	chat_panel.visible = not chat_panel.visible
-	if chat_panel.visible and chat_input != null:
-		chat_input.grab_focus()
+	if chat_panel.visible:
+		if settings_panel != null:
+			settings_panel.visible = false
+		if chat_input != null:
+			chat_input.grab_focus()
 
 func _close_chat() -> void:
 	if chat_panel != null:
 		chat_panel.visible = false
+	if chat_input != null:
+		chat_input.release_focus()
 
 func _send_chat() -> void:
 	if chat_input == null:
