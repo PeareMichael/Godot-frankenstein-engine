@@ -10,6 +10,7 @@ android {
     compileSdk = 36
 
     buildFeatures { buildConfig = true }
+    androidResources { noCompress += "litertlm" }
 
     defaultConfig {
         minSdk = 24
@@ -31,4 +32,5 @@ android {
 dependencies {
     implementation("org.godotengine:godot:4.8.0.stable")
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }
