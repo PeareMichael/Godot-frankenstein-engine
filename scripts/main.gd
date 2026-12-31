@@ -491,12 +491,12 @@ func _build_camp_paths() -> void:
 	var directions := [Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0)]
 	var path_material := _make_material(Color(0.62, 0.53, 0.37))
 	for direction in directions:
-		var path_end := direction * 48.0
+		var path_end: Vector2 = direction * 48.0
 		var segments := 12
 		for index in range(segments):
-			var start := direction * (float(index) * 4.0)
-			var finish := direction * (float(index + 1) * 4.0)
-			var midpoint := (start + finish) * 0.5
+			var start: Vector2 = direction * (float(index) * 4.0)
+			var finish: Vector2 = direction * (float(index + 1) * 4.0)
+			var midpoint: Vector2 = (start + finish) * 0.5
 			var path := MeshInstance3D.new()
 			path.name = "CampTrailSegment"
 			var mesh := BoxMesh.new()
