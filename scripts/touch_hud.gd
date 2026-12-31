@@ -167,7 +167,7 @@ func _add_chat_ui(root: Control) -> void:
 	chat_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(chat_history_label)
 	chat_input = LineEdit.new()
-	chat_input.placeholder_text = "Write a message..."
+	chat_input.placeholder_text = "Your name, give fishing_rod, or teach topic: fact..."
 	chat_input.max_length = 180
 	column.add_child(chat_input)
 	var actions := HBoxContainer.new()
@@ -209,7 +209,20 @@ func _send_chat() -> void:
 	chat_input.clear()
 	var reply := "I couldn't hear that just now. Try again."
 	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
-	if resident != null and resident.has_method("receive_player_message"):
+	var lower := message.to_lower()
+	if lower.begins_with("give ") and target_player != null and target_player.has_method("give_item_to_frank"):
+		var parts := message.substr(5).strip_edges().split(" ", false)
+		var item_id := str(parts[0]).to_lower() if not parts.is_empty() else ""
+		var amount := int(parts[1]) if parts.size() > 1 and str(parts[1]).is_valid_int() else 1
+		reply = str(target_player.call("give_item_to_frank", item_id, amount))
+	elif lower.begins_with("teach ") and resident != null and resident.has_method("receive_teaching"):
+		var lesson := message.substr(6).strip_edges()
+		var separator := lesson.find(":")
+		if separator > 0:
+			reply = str(resident.call("receive_teaching", lesson.left(separator), lesson.substr(separator + 1)))
+		else:
+			reply = "Use: teach topic: what you want me to learn."
+	elif resident != null and resident.has_method("receive_player_message"):
 		reply = str(resident.call("receive_player_message", message))
 	chat_history += "YOU: %s\nFRANK: %s\n" % [message, reply]
 	var lines := chat_history.split("\n")
