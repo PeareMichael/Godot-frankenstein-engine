@@ -15,7 +15,7 @@ const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 
 const METRES_PER_UNIT := 1.0
 const PLAYER_HEIGHT := 1.8
-const ISLAND_RADIUS := 42.0
+const ISLAND_RADIUS := 39.0
 const TERRAIN_RINGS := 36
 const TERRAIN_SEGMENTS := 96
 const TERRAIN_SEED := 3408
@@ -97,7 +97,7 @@ func _terrain_height(point: Vector2) -> float:
 	var hills := 2.65 * exp(-((point - Vector2(-21.0, -15.0)).length_squared()) / 175.0)
 	hills += 2.25 * exp(-((point - Vector2(22.0, 16.0)).length_squared()) / 150.0)
 	hills += 2.0 * exp(-((point - Vector2(-12.0, 31.0)).length_squared()) / 125.0)
-	hills += 1.8 * exp(-((point - Vector2(30.0, -27.0)).length_squared()) / 145.0)
+	hills += 1.8 * exp(-((point - Vector2(24.0, -20.0)).length_squared()) / 145.0)
 	var rolling := (sin(point.x * 0.105) * cos(point.y * 0.12) + sin((point.x + point.y) * 0.075)) * 0.22
 	height += (hills + rolling) * inland
 	var clearing_weight := 1.0 - _smoothstep(CAMP_CLEARING_RADIUS * 0.62, CAMP_CLEARING_RADIUS, point.length())
