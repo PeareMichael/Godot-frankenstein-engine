@@ -64,8 +64,8 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     fun prepareBundledModel() {
         if (modelStatus == "preparing" || modelStatus == "ready") return
+        modelStatus = "preparing"
         scope.launch {
-            modelStatus = "preparing"
             modelProgress = 0
             lastError = ""
             try {
@@ -141,6 +141,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     fun initializeLocalModel() {
         if (runtimeStatus == "ready" || runtimeStatus == "initializing") return
+        runtimeStatus = "initializing"
         scope.launch {
             if (modelStatus != "ready" || modelPath.isBlank()) {
                 runtimeStatus = "error"
@@ -192,8 +193,13 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
             lastError = "Local model is not ready."
             return
         }
+        runtimeStatus = "queued"
         scope.launch {
-            val activeConversation = conversation ?: return@launch
+            val activeConversation = conversation ?: run {
+                runtimeStatus = "error"
+                lastError = "Local conversation is unavailable."
+                return@launch
+            }
             lastResponse = ""
             lastError = ""
             runtimeStatus = "generating"
@@ -234,6 +240,7 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     fun closeLocalModel() {
         scope.launch {
             try {
+                generationJob?.cancel()
                 conversation?.cancelProcess()
                 conversation?.close()
                 conversation = null
