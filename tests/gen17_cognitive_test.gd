@@ -1,0 +1,35 @@
+extends SceneTree
+## Gen17 unified cognitive foundation tests.
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var script = load("res://scripts/frank_cognitive_core.gd")
+	assert(script != null, "Frank cognitive core must load")
+	var brain = script.new()
+	brain.observe_fact("stone_01", {"kind": "stone", "hardness": 0.8}, "observed", 0.95)
+	var observed: Dictionary = brain.get_fact("stone_01")
+	assert(observed.get("source") == "observed" and observed.get("status") == "known", "Observed knowledge must retain provenance and confidence")
+	brain.observe_fact("stone_01", {"kind": "stone", "hardness": 0.3}, "experienced", 0.9)
+	assert(float(brain.get_fact("stone_01").get("hardness", 1.0)) == 0.3, "New evidence must update an earlier belief")
+	brain.teach_fact("campfire_safety", "Keep dry leaves away from the flame.")
+	assert(brain.find_teaching("campfire_safety").contains("dry leaves"), "Teaching must enter shared knowledge")
+	var unknown_answer: String = brain.answer_knowledge_question("volcano")
+	assert(unknown_answer.contains("don't know"), "Frank must acknowledge unknown information")
+	var before: float = brain.evaluate_action("investigate", 50.0)
+	brain.record_experience("investigate", "learn about the stone", "identified a hard material", "success")
+	var after: float = brain.evaluate_action("investigate", 50.0)
+	assert(after > before, "Successful experience must influence later action evaluation")
+	brain.record_experience("approach_pond", "reach freshwater", "path blocked", "failure")
+	assert(brain.evaluate_action("approach_pond", 50.0) < 50.0, "Failure must reduce later action evaluation")
+	brain.update_working_context({"hunger": 40.0, "active_goal": "investigate"})
+	assert(float(brain.get_working_context().get("hunger", 0.0)) == 40.0, "Working context must retain current state")
+	var saved: Dictionary = brain.save_state()
+	var restored = script.new()
+	restored.restore_state(saved)
+	assert(restored.find_teaching("campfire_safety").contains("dry leaves"), "Knowledge must survive save-state restoration")
+	assert(restored.experiences.size() == 2, "Experiences must survive save-state restoration")
+	assert(restored.evaluate_action("investigate", 50.0) == after, "Learned action evaluation must survive save-state restoration")
+	print("PASS: Gen 17 cognitive context, grounded knowledge, belief updates, experience learning and persistence")
+	quit()
