@@ -26,7 +26,6 @@ const SEA_LEVEL := 0.0
 const OCEAN_SIZE := 800.0
 const COAST_WALL_BOTTOM := -12.0
 const DEEP_WATER_RECOVERY_TOP := -2.0
-const CAMP_CLEARING_RADIUS := 0.0
 const SHORE_FISHING_RADIUS_RATIO := 0.90
 const TRAIL_START_RADIUS := 7.0
 const TRAIL_SEGMENT_LENGTH := 3.5
@@ -110,8 +109,6 @@ func _terrain_height(point: Vector2) -> float:
 	hills += 1.8 * exp(-((point - Vector2(24.0, -20.0)).length_squared()) / 145.0)
 	var rolling := (sin(point.x * 0.105) * cos(point.y * 0.12) + sin((point.x + point.y) * 0.075)) * 0.22
 	height += (hills + rolling) * inland
-	var clearing_weight := 1.0 - _smoothstep(CAMP_CLEARING_RADIUS * 0.62, CAMP_CLEARING_RADIUS, point.length())
-	height = lerpf(height, 1.05 + 0.025 * sin(point.x * 0.4) * cos(point.y * 0.35), clearing_weight)
 	return height
 
 func _build_environment() -> void:
@@ -305,8 +302,6 @@ func _build_surface_life() -> void:
 		var angle := rng.randf_range(0.0, TAU)
 		var radius := sqrt(rng.randf_range(0.04, 0.77)) * ISLAND_RADIUS
 		var point := Vector2(cos(angle), sin(angle)) * radius
-		if point.length() < CAMP_CLEARING_RADIUS:
-			continue
 		var normalized_radius := _normalized_coast_distance(point)
 		var height := _terrain_height(point)
 		if normalized_radius > 0.79 or height < 0.25:
