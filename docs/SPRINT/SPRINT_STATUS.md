@@ -14,6 +14,7 @@ Android-first Godot 4.8 3D prototype using the Compatibility renderer. Minimum d
 - [x] Upstream candidate register and Android adoption gates.
 - [x] GitHub Actions Godot 4.8 import, launch and structural test workflow.
 - [x] Tracked Android debug export preset for API 27+ with armeabi-v7a and arm64-v8a.
+- [x] Explicit landscape orientation and 60 FPS cap for the mobile prototype.
 
 ## Automated verification
 - [x] Godot 4.8 project import passed in GitHub Actions.
