@@ -52,4 +52,4 @@ jobs:
             echo "Gen 8 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 8 island scale, irregular coast, terrain, ocean, tree proportions, central camp, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log
+          grep -q "PASS: Gen 8 island scale, irregular coast, coastal wall, deep-water recovery, camera framing, interaction ray reach, terrain-following paths, physical camp, tree proportions, Gen 7 rig, touch controls, physics props, fishing, harvesting, cooking and shared interactions" /tmp/gen8-smoke.log
