@@ -1,0 +1,81 @@
+name: Gen 19 Local AI Inference
+
+on:
+  push:
+    branches:
+      - feature/gen19-integrated-local-ai-new-world
+    paths:
+      - "android/local-ai/**"
+      - ".github/workflows/gen19-android-inference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm64-inference:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out Gen 19
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+
+      - name: Install Android 35 ARM64 emulator image
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" "emulator" "system-images;android-35;google_apis;arm64-v8a"
+
+      - name: Download pinned Gradle 8.14.3
+        run: |
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+
+      - name: Fetch and verify pinned SmolLM2 model
+        run: |
+          set -euo pipefail
+          mkdir -p android/local-ai/plugin/src/main/assets/models
+          curl --fail --location --retry 4 --retry-delay 3 \
+            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/749fc23bc8d7ef89db031d075004289c88f41c2f/SmolLM2_135M_Instruct.litertlm?download=true" \
+            --output android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm
+          echo "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37  android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm" | shasum -a 256 -c
+          test "$(wc -c < android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm | tr -d ' ')" = "142819328"
+
+      - name: Build plugin and Android instrumentation test APK
+        working-directory: android/local-ai
+        run: |
+          /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleDebugAndroidTest
+
+      - name: Run real LiteRT-LM inference on ARM64 Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_2
+          emulator-options: "-no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4"
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: |
+            /tmp/gradle-8.14.3/bin/gradle -p android/local-ai --no-daemon --stacktrace :plugin:connectedDebugAndroidTest
+
+      - name: Upload Android inference test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gen19-ARM64-LiteRT-Inference-Reports
+          path: |
+            android/local-ai/plugin/build/reports/androidTests/
+            android/local-ai/plugin/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 30
