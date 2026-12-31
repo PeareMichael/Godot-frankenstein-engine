@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 7 — Living Island Survival
 
-Status: IN PROGRESS. Owner start approval received on 2026-12-31.
+Status: IMPLEMENTATION COMPLETE. Owner start approval received on 2026-12-31.
 
 - Branch: `feature/gen7-living-character-animation`
 - Base: Gen 6 commit `4d869da2cd3902a898934e80f5f0883969662073`
@@ -25,10 +25,13 @@ Status: IN PROGRESS. Owner start approval received on 2026-12-31.
 - [x] Godot 4.8 import/resource validation.
 - [x] Main scene headless smoke test.
 - [x] Gen 7 automated test: resource ledger, fishing cooldown, tree depletion, cooking completion and shared interaction methods.
-- [ ] Android debug APK export and archive verification (workflow running).
+- [x] Android debug APK export and archive verification.
+- [x] Artifact upload: `Gen7-Godot-Frankenstein-Engine-Android`, ID `18305256232`.
 - [ ] Owner installation and physical Xperia L3 / Android 8.1 acceptance.
 
-Latest confirmed Godot validation run: `52904736749` — SUCCESS.
+Latest confirmed Godot validation run: `52905058123` — SUCCESS.
+Latest Android debug APK run: `52905058115` — SUCCESS.
+APK: `Gen7-Godot-Frankenstein-Engine.apk`, 55,527,476 bytes. Artifact SHA-256: `5a7ef5e39102081bc1dea4bcdd7159b46b649526657513db32f0f8c8bc3bf484` (artifact ZIP).
 
 ## Boundaries
 
