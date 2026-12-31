@@ -1,6 +1,6 @@
 # Gen 6 — Third-Person Island World (30-Minute Sprint)
 
-Status: PREPARED — planning checkpoint only. Implementation must not begin until the owner separately says Start/Go.
+Status: IN PROGRESS — owner authorised implementation on 2026-12-31. This document remains the approved scope and acceptance checklist.
 
 ## Agreed goal
 Deliver a playable Android debug increment that carries forward Gen 5's perspective, atmosphere, debugging, touch UI, physical interactions and stability work, while replacing the spherical planet with a normal island surrounded by ocean and changing the player to a visible third-person stick-man.
