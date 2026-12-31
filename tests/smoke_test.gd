@@ -262,7 +262,7 @@ func _run() -> void:
 	assert((hud.get("chat_history_label") as Label).text.contains("FRANK:"), "Player chat must show Frank's reply")
 	var frank_save := ConfigFile.new()
 	assert(frank_save.load("user://frankenstein_memory.cfg") == OK, "Frank's memory save must be readable")
-	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 2, "Frank's upgraded survival save must use schema version 2")
+	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 3, "Frank's upgraded survival and social-learning save must use schema version 3")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
