@@ -4,6 +4,15 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var export_config := ConfigFile.new()
+	assert(export_config.load("res://export_presets.cfg") == OK, "Android export preset must load")
+	assert(export_config.get_value("preset.0", "platform") == "Android", "First export preset must target Android")
+	assert(export_config.get_value("preset.0.options", "package/unique_name") == "com.pearemichael.godotfrankensteinengine", "Android package ID must be stable")
+	assert(export_config.get_value("preset.0.options", "gradle_build/min_sdk") == "27", "Android minimum SDK must match API 27 target")
+	assert(export_config.get_value("preset.0.options", "architectures/armeabi-v7a") == true, "32-bit ARM ABI must be enabled")
+	assert(export_config.get_value("preset.0.options", "architectures/arm64-v8a") == true, "64-bit ARM ABI must be enabled")
+	assert(ProjectSettings.get_setting("rendering/renderer/rendering_method.mobile") == "gl_compatibility", "Android must use the Compatibility renderer")
+
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	assert(packed_scene != null, "Main scene must load")
 	var main := packed_scene.instantiate()
