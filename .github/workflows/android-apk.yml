@@ -74,7 +74,7 @@ jobs:
           test -s "$SOURCE_APK"
           mkdir -p build/artifacts
           cp "$SOURCE_APK" build/artifacts/GodotFrankensteinEngine-Gen5-debug.apk
-          APK="build/artifacts/GodotFrankensteinEngine-Gen4-debug.apk"
+          APK="build/artifacts/GodotFrankensteinEngine-Gen5-debug.apk"
           unzip -t "$APK"
           echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
 
