@@ -48,7 +48,7 @@ func _run() -> void:
 	assert(is_equal_approx(main.get("terrain_surface_radius"), 12.0), "Gen 5 must preserve the authoritative planet surface radius")
 	assert(player.get("control_mode") == "dpad", "D-pad movement must be the default control mode")
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
-	var expected_spawn := main.call("_surface_point", Vector3.UP, 0.04) as Vector3
+	var expected_spawn: Vector3 = main.call("_surface_point", Vector3.UP, 0.04)
 	assert(player.global_position.distance_to(expected_spawn) < 0.01, "Player must spawn relative to the displaced terrain surface")
 	var grounded := false
 	for frame in range(90):
@@ -57,6 +57,12 @@ func _run() -> void:
 			grounded = true
 			break
 	assert(grounded, "Player must settle onto the generated planet collision and report grounded")
+	var movement_start := player.global_position
+	Input.action_press("move_forward")
+	for frame in range(18):
+		await physics_frame
+	Input.action_release("move_forward")
+	assert(player.global_position.distance_to(movement_start) > 0.15, "Default D-pad input must produce actual player movement")
 	print("CHECKPOINT: procedural planet, matching collision, terrain-relative spawn and grounded player passed")
 
 	var accelerated: Vector3 = player.call("_calculate_tangent_velocity", Vector3.ZERO, Vector3.RIGHT, 0.1, true)
