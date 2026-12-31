@@ -111,6 +111,8 @@ func _create_terrain_mesh() -> Dictionary:
 	return {"mesh": generated, "faces": faces}
 
 func _add_outward_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	if (b - a).cross(c - a).length_squared() < 0.00000001:
+		return
 	if (b - a).cross(c - a).dot((a + b + c) / 3.0) < 0.0:
 		var swap := b
 		b = c
