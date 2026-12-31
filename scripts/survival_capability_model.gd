@@ -32,7 +32,7 @@ func advance(delta: float, hunger: float, hydration: float, stamina: float, move
 		pass
 	elif resting:
 		next_stamina = minf(MAX_VALUE, next_stamina + STAMINA_REST_RECOVERY * step)
-	elif active:
+	elif active or carrying:
 		var stamina_rate := STAMINA_WALK_RATE * activity_scale
 		if carrying:
 			stamina_rate += STAMINA_CARRY_RATE
