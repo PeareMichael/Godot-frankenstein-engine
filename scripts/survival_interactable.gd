@@ -122,3 +122,9 @@ func _hide_one_stock_visual(prefix: String) -> void:
 		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
 			child.visible = false
 			return
+
+func _hide_one_visual(prefix: String) -> void:
+	for child in get_children():
+		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
+			child.visible = false
+			return
