@@ -34,6 +34,14 @@ Create FRANKENSTEIN, the first named, persistent, autonomous AI resident of the 
   - Godot Android plugin / native integration documentation: https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html
 
 
+## Owner-approved avatar visual direction
+Use the friendly, stylised low-poly 3D Frankenstein monster reference shown during Gen 11 preparation as FRANKENSTEIN's target avatar appearance:
+- Green-skinned humanoid monster with recognisable Frankenstein-inspired facial features and visible neck/temple bolts.
+- Friendly, approachable expression rather than horror styling; readable full-body silhouette and proportions suitable for the existing game camera and character scale.
+- Keep the design visually coherent with the existing low-poly world and Android Compatibility renderer; use a lightweight model/material setup and preserve animation compatibility.
+- This is the approved visual direction for the in-world character avatar, not merely the nameplate portrait. Do not substitute a generic stickman or unrelated humanoid.
+- If the exact reference asset is not available in the repository, recreate the described visual direction with project-owned or appropriately licensed assets; do not claim an exact asset match.
+
 ## Initial senses and player communication (owner-confirmed)
 FRANKENSTEIN begins with exactly three sensory/communication channels:
 1. **Sight** — structured visual-world perception through Godot world data and bounded visibility/physics queries. He identifies nearby objects, resources, actors, locations and relevant changes. This is not camera-image neural vision.
