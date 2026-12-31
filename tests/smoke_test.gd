@@ -54,12 +54,19 @@ func _run() -> void:
 	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
 	var expected_spawn: Vector3 = main.call("_surface_point", Vector3.UP, 0.04)
 	assert(player.global_position.distance_to(expected_spawn) < 0.01, "Player must spawn relative to the displaced terrain surface")
+	var ray_origin := player.global_position + player.up_direction * 1.0
+	var ray_target := player.global_position - player.up_direction * 1.0
+	var ray_query := PhysicsRayQueryParameters3D.create(ray_origin, ray_target)
+	var terrain_hit := main.get_world_3d().direct_space_state.intersect_ray(ray_query)
+	assert(not terrain_hit.is_empty(), "Terrain collision must be ray-queryable beneath the player spawn")
 	var grounded := false
 	for frame in range(90):
 		await physics_frame
 		if player.is_on_floor():
 			grounded = true
 			break
+	if not grounded:
+		print("GROUND DEBUG: position=%s velocity=%s radial=%s terrain_hit=%s" % [player.global_position, player.velocity, player.up_direction, terrain_hit])
 	assert(grounded, "Player must settle onto the generated planet collision and report grounded")
 	var movement_start := player.global_position
 	Input.action_press("move_forward")
