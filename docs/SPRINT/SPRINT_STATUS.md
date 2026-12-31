@@ -1,41 +1,50 @@
 # Godot Frankenstein Engine — Sprint Status
 
-## Active generation: Gen 7 — Living Island Survival
+## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: IMPLEMENTATION COMPLETE. Owner start approval received on 2026-12-31.
+Status: PREPARED — planning only. Implementation has NOT started; separate owner Start/Go instruction required.
 
-- Branch: `feature/gen7-living-character-animation`
-- Base: Gen 6 commit `4d869da2cd3902a898934e80f5f0883969662073`
-- Draft PR: [#7 — Gen 7: Living Island Survival](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/7)
-- Gen 6 PR #6 remains open, draft and unchanged.
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen8-world-scale-island-reconstruction`.
+- Exact Gen 7 base: `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`.
+- Planning commit: `1da4fb4a03bce0835474acd5f727f6efaf0406f6`.
+- Plan: [Gen 8 — World Scale & Island Reconstruction](GEN8_WORLD_SCALE_ISLAND_RECONSTRUCTION_PLAN.md).
+- Planned draft PR target: `feature/gen7-living-character-animation`.
+- Default sprint duration: 30 minutes.
+- Gen 7 PR #7 remains open, draft and unmerged. Gen 6 PR #6 remains open, draft and unchanged.
 
-## Implemented checkpoint
+## Gen 8 agreed scope
 
-- [x] Actor-owned session resource ledger for wood, raw fish and cooked fish.
-- [x] Shared actor-oriented interaction contract with structured observations.
-- [x] Shoreline fishing spot and cooldown.
-- [x] Two harvestable trees; three interactions each, two wood yielded on depletion.
-- [x] Ready-built, already-lit campsite, log seat/bedroll props and cooking timer.
-- [x] Responsive procedural character animation states layered over the existing 18-bone rig.
-- [x] Contextual touch interaction and compact resource readout.
-- [x] Gen 7 smoke-test coverage and Gen 7 Android artifact naming.
+- Reconstruct the 36 m circular Gen 7 terrain disc into a substantially larger, irregular, recognisable island with clear beaches, varied hills/ridges, coastal transitions and surrounding ocean.
+- Correct rendering/material/lighting/normals so the land no longer reads as a dark circle.
+- Establish coherent 1 unit = 1 metre scale using the 1.8 m player as reference; correct trees, rocks, bushes, props, collision, camera clipping and interaction distances together.
+- Build a proper central base camp with a shelter, lit/cookable campfire and fire ring, bedroll, seating, storage/supplies and clear approaches.
+- Preserve every Gen 7 feature: character animation, touch controls, physics props, fishing, wood gathering, cooking, resources and shared actor interaction interfaces.
+- Android-first, Godot 4.8 Compatibility renderer, ARMv7 + ARM64, Xperia L3 / Android 8.1 minimum.
 
-## Verification
+## Gen 7 completed checkpoint (preserve)
 
-- [x] Godot 4.8 import/resource validation.
-- [x] Main scene headless smoke test.
-- [x] Gen 7 automated test: resource ledger, fishing cooldown, tree depletion, cooking completion and shared interaction methods.
-- [x] Android debug APK export and archive verification.
-- [x] Artifact upload: `Gen7-Godot-Frankenstein-Engine-Android`, ID `18305256232`.
-- [ ] Owner installation and physical Xperia L3 / Android 8.1 acceptance.
+- Branch: `feature/gen7-living-character-animation`.
+- Base: Gen 6 commit `4d869da2cd3902a898934e80f5f0883969662073`.
+- Draft PR #7: [Gen 7 — Living Island Survival](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/7).
+- Implementation commit used for CI: `b96fbe48dea22781551141ad788d9e8089912d19`.
+- Latest Gen 7 branch head before Gen 8 preparation: `008ac49c847bb8a5ae3ac2ec9893ccef682e0c55`.
+- Godot validation run `52905058123` — SUCCESS.
+- Android debug APK run `52905058115` — SUCCESS.
+- Artifact: `Gen7-Godot-Frankenstein-Engine-Android`, ID `18305256232`.
+- Physical Xperia L3 / Android 8.1 owner acceptance remains pending.
 
-Latest confirmed Godot validation run: `52905058123` — SUCCESS.
-Latest Android debug APK run: `52905058115` — SUCCESS.
-APK: `Gen7-Godot-Frankenstein-Engine.apk`, 55,527,476 bytes. Artifact SHA-256: `5a7ef5e39102081bc1dea4bcdd7159b46b649526657513db32f0f8c8bc3bf484` (artifact ZIP).
+## Gen 8 preparation checkpoint
 
-## Boundaries
+- [x] Current repository and Gen 7 PR/branch inspected.
+- [x] Root world dimensions and current scale mismatches recorded.
+- [x] Reuse-first approach selected: extend the existing deterministic Godot mesh generator; no third-party terrain dependency or imported assets.
+- [x] Gen 8 feature branch created from the exact Gen 7 head.
+- [x] Dependency-ordered 30-minute plan saved.
+- [ ] Implementation, tests, CI and APK — not started; awaiting separate owner approval.
 
-- The former Gen 8 survival scope is absorbed into Gen 7; there is no separate Gen 8 implementation sprint for these features.
-- Future AI agent, autonomous decision-making and navigation are not implemented; only the AI-ready world interaction contract is included.
-- No merge, production signing, release, publication, deployment or installation.
+## Approval boundaries
+
+- Preparation does not authorise implementation.
+- No merge, production signing, release, publication, deployment or installation without separate explicit approval.
 - CI evidence does not establish physical-device acceptance.
