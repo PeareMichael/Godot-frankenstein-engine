@@ -1,7 +1,17 @@
 # Gen 11 — FRANKENSTEIN: Offline Humanistic World AI (70-minute advanced sprint)
 
 ## Status
-**Prepared only. Not started.** The owner must separately say "Start" or "Go" before implementation. The final 10 minutes (minutes 60–70) are protected for a deep review, a written problem/fix checklist, fixes and verification. The APK workflow is not started until this review gate and all required fixes are complete.
+**IN PROGRESS.** Owner explicitly started the 70-minute advanced sprint. Implementation is underway on the Gen 11 branch; the protected deep-review gate remains mandatory. The final 10 minutes (minutes 60–70) are protected for a deep review, a written problem/fix checklist, fixes and verification. The APK workflow is not started until this review gate and all required fixes are complete.
+
+## Sprint execution log
+- Started after the owner explicitly said "Start adv sprint".
+- Existing Gen 10 autonomous resident upgraded in place; no second AI resident introduced.
+- Implemented initial FRANKENSTEIN identity, exact two-line quoted nameplate, in-world speech bubble, structured bounded world observations, deterministic contextual text replies, versioned capped local episodic memory, needs/personality values, food seeking/eating, exploration and resting.
+- Reworked the existing humanoid rig's visual appearance toward the approved friendly low-poly green Frankenstein design with a block head, facial details and visible bolts.
+- Added touch-HUD Chat controls and delivery to the resident's text-input/hearing adapter.
+- Added regression assertions for identity, avatar, speech, memory and chat.
+- Draft PR #13 opened against the Gen 10 branch to run Godot validation. It is for validation/review only and must remain unmerged.
+- Android APK workflow deliberately held until the final 10-minute deep review, owner-facing fix checklist, fixes and verification are complete.
 
 ## Owner intent
 Create FRANKENSTEIN, the first named, persistent, autonomous AI resident of the world. He must be part of the game, have his name visibly displayed above his head, perceive the world, remember experiences, have internal needs and goals, make decisions, act through the same world systems as the player, and operate without internet access. Assemble from free/open-source software where it is useful; do not add dependencies merely for their names or claims.
