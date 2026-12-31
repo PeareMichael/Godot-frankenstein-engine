@@ -47,7 +47,7 @@ Provide a small data-defined catalogue (GDScript definitions or lightweight Reso
 Extend `ActorResources` with safe add/remove/has/count/consume and tool-check operations. Preserve existing public calls used by current systems/tests (`add`, `has`, `remove`, `get_count`) or provide compatibility wrappers. Seed the player with exactly one fishing rod at spawn. The AI receives its own ActorResources component. The rod is an inventory tool, not a loose prop or fish count.
 
 ## World and gameplay design
-- Reduce island radius from 60 m to approximately 42 m (about 84 m across), but preserve 1 m = 1 unit and all object/actor dimensions.
+- Reduce island base radius from 60 m to approximately 39 m, producing irregular measured bounds of about 84 m across, but preserve 1 m = 1 unit and all object/actor dimensions.
 - Scale manually authored island-relative X/Z landmark coordinates by approximately 0.70: hill centres, pond centre, resource-tree locations, decorative/resource placement anchors, and any fixed world landmarks/path endpoints outside the central camp. Keep the camp itself centred and its shelter/fire/props unchanged. Audit all hard-coded world coordinates rather than scaling only the coast constant.
 - Preserve coastline variation, terrain mesh/collision agreement, cliff wall, deep-water recovery, ocean, shore fishing and reachable camp.
 - Turn the existing inland pond into a real fishing source: visible low-cost fish, finite fish stock, a shared interactable, and a rod-gated catch action that adds one raw fish and reduces stock. No expensive water simulation or complex fish AI.
@@ -63,7 +63,7 @@ Extend `ActorResources` with safe add/remove/has/count/consume and tool-check op
 - Record the actual starting commit and begin changes only on this Gen 10 branch.
 
 ### 05:00–13:00 — Compact island, unchanged object scale
-- Set island radius to approximately 42 m.
+- Set island base radius to approximately 39 m and verify the irregular terrain bounds measure about 84 m across.
 - Scale all manually authored island-relative X/Z landmarks consistently (target factor about 0.70), including hill centres, pond and resource-source anchors, and any non-central fixed placements/path endpoints.
 - Keep central camp layout and all object dimensions, player capsule, physics props, collision shapes and interaction ranges unchanged.
 - Preserve procedural terrain/collision, coastal cliff, recovery volume and shore fishing.
@@ -114,7 +114,7 @@ Extend `ActorResources` with safe add/remove/has/count/consume and tool-check op
 - Physical Xperia L3 / Android 8.1 frame-time, memory, thermal, visual and touch acceptance remains owner testing.
 
 ## Acceptance criteria
-1. Island is approximately 84 m across, with the same 1 m/unit scale and unchanged player/building/prop dimensions.
+1. Island terrain bounds are approximately 84 m across, with the same 1 m/unit scale and unchanged player/building/prop dimensions.
 2. Player starts with one usable fishing rod.
 3. Item catalogue and actor inventory handle wood, fruit, raw fish, cooked fish and fishing rod without breaking existing calls.
 4. Fruit is visibly present, collectable and represented in inventory.
