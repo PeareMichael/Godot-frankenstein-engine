@@ -24,6 +24,17 @@ func setup(player: Node) -> void:
 	_add_action_button(root, "JUMP", -92.0, -112.0, "touch_jump")
 	_add_action_button(root, "GRAB", -176.0, -112.0, "touch_interact")
 	_add_action_button(root, "THROW", -92.0, -192.0, "touch_throw")
+	var survival_status := Label.new()
+	survival_status.name = "SurvivalStatus"
+	survival_status.add_to_group("survival_status")
+	survival_status.text = "WOOD 0   RAW FISH 0   COOKED 0"
+	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	survival_status.offset_left = 12.0
+	survival_status.offset_top = 12.0
+	survival_status.offset_right = 280.0
+	survival_status.offset_bottom = 38.0
+	survival_status.add_theme_font_size_override("font_size", 14)
+	root.add_child(survival_status)
 
 	var settings_button := Button.new()
 	settings_button.text = "SETTINGS"
@@ -89,6 +100,8 @@ func _add_action_button(root: Control, caption: String, x: float, y: float, meth
 	var button := Button.new()
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
+	if caption == "GRAB":
+		button.add_to_group("context_action_button")
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	button.offset_left = x
 	button.offset_top = y
