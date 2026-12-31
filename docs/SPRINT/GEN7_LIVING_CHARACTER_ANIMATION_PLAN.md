@@ -1,6 +1,6 @@
 # Gen 7 — Living Island Survival (Combined 60-Minute Sprint)
 
-Status: PREPARED — planning only. Implementation has NOT started. The owner must separately say **Start** or **Go**.
+Status: IN PROGRESS — owner said **Start** on 2026-12-31. Implementation is underway on `feature/gen7-living-character-animation`. Validation and APK evidence are pending.
 
 ## Agreed combined goal
 
@@ -150,6 +150,8 @@ No hunger/thirst/health, shelter mechanics, weather, day/night, wildlife/animal 
 
 No merge, production signing, release, publication, deployment or installation without separate explicit owner approval.
 
-## Start gate
+## Execution checkpoint — 2026-12-31
 
-This document is a preparation checkpoint only. The combined Gen 7 sprint has NOT started. Wait for the owner to separately say **Start** or **Go** before implementation.
+Owner start approval received. Implementation has begun. Current committed work includes the actor-owned resource ledger, shared world-interaction contract, shoreline fishing spot with cooldown, two harvestable trees, ready-lit campsite, cooking timer, procedural character state animation, contextual touch/resource HUD, and Gen 7 CI artifact/test naming. Automated validation and Android export have not yet been confirmed. Continue the sprint by running CI, resolving any failures, and verifying the generation-first APK artifact. Do not claim physical Xperia L3 acceptance until owner testing.
+
+The 60-minute schedule is the execution target; actual elapsed time and completed evidence must be reported honestly.
