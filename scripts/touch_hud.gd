@@ -9,7 +9,7 @@ func setup(player: Node) -> void:
 	target_player = player
 	var config := ConfigFile.new()
 	config.load("user://settings.cfg")
-	var mode := str(config.get_value("controls", "movement_mode", "swipe"))
+	var mode := str(config.get_value("controls", "movement_mode", "dpad"))
 	target_player.call("set_control_mode", mode)
 
 	var root := Control.new()

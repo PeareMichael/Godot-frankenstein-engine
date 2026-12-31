@@ -22,6 +22,7 @@ Build end-state-first, then implement the smallest compatible vertical slice. Ke
 
 ## Incremental delivery
 - Every milestone must produce a runnable, testable Android increment.
+- Put the generation identifier at the **start** of every generation-related downloadable filename, including APKs, ZIP archives, source packages and debug/export builds. Examples: `Gen5-Godot-Frankenstein-Engine.apk`, `Gen5-Godot-Frankenstein-Engine-Source.zip`, and `Gen5-Godot-Frankenstein-Engine-Android`. Keep the generation label consistent in export, verification and upload paths.
 - Keep the first playable build small; layer AI, navigation, world generation, survival, resources/crafting/building and environment systems progressively.
 - Avoid unrelated redesigns or premature content expansion.
 - Record acceptance criteria, known limitations and evidence.
