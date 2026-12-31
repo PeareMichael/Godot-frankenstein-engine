@@ -122,3 +122,20 @@ Report:
 ### Sprint boundary
 
 No merge, signing, release, publication, deployment or installation was performed. PR #17 remains a draft and unmerged.
+
+
+## Persistent world-state extension
+
+A further Gen 15 increment added `scripts/world_state_manager.gd`:
+
+- Frank's released manipulatable objects are saved by stable object ID, position and rotation to `user://frankenstein_world.cfg`.
+- The world-state manager loads this data during startup and restores saved positions as the loose world objects are created.
+- Added a regression test that creates a fresh manager, reloads the saved state and verifies that the moved object returns to its saved position.
+
+Latest validated code commit: `bd5d5bd9a5759a6ee8543f9c097048fd9c14d6bc`.
+
+Validation after this extension:
+- Push run [52997215121](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52997215121) — success.
+- Pull-request run [52997223373](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52997223373) — success.
+
+The persistence is intentionally limited to the registered movable props and their transforms. It is not yet a complete world-state system for terrain deformation, resource regrowth, construction or all simulation entities.
