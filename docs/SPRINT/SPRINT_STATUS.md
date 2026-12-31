@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-<badge color="success">Post-review code and Android build validated</badge>
+Status: post-review code and Android build validated; physical-device acceptance pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
