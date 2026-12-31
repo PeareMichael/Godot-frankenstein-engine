@@ -3,6 +3,7 @@ extends Node3D
 ## Post-review hardening: coast wall, water recovery, reachable interactions and terrain-conforming trails.
 ## Camera setup is applied after the player enters the scene tree so onready references are valid.
 ## Opening and interaction camera pitches are negative so the view angles down toward the terrain.
+## The regression suite also validates real camera-ray selection and physical prop handling.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
