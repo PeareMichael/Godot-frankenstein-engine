@@ -18,7 +18,7 @@ func _run() -> void:
 	var unknown_answer: String = brain.answer_knowledge_question("volcano")
 	assert(unknown_answer.contains("don't know"), "Frank must acknowledge unknown information")
 	brain.remember_dialogue("what do you know about stone?", "stone", brain.answer_knowledge_question("stone"))
-	assert(brain.answer_follow_up("tell me more").contains("observed"), "Follow-up questions must reuse the previous grounded topic")
+	assert(brain.answer_follow_up("tell me more").contains("experienced"), "Follow-up questions must reuse the previous grounded topic")
 	var before: float = brain.evaluate_action("investigate", 50.0)
 	brain.record_experience("investigate", "learn about the stone", "identified a hard material", "success")
 	var after: float = brain.evaluate_action("investigate", 50.0)
