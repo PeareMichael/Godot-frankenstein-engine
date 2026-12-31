@@ -7,7 +7,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_floor()
 	_build_props()
-	var player := PLAYER_SCENE.instantiate()
+	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	player.position = Vector3(0, 0.1, 5)
 	add_child(player)
 	_add_instructions()
@@ -52,10 +52,11 @@ func _build_floor() -> void:
 func _build_props() -> void:
 	var colors := [Color(0.9, 0.35, 0.16), Color(0.2, 0.65, 0.9), Color(0.85, 0.72, 0.2), Color(0.45, 0.75, 0.38)]
 	for i in range(8):
+		var row := int(i / 4.0)
 		var body := RigidBody3D.new()
 		body.name = "Grabbable_%02d" % i
 		body.add_to_group("grabbable")
-		body.position = Vector3((i % 4) * 1.35 - 2.0, 0.65 + float(i / 4) * 1.3, -2.0 - float(i / 4) * 0.2)
+		body.position = Vector3((i % 4) * 1.35 - 2.0, 0.65 + float(row) * 1.3, -2.0 - float(row) * 0.2)
 		body.mass = 1.0
 		var box := BoxMesh.new()
 		box.size = Vector3(0.8, 0.8, 0.8)
