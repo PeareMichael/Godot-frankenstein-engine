@@ -1,7 +1,7 @@
 # Gen 9 — Android Playability & World Polish (20-minute sprint)
 
 ## Status
-Implementation started by explicit owner instruction on 2026-12-31. Active work is isolated on the Gen 9 branch and draft PR #10. Godot 4.8 validation has passed; Android export is still running. Physical-device acceptance remains outstanding.
+Implementation and CI delivery completed on 2026-12-31. Work remains isolated on the Gen 9 branch and draft PR #10. Godot 4.8 validation and Android debug export, APK archive verification and artifact upload all passed. Physical-device acceptance remains outstanding.
 
 ## Goal
 Make the largest safe, immediately noticeable improvement to the Gen 8 playable island on Android, directly addressing the owner's latest test feedback:
