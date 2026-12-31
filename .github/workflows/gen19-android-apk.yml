@@ -91,19 +91,15 @@ jobs:
           adb start-server
           adb version
 
-      - name: Install Godot Android Gradle build template
-        run: |
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
-          test -f android/build/gradlew
-
       - name: Import project resources and enable Android plugin
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
 
-      - name: Export signed Gen 19 debug APK
+      - name: Install Android Gradle template and export signed Gen 19 APK
         run: |
           mkdir -p build/android
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen19-Godot-Frankenstein-Engine.apk
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --install-android-build-template --export-debug "Android" build/android/Gen19-Godot-Frankenstein-Engine.apk
+          test -f android/build/gradlew
           test -s build/android/Gen19-Godot-Frankenstein-Engine.apk
 
       - name: Verify Gen 19 APK contents, model integrity and signature
