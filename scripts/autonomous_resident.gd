@@ -415,6 +415,8 @@ func _make_contextual_reply(message: String) -> String:
 		return "My name is Frankenstein. Frank is fine."
 	if lower.contains("what are you doing") or lower.contains("what are you up to"):
 		return "I'm %s. I'm trying to understand this island." % state.replace("_", " ")
+	if lower.contains("inventory") or lower.contains("carrying"):
+		return "I'm carrying %d fruit, %d fresh water, %d raw fish and %d cooked fish." % [int(_resources.call("get_count", "fruit")), int(_resources.call("get_count", "water")), int(_resources.call("get_count", "raw_fish")), int(_resources.call("get_count", "cooked_fish"))]
 	if lower.contains("hungry") or lower.contains("food") or lower.contains("eat"):
 		return "My hunger is %d%%. I need to find food before I pass out." % roundi(hunger)
 	if lower.contains("thirst") or lower.contains("water") or lower.contains("drink"):
@@ -428,7 +430,7 @@ func _make_contextual_reply(message: String) -> String:
 	if lower.contains("where") or lower.contains("around"):
 		return "I've noticed %d useful things nearby. I only know what I've observed." % _world_facts.size()
 	if lower.contains("how are you"):
-		return "I'm doing alright. My stamina is %d percent." % roundi(energy)
+		return "Hunger %d%%, hydration %d%% and stamina %d%%. I'm learning to keep myself alive." % [roundi(hunger), roundi(hydration), roundi(energy)]
 	return "I heard you say: %s. I'm still learning, so I won't pretend to know more than I do." % message.left(72)
 
 func say(words: String) -> void:
