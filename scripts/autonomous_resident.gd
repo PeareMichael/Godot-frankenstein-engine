@@ -772,12 +772,18 @@ func receive_player_message(message: String) -> String:
 	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
 		state = "approach_player"
 	var reply := _make_contextual_reply(cleaned)
+	var knowledge_prefix := "what do you know about "
+	var dialogue_topic := cleaned.to_lower().substr(knowledge_prefix.length()).trim_suffix("?").strip_edges() if cleaned.to_lower().begins_with(knowledge_prefix) else ""
+	_cognitive_core.call("remember_dialogue", cleaned, dialogue_topic, reply)
 	if not player_name.is_empty() and not cleaned.to_lower().contains("my name"):
 		reply = "%s, %s" % [player_name, reply]
 	say(reply)
 	return reply
 
 func _make_contextual_reply(message: String) -> String:
+	var follow_up := str(_cognitive_core.call("answer_follow_up", message))
+	if not follow_up.is_empty():
+		return follow_up
 	var lower := message.to_lower()
 	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
 		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
