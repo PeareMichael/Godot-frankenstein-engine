@@ -1,6 +1,6 @@
 # Gen 19 Combo Sprint — Closeout
 
-**Status:** Combo Sprint preparation complete; implementation not started.  
+**Status:** Combo Sprint preparation complete; implementation sprint active. See [Gen19 Implementation Status](GEN19_IMPLEMENTATION_STATUS.md).  
 **Plan:** [GEN19_COMBO_SPRINT_PLAN.md](GEN19_COMBO_SPRINT_PLAN.md)  
 **Working PR:** https://github.com/PeareMichael/Godot-frankenstein-engine/pull/24  
 **Branch:** feature/gen19-integrated-local-ai-new-world  
@@ -9,9 +9,9 @@
 
 ## Result
 
-The Gen19 implementation scope, repository changes required, preferred technical route, architecture boundaries, new-world requirements, build/test sequence, acceptance checks and fallback plan are documented.
+The Combo Sprint prepared the scope, architecture boundaries, feasibility gates, build/test sequence and fallback plan. The owner subsequently started implementation on 2026-12-31. PR #24 now contains implementation code, Android Gradle plugin/runtime work, resource-only world changes and CI workflows; it remains draft and unmerged, stacked on Gen18B PR #23.
 
-No feature implementation was performed in this Combo Sprint. The working branch contains sprint documentation only. PR #24 is draft and unmerged, stacked on Gen18B PR #23.
+Current implementation evidence, weighted progress, workflow runs and remaining gates are recorded in [Gen19 Implementation Status](GEN19_IMPLEMENTATION_STATUS.md).
 
 ## Evidence-backed findings
 
@@ -56,19 +56,19 @@ No feature implementation was performed in this Combo Sprint. The working branch
 | Implementation sequence, tests, APK and risk plan | 15/15 | Complete |
 | Closeout and handoff | 5/5 | Complete |
 
-This is a preparation score, not implementation progress. No Gen19 feature code, APK or local inference has been delivered by the Combo Sprint.
+This remains a preparation score only. It is not the implementation progress score. The subsequent implementation sprint is tracked separately.
 
-## Implementation sprint entry gates
+## Implementation sprint gate status
 
-1. Resolve the APK-contained model approach with a real Gradle packaging experiment. Do not substitute Play AI packs or first-launch network downloads; neither meets the required single-APK contract.
-2. Resolve exact LiteRT-LM 0.20.0 transitive dependency graph, Kotlin compiler compatibility and native ABI inventory.
-3. Confirm Android 8.1/API 27 compatibility in the actual Godot 4.8 Gradle export.
-4. Implement model extraction and integrity handling with a measured storage plan.
-5. Keep a hard fallback to Gen18 deterministic provider.
-6. Remove the starter camp/equipment and create the resource-only starting world while preserving old-save integrity.
-7. Produce a new Gen19 APK and inspect the actual package; real local inference must be demonstrated before the AI objective is accepted.
+1. **APK-contained model:** model is pinned and verified; bytes are present in the Android plugin AAR. Final APK package verification is in progress. The route remains experimental because Google's guide recommends external model delivery.
+2. **Dependencies and ABI:** Kotlin 2.4.0/Gradle 8.14.3 plugin AAR builds. Resolved native ABI inventory is recorded: LiteRT-LM JNI is available for arm64-v8a and x86_64; the LiteRT API/runtime AARs also include armeabi-v7a libraries. The user phone's actual ABI remains unqueried.
+3. **Android 8.1/API 27:** minSdk 24 is configured, but owner-device runtime compatibility is not yet accepted.
+4. **Model extraction:** first-launch app-private extraction, digest/size checks, storage preflight, progress, atomic completion and retry/error paths are implemented; real Android runtime validation remains pending.
+5. **Fallback:** deterministic Gen18 provider remains in place and regression tests pass.
+6. **Resource-only world:** implemented and covered by the Gen19 regression test; existing survival, cognitive and interaction regressions pass.
+7. **APK/inference:** new 0.19.0/code20 APK export and package verification are running. Real local inference is being tested on an Intel macOS Android emulator. Neither APK artifact nor successful real inference is claimed until their workflows complete.
 
-If any runtime gate cannot be solved, report it precisely. Do not claim the self-contained local AI objective complete.
+Do not claim the self-contained local AI objective complete until the actual APK contains the pinned model and real inference succeeds.
 
 ## Approval boundaries
 
