@@ -19,7 +19,7 @@ func _ready() -> void:
 	_build_pond()
 	_build_props()
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
-	player.position = Vector3(0.0, terrain_surface_radius + 0.035, 0.0)
+	player.position = _surface_point(Vector3.UP, 0.04)
 	add_child(player)
 	if DisplayServer.is_touchscreen_available():
 		var touch_hud := CanvasLayer.new()
