@@ -5,7 +5,7 @@
 **Branch:** `feature/gen19-integrated-local-ai-new-world`  
 **Starting commit:** `d49bd652e0efb0c457ec508ad7078af3e12bd567` (Gen 18B head)  
 **Accepted baseline:** Gen16 remains accepted; this sprint does not promote a new baseline.  
-**Status:** In progress — preparation only.  
+**Status:** Combo Sprint preparation complete; implementation not started. See [Gen19 Combo Sprint Closeout](GEN19_COMBO_SPRINT_CLOSEOUT.md).  
 **Next sprint:** Gen19 implementation sprint, requiring its own explicit start/approval.
 
 ## Objective
