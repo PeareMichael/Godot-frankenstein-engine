@@ -38,7 +38,7 @@ func generate_async(request_id: int, message: String, context: Dictionary, resid
 
 	var prompt := "PLAYER MESSAGE:\n%s\n\nGROUNDED WORLD AND MEMORY CONTEXT (JSON):\n%s\n\nReply naturally as Frank. Do not invent observations, memories, actions, possessions or world changes. If the evidence is missing, say you do not know yet." % [message.left(240), JSON.stringify(context)]
 	_plugin.call("sendPrompt", prompt)
-	while str(_plugin.call("getRuntimeStatus")) == "generating":
+	while str(_plugin.call("getRuntimeStatus")) in ["queued", "generating"]:
 		if not _pending_requests.has(request_id):
 			_plugin.call("cancelGeneration")
 			return
@@ -83,7 +83,7 @@ func _ensure_ready(tree: SceneTree) -> String:
 	while runtime_status == "initializing":
 		await tree.process_frame
 		runtime_status = str(_plugin.call("getRuntimeStatus"))
-	while runtime_status == "generating":
+	while runtime_status in ["queued", "generating"]:
 		await tree.process_frame
 		runtime_status = str(_plugin.call("getRuntimeStatus"))
 	if runtime_status != "ready":
