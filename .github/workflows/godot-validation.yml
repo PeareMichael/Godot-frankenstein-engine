@@ -88,3 +88,12 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 18 bounded grounded provider context, provenance and read-only cognitive state" /tmp/gen18-local-ai.log
+      - name: Verify Gen 18 provider fallback and chat adapter
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen18_provider_test.gd --quit-after 120 2>&1 | tee /tmp/gen18-provider.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen18-provider.log; then
+            echo "Gen 18 provider fallback test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 18 provider interface, deferred offline fallback, cancellation and error handling" /tmp/gen18-provider.log
