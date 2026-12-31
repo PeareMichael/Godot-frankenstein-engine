@@ -13,6 +13,7 @@ const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affordance.gd")
+const WORLD_STATE_MANAGER_SCRIPT = preload("res://scripts/world_state_manager.gd")
 
 const METRES_PER_UNIT := 1.0
 const PLAYER_HEIGHT := 1.8
@@ -36,6 +37,10 @@ var _player: CharacterBody3D
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
+	var world_state_manager := Node.new()
+	world_state_manager.name = "WorldStateManager"
+	world_state_manager.set_script(WORLD_STATE_MANAGER_SCRIPT)
+	add_child(world_state_manager)
 	_build_environment()
 	_build_island()
 	_build_ocean()
@@ -431,6 +436,9 @@ func _build_props() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+		var world_state_manager := get_node_or_null("WorldStateManager")
+		if world_state_manager != null:
+			world_state_manager.call("restore_object", body)
 
 func _build_survival_world() -> void:
 	var base := Node3D.new()
