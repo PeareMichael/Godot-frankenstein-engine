@@ -47,9 +47,9 @@ jobs:
       - name: Verify island, rig, controls and interactions
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen8-smoke.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen8-smoke.log; then
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 300 2>&1 | tee /tmp/gen10-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen10-smoke.log; then
             echo "Gen 10 regression test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions" /tmp/gen8-smoke.log
+          grep -q "PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions" /tmp/gen10-smoke.log
