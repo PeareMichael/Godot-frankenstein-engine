@@ -22,7 +22,7 @@ The preset is a debug configuration, not a production release configuration. Exp
 ## Install and test
 1. Transfer the debug APK to the Xperia L3.
 2. Install it using Android's normal package installer (allow installation from the chosen file source if prompted).
-3. Launch and verify startup, landscape layout, movement D-pad, right-side touch-look, jump, grab/carry/drop and throw.
+3. Launch in landscape and verify startup, movement D-pad, right-side touch-look, jump, grab/carry/drop and throw. The prototype caps the frame rate at 60 FPS.
 4. Check for crashes, touch overlap, slowdowns, thermal rise and memory pressure during a short session.
 5. Record the Android version, device ABI, APK version and test results before claiming device acceptance.
 
