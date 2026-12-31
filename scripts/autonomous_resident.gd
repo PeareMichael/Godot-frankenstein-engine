@@ -118,7 +118,7 @@ func _ready() -> void:
 	_load_memory()
 	_last_travel_position = global_position
 	_social_intro_clock = 2.5
-	_remember("I woke up in the island camp.")
+	_remember("I woke up alone on a natural island, surrounded by unfamiliar plants, trees, stones and water.")
 
 func _process(delta: float) -> void:
 	if survival_status == "dead":
@@ -370,6 +370,16 @@ func _has_observed_available_resource(candidate: Node3D) -> bool:
 
 func _move_to_resource_target(group_name: String, arrival_state: String) -> void:
 	var candidates := get_tree().get_nodes_in_group(group_name)
+	if group_name == "frank_rest_spot" and candidates.is_empty():
+		# A bedroll is not part of a new start; Frank can rest directly on natural ground.
+		velocity.x = 0.0
+		velocity.z = 0.0
+		target = self
+		state = arrival_state
+		_sleep_gain_target = energy
+		_sleep_clock = 0.0
+		say("I am tired. I can rest here on the ground.")
+		return
 	var nearest: Node3D = null
 	var nearest_distance := INF
 	for candidate in candidates:
