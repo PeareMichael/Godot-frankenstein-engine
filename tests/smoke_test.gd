@@ -227,6 +227,6 @@ func _run() -> void:
 		await create_timer(0.5).timeout
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 2, "Autonomous resident must collect fruit through the shared interaction contract")
-	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger")
+	assert(resident.hunger > 60.0, "Autonomous resident must eat fruit and restore hunger")
 	print("PASS: Gen 10 compact island, data-driven inventory, rod-gated pond fishing, fruit tree, autonomous AI, Gen 9 joystick/rig, Gen 8 world/camp, Gen 7 movement and shared interactions")
 	quit(0)
