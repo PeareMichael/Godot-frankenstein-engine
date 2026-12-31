@@ -18,6 +18,8 @@ var _passout_grace_clock := 0.0
 var _sleep_clock := 0.0
 var _knows_sleep_restores_stamina := false
 var _sleep_gain_target := 0.0
+var _water_retry_clock := 0.0
+var _food_retry_clock := 0.0
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
@@ -95,7 +97,10 @@ func _process(delta: float) -> void:
 		return
 	hunger = maxf(0.0, hunger - 0.32 * delta)
 	hydration = maxf(0.0, hydration - 0.42 * delta)
-	energy = maxf(0.0, energy - 0.12 * delta)
+	if state != "sleep":
+		energy = maxf(0.0, energy - 0.12 * delta)
+	_water_retry_clock = maxf(0.0, _water_retry_clock - delta)
+	_food_retry_clock = maxf(0.0, _food_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
@@ -135,11 +140,18 @@ func _process(delta: float) -> void:
 	elif state == "seek_water":
 		_move_to_resource_target("inland_pond", "collect_water")
 	elif state == "collect_water":
-		_resources.call("add", "water", 1)
-		state = "drink"
-		_survival_action_clock = 0.0
-		say("I've collected fresh water. I can carry this and drink when I need it.")
-		_remember("I collected fresh water from the pond and stored it in my inventory.")
+		var water_collected := false
+		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
+			water_collected = bool(target.call("collect_fresh_water", self))
+		if water_collected:
+			state = "drink"
+			_survival_action_clock = 0.0
+			say("I've collected fresh water. I can carry this and drink when I need it.")
+			_remember("I collected fresh water from the pond and stored it in my inventory.")
+		else:
+			target = null
+			state = "seek_water"
+			_water_retry_clock = 4.0
 	elif state == "drink":
 		_survival_action_clock += delta
 		if _survival_action_clock >= 1.0:
@@ -159,7 +171,7 @@ func _process(delta: float) -> void:
 		_sleep_clock += delta
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
-			energy = minf(100.0, energy + SLEEP_RECOVERY)
+			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
 			_knows_sleep_restores_stamina = true
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
@@ -230,12 +242,12 @@ func _choose_goal() -> void:
 			say("My stamina is getting low. I need to sleep before I become exhausted.")
 		state = "seek_rest"
 		return
-	if hydration <= NEED_WARNING:
+	if hydration <= NEED_WARNING and _water_retry_clock <= 0.0:
 		if state != "seek_water":
 			say("I'm getting thirsty. I need to find fresh water.")
 		state = "seek_water"
 		return
-	if hunger <= NEED_WARNING:
+	if hunger <= NEED_WARNING and _food_retry_clock <= 0.0:
 		if not _best_food_item().is_empty():
 			if state != "eat":
 				say("I'm hungry. I have food in my inventory.")
@@ -280,16 +292,22 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			nearest = candidate
 	if nearest == null:
 		state = "idle"
+		if arrival_state == "collect_water":
+			_water_retry_clock = 4.0
+		elif arrival_state == "sleep":
+			state = "idle"
 		return
 	var offset := nearest.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		target = nearest
 		state = arrival_state
 		_survival_action_clock = 0.0
 		_sleep_clock = 0.0
 		if arrival_state == "sleep":
+			_sleep_gain_target = energy
 			say("I am tired. I'll sleep here for a moment.")
 		return
 	var direction := offset.normalized()
@@ -332,6 +350,7 @@ func _select_food() -> void:
 			target = candidate
 	if target == null:
 		state = "idle"
+		_food_retry_clock = 5.0
 
 func _move_to_food() -> void:
 	if not is_instance_valid(target):
@@ -460,7 +479,7 @@ func _remember(event_text: String) -> void:
 	if _resources != null:
 		_save_memory()
 
-func _save_memory() -> void:
+func _save_memory() -> bool:
 	var config := ConfigFile.new()
 	config.set_value("meta", "schema_version", 2)
 	config.set_value("identity", "actor_id", stable_actor_id)
@@ -475,7 +494,11 @@ func _save_memory() -> void:
 	config.set_value("inventory", "counts", _resources.call("get_inventory_snapshot"))
 	config.set_value("memory", "episodes", _memories)
 	config.set_value("knowledge", "sleep_restores_stamina", _knows_sleep_restores_stamina)
-	config.save(MEMORY_PATH)
+	var save_error := config.save(MEMORY_PATH)
+	if save_error != OK:
+		push_error("Frank memory save failed (%s): %s" % [MEMORY_PATH, error_string(save_error)])
+		return false
+	return true
 
 func _load_memory() -> void:
 	var config := ConfigFile.new()
@@ -483,6 +506,7 @@ func _load_memory() -> void:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
 	if schema_version not in [1, 2]:
+		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
 	_knows_sleep_restores_stamina = bool(config.get_value("knowledge", "sleep_restores_stamina", false))
