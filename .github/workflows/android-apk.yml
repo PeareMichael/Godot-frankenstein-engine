@@ -67,7 +67,7 @@ jobs:
           use_preset_export_path: true
           cache: true
 
-      - name: Verify APK archive
+      - name: Verify APK archive, signature, manifest and device ABIs
         shell: bash
         run: |
           set -euo pipefail
@@ -77,8 +77,18 @@ jobs:
           mkdir -p build/artifacts
           APK="build/artifacts/Gen8-Godot-Frankenstein-Engine.apk"
           cp "$SOURCE_APK" "$APK"
+
+          # Archive integrity alone is not enough: verify Android's package,
+          # minimum OS, signing block and both supported physical-device ABIs.
           unzip -t "$APK"
-          echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING"
+          grep -F "package: name='com.pearemichael.godotfrankensteinengine'" <<< "$BADGING"
+          grep -F "sdkVersion:'27'" <<< "$BADGING"
+          unzip -l "$APK" | grep -F 'lib/armeabi-v7a/libgodot_android.so'
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libgodot_android.so'
+          echo "Verified installable-package structure: $APK ($(stat -c%s "$APK") bytes)"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
