@@ -13,7 +13,7 @@ var hunger := 42.0
 var state := "idle"
 var target: Node3D
 var held_body: RigidBody3D
-var _scan_clock := 0.0
+var _scan_clock := SCAN_INTERVAL
 var _eat_clock := 0.0
 var _resources: Node
 var _nameplate: Label3D
@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 	if state == "idle" and hunger <= SEEK_THRESHOLD:
 		state = "seek_food"
 	if state == "seek_food":
-		if not is_instance_valid(target) or _scan_clock >= SCAN_INTERVAL:
+		if _scan_clock >= SCAN_INTERVAL:
 			_scan_clock = 0.0
 			_select_food()
 		if is_instance_valid(target):
@@ -96,8 +96,8 @@ func _move_to_food(delta: float) -> void:
 	offset.y = 0.0
 	var distance := offset.length()
 	if distance <= INTERACTION_DISTANCE:
-		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * 2.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * 2.0 * delta)
+		velocity.x = 0.0
+		velocity.z = 0.0
 		state = "collect_food"
 		return
 	var direction := offset / maxf(distance, 0.001)
@@ -112,7 +112,8 @@ func _collect_food_target() -> void:
 		return
 	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
 		target = null
-		state = "seek_food"
-		return
+	_scan_clock = 0.0
+	state = "seek_food"
+	return
 	state = "eat"
 	_eat_clock = 0.0
