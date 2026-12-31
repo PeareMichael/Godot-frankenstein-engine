@@ -514,7 +514,7 @@ func _extract_player_name(message: String) -> String:
 	if candidate.is_empty() or candidate.length() > 32:
 		return ""
 	var pattern := RegEx.new()
-	pattern.compile("^[A-Za-z][A-Za-z '\\-]{0,31}$")
+	pattern.compile("^[A-Za-z][A-Za-z '-]{0,31}$")
 	var match_result := pattern.search(candidate)
 	if match_result == null:
 		return ""
@@ -563,6 +563,8 @@ func receive_player_message(message: String) -> String:
 	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
 		state = "approach_player"
 	var reply := _make_contextual_reply(cleaned)
+	if not player_name.is_empty() and not cleaned.to_lower().contains("my name"):
+		reply = "%s, %s" % [player_name, reply]
 	say(reply)
 	return reply
 
