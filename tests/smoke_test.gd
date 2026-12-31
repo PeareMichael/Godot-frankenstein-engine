@@ -426,9 +426,18 @@ func _run() -> void:
 	# Gen 15: reusable physical affordances and autonomous object manipulation.
 	var manipulable_objects: Array = world.get_tree().get_nodes_in_group("world_manipulable")
 	assert(not manipulable_objects.is_empty(), "World must expose physical objects through the reusable manipulation group")
-	var test_object := manipulable_objects[0] as RigidBody3D
+	var test_object: RigidBody3D = null
+	var nearest_resource_distance := INF
+	for candidate in manipulable_objects:
+		if candidate is RigidBody3D and candidate.is_in_group("natural_resources"):
+			var candidate_distance := resident.global_position.distance_to(candidate.global_position)
+			if candidate_distance < nearest_resource_distance:
+				nearest_resource_distance = candidate_distance
+				test_object = candidate
+	assert(test_object != null and nearest_resource_distance <= 24.0, "Frank must have a natural resource within his observation range")
+	resident.call("_scan_world")
 	var object_affordances: Dictionary = test_object.call("get_world_affordances", resident)
-	assert(bool(object_affordances.get("can_pick_up", false)) and object_affordances.get("actions", []).has("move"), "Loose world objects must describe their material and supported physical actions")
+	assert(bool(object_affordances.get("can_pick_up", false)) and object_affordances.get("actions", []).has("move"), "Natural resources must describe their material and supported physical actions")
 	resident.global_position = test_object.global_position + Vector3(0.0, 0.0, 5.0)
 	resident.set("state", "idle")
 	assert(resident.call("find_nearest_manipulable_object", 8.0) == test_object, "Frank must be able to perceive and select a manipulatable object before he reaches it")
