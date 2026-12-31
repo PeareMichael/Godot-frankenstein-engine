@@ -49,6 +49,8 @@ func _process(delta: float) -> void:
 			_select_food()
 		if is_instance_valid(target):
 			_move_to_food(delta)
+	elif state == "collect_food":
+		_collect_food_target()
 	elif state == "eat":
 		_eat_clock += delta
 		if _eat_clock >= 0.8:
@@ -93,13 +95,21 @@ func _move_to_food(delta: float) -> void:
 	if distance <= INTERACTION_DISTANCE:
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * 2.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * 2.0 * delta)
-		if bool(target.call("interact", self)):
-			state = "eat"
-			_eat_clock = 0.0
-		else:
-			target = null
+		state = "collect_food"
 		return
 	var direction := offset / maxf(distance, 0.001)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _collect_food_target() -> void:
+	if not is_instance_valid(target):
+		state = "seek_food"
+		return
+	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
+		target = null
+		state = "seek_food"
+		return
+	state = "eat"
+	_eat_clock = 0.0
