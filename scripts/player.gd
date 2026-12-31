@@ -16,19 +16,38 @@ var held_body: RigidBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	add_to_group("player")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		head.rotate_x(-event.relative.y * mouse_sensitivity)
-		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+		_apply_look(event.relative)
+	if event is InputEventScreenDrag:
+		var screen_width := get_viewport().get_visible_rect().size.x
+		if event.position.x > screen_width * 0.35:
+			_apply_look(event.relative)
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _apply_look(relative: Vector2) -> void:
+	rotate_y(-relative.x * mouse_sensitivity)
+	head.rotate_x(-relative.y * mouse_sensitivity)
+	head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+
+func touch_jump() -> void:
+	if is_on_floor():
+		velocity.y = jump_velocity
+
+func touch_interact() -> void:
+	_toggle_grab()
+
+func touch_throw() -> void:
+	if is_instance_valid(held_body):
+		_throw_held()
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
