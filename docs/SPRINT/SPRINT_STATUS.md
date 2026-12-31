@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: 60-MINUTE SPRINT IN PROGRESS — initial implementation passed; extended camera, collision and camp regression hardening is being validated.
+Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression hardening and fresh Android artifact all passed; owner-device acceptance pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
@@ -42,7 +42,7 @@ Status: 60-MINUTE SPRINT IN PROGRESS — initial implementation passed; extended
 - [ ] Record fresh artifact evidence and update the draft PR.
 - [ ] Owner physical-device acceptance on Xperia L3 / Android 8.1.
 
-## Approval boundaries
+## Final extended-phase evidence\n\n- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.\n- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.\n- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.\n- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.\n- [Download final Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516).\n\n## Approval boundaries
 
 - Owner authorised implementation for this Gen 8 sprint.
 - No merge, production signing, release, publication, deployment or installation without separate explicit approval.
