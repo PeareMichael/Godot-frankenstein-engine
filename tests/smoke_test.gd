@@ -1,3 +1,4 @@
+# Gen 4 regression coverage: responsive locomotion, split-touch reset and dynamic object handling.
 extends SceneTree
 
 func _initialize() -> void:
