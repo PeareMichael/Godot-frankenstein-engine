@@ -2,7 +2,7 @@
 
 ## Active generation: Gen 8 — World Scale & Island Reconstruction
 
-Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression hardening and fresh Android artifact all passed; owner-device acceptance pending.
+Status: POST-SPRINT REVIEW REMEDIATION IMPLEMENTED — corrected source and expanded acceptance tests are awaiting fresh Godot 4.8 and Android CI validation; owner-device acceptance remains pending.
 
 - Repository: `PeareMichael/Godot-frankenstein-engine`.
 - Branch: `feature/gen8-world-scale-island-reconstruction`.
@@ -21,37 +21,38 @@ Status: IMPLEMENTATION COMPLETE — extended 60-minute sprint, regression harden
 - Preserve Gen 7 character animation, touch controls, physics props, fishing, wood gathering, cooking, resource ledger and shared actor interaction interfaces.
 - Android-first, Godot 4.8 Compatibility renderer, ARMv7 + ARM64, Xperia L3 / Android 8.1 minimum.
 
-## First implementation phase — verified
+## Original implementation evidence
 
 - Island radius: 60 m, with deterministic irregular coastline.
-- Terrain: 36 rings × 96 segments; visual triangles and concave collision share the same generated face data.
+- Terrain: 36 rings × 96 segments; visual terrain and collision share generated surface data.
 - Central camp: shelter, lit fire ring, bedroll, log seats, storage, wood supply and four outward trail paths.
 - Runtime diagnostic reported 51 decorative trees.
-- Godot 4.8 validation and full Gen 7/Gen 8 smoke test passed on initial implementation head `b55e2b753820bc0c1648fda5c5ac17e6a454e758`.
-- Android debug APK export and ZIP archive verification passed.
-- Initial artifact ID: `18306736686`, SHA-256 `4ec6f14c138ae796e6db15b3870093f1d8ca08eeb76c031bf860ac6a4766e82c`.
+- Original extended Gen 8 validation run `52908948571` and Android artifact run `52908948560` passed for source head `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
+- Original APK artifact ID `18306184516` is superseded by the post-review build once the new validation completes.
 
-## Extended 60-minute phase
+## Post-sprint detailed review — implemented, validation pending
 
-- [x] Widen third-person spring arm from 4.2 m to 5.8 m to improve environmental framing while retaining a player-follow camera.
-- [x] Add regression assertion for the expanded camera framing.
-- [x] Add a structural assertion for generated terrain collision faces.
-- [x] Add central clearing levelness and shelter-post collision assertions.
-- [x] Run fresh Godot 4.8 validation and full gameplay regression on the extended head — run `52908948571` passed.
-- [x] Run a fresh Android debug APK export and archive verification — run `52908948560` passed.
-- [x] Record fresh artifact evidence and update the draft PR — artifact `18306184516`.
+- [x] Add a visible coastal side wall and matching concave collision, closing the exposed terrain edge.
+- [x] Add a deep-water recovery volume and a last-resort fall recovery path to the saved player spawn.
+- [x] Move the fishing interaction point onto above-water beach terrain and place its ripple at sea level just offshore.
+- [x] Improve first camera framing and orient the starting player toward the central camp.
+- [x] Extend the interaction ray by the camera boom distance plus usable reach; explicitly exclude the player body from its own ray.
+- [x] Move carried-object positioning to a point in front of the player instead of in front of the offset camera.
+- [x] Make trail segments follow sampled terrain heights and extend them toward the coast.
+- [x] Add collision to shelter roof panels, back wall, bedroll and log seating as well as the shelter posts and storage.
+- [x] Add regression checks for coastal wall, water recovery, shore/ripple placement, camera framing, interaction ray targeting, physical prop grabbing/throwing, terrain-following paths and camp collision.
+- [ ] Fresh Godot 4.8 import, main-scene and full regression validation on the latest source head.
+- [ ] Fresh Android debug APK export and archive verification from the latest source head.
 - [ ] Owner physical-device acceptance on Xperia L3 / Android 8.1.
 
-## Final extended-phase evidence
+### Validation history and current source
 
-- Final validated head: `b3fd98aa5deebe40bfb842249d13eec73e37ff50`.
-- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,539,764 bytes.
-- Artifact: `Gen8-Godot-Frankenstein-Engine-Android`, ID `18306184516`, ZIP size 55,098,385 bytes.
-- Artifact SHA-256: `dbd311ee1b9e8032a76487107628ad01337ec273d3b7d1f39200c2982ac7c9eb`.
-- [Download final Gen 8 Android artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52908948560/artifacts/18306184516).
+- A first post-review CI attempt on `95207becfd939fe439a322a29ec1c869b3fb2a15` failed at script parsing because inferred Vector2 trail variables needed explicit types.
+- That issue was corrected in `eb32b76634e967d95fcdecd2c4a1aade7737a1a8`; the prop-ray test was then tightened in `94d2c363ac8154a551f4aaf3da5ceb06b2a31fcf`.
+- The latest code commit above is the candidate for fresh validation. Do not describe the earlier failed run as a failure of the corrected source, and do not describe the corrected source as passing until a fresh run reports success.
 
 ## Approval boundaries
 
-- Owner authorised implementation for this Gen 8 sprint.
+- Owner authorised implementation and remediation within Gen 8.
 - No merge, production signing, release, publication, deployment or installation without separate explicit approval.
 - CI evidence does not establish physical-device acceptance.
