@@ -108,7 +108,7 @@ func _run() -> void:
 	assert(pond != null and pond.is_in_group("inland_pond"), "Functional inland pond must exist")
 	assert(pond.call("get_observation", player).get("fish_stock", 0) > 0, "Pond fish stock must be observable")
 	var resident := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
-	assert(resident != null and resident.is_in_group("autonomous_ai"), "Exactly one autonomous resident must spawn")
+	assert(resident != null and resident.is_in_group("autonomous_ai") and get_nodes_in_group("autonomous_ai").size() == 1, "Exactly one autonomous resident must spawn")
 	assert(resident.get_node_or_null("CameraPivot") == null and resident.get_node_or_null("TouchRoot") == null, "AI must not inherit player camera or touch HUD")
 	assert(resident.get_node_or_null("ActorResources") != null, "AI must have its own actor inventory")
 	assert(resident.get_node_or_null("CharacterVisual") != null, "AI must reuse the shared character visual")
