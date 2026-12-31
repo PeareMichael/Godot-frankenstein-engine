@@ -84,7 +84,7 @@ Where existing architecture cannot safely support a real-world action in this sp
 - No unrestricted reasoning, huge knowledge graph, unrestricted planner or open-ended background cognition.
 - No Gen20 autonomous tool creation/use expansion, new practical material experiments, terrain deformation, advanced crafting or construction.
 - No village/civilisation systems or additional workers.
-- No APK unless separately requested.
+- Produce a debug-signed Gen17 Android APK after implementation, regression tests and export/signature verification; no production signing.
 - No merge, production signing, release, publication, deployment or installation without explicit user approval; preserve signing identity.
 - No owner-device acceptance is claimed until the user tests on the Xperia L3.
 
@@ -94,4 +94,4 @@ Where existing architecture cannot safely support a real-world action in this sp
 - Preserve Gen16 as the baseline and keep changes focused.
 - If a capability cannot be implemented and tested safely within the sprint, record it in the Frank's Vision future-development requirements rather than rushing in a fragile implementation.
 - Smart Continue and Approve All Remaining Work remain separate controls; approval does not override the exclusions above.
-- Sprint preparation does not itself start implementation.
+- APK delivery is a required final sprint deliverable, subject to successful build and verification.
