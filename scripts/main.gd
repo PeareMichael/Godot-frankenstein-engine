@@ -389,12 +389,12 @@ func _build_pond() -> void:
 	water_mesh.material_override = water
 	water_mesh.position.y = 0.08
 	pond.add_child(water_mesh)
+	var fish_mesh := SphereMesh.new()
+	fish_mesh.radius = 0.16
+	fish_mesh.height = 0.12
 	for fish_index in range(6):
 		var fish := MeshInstance3D.new()
 		fish.name = "VisiblePondFish_%d" % fish_index
-		var fish_mesh := SphereMesh.new()
-		fish_mesh.radius = 0.16
-		fish_mesh.height = 0.12
 		fish.mesh = fish_mesh
 		fish.scale = Vector3(1.7, 0.55, 0.8)
 		fish.position = Vector3(cos(float(fish_index) * TAU / 4.0) * 1.35, 0.18, sin(float(fish_index) * TAU / 4.0) * 1.35)
@@ -507,12 +507,12 @@ func _build_fruit_tree(point: Vector2) -> void:
 	crown.position.y = 3.35
 	crown.material_override = _make_material(Color(0.18, 0.43, 0.20))
 	tree.add_child(crown)
+	var fruit_mesh := SphereMesh.new()
+	fruit_mesh.radius = 0.17
+	fruit_mesh.height = 0.20
 	for index in range(5):
 		var fruit := MeshInstance3D.new()
 		fruit.name = "VisibleFruit_%d" % index
-		var fruit_mesh := SphereMesh.new()
-		fruit_mesh.radius = 0.17
-		fruit_mesh.height = 0.20
 		fruit.mesh = fruit_mesh
 		var angle := TAU * float(index) / 5.0
 		fruit.position = Vector3(cos(angle) * 1.15, 2.8 + sin(angle * 2.0) * 0.45, sin(angle) * 1.15)
