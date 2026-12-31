@@ -428,7 +428,7 @@ func _run() -> void:
 	assert(resources.call("get_count", "wood") == player_wood_before, "A successful item transfer must remove exactly the gifted amount from the player's inventory")
 	assert(not player.call("give_item_to_frank", "wood", 99).contains("gave Frank"), "Player must not give items they do not own")
 	# Gen 15: reusable physical affordances and autonomous object manipulation.
-	var manipulable_objects := world.get_nodes_in_group("world_manipulable")
+	var manipulable_objects: Array = world.get_nodes_in_group("world_manipulable")
 	assert(not manipulable_objects.is_empty(), "World must expose physical objects through the reusable manipulation group")
 	var test_object := manipulable_objects[0] as RigidBody3D
 	var object_affordances: Dictionary = test_object.call("get_world_affordances", resident)
