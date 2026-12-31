@@ -79,10 +79,12 @@ func interact(actor: Node) -> bool:
 			return true
 		"pond_fishing":
 			pond_fish_stock -= 1
+			_hide_one_stock_visual("VisiblePondFish_")
 			resources.call("add", "raw_fish", 1)
 			return true
 		"fruit_tree":
 			fruit_stock -= 1
+			_hide_one_stock_visual("VisibleFruit_")
 			resources.call("add", "fruit", 1)
 			return true
 		"harvest_tree":
@@ -113,3 +115,10 @@ func _finish_cooking(actor: Node) -> void:
 		var resources := actor.get_node_or_null("ActorResources")
 		if resources != null:
 			resources.call("add", "cooked_fish", 1)
+
+
+func _hide_one_stock_visual(prefix: String) -> void:
+	for child in get_children():
+		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
+			child.visible = false
+			return
