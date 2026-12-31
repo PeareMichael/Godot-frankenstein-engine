@@ -2,6 +2,7 @@ extends Node3D
 ## Procedural test area: avoids external assets and keeps the first build small.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const TOUCH_HUD_SCRIPT = preload("res://scripts/touch_hud.gd")
 
 func _ready() -> void:
 	_build_environment()
@@ -10,6 +11,11 @@ func _ready() -> void:
 	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
 	player.position = Vector3(0, 0.1, 5)
 	add_child(player)
+	if DisplayServer.is_touchscreen_available():
+		var touch_hud := CanvasLayer.new()
+		touch_hud.set_script(TOUCH_HUD_SCRIPT)
+		add_child(touch_hud)
+		touch_hud.call("setup", player)
 	_add_instructions()
 
 func _build_environment() -> void:
