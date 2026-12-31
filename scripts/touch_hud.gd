@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Always-visible touch controls; swipe remains the default movement method.
+## Always-visible touch controls; D-pad is the default and swipe is optional.
 
 var target_player: Node
 var movement_buttons: Array[Button] = []
