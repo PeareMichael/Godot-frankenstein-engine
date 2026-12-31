@@ -21,15 +21,17 @@ func _run() -> void:
 	var main := packed_scene.instantiate()
 	root.add_child(main)
 	await process_frame
+	await physics_frame
 
+	assert(get_nodes_in_group("planet").size() == 1, "One small spherical planet must be created")
+	assert(get_nodes_in_group("grabbable").size() == 6, "The planet must contain six grabbable props")
 	var players := get_nodes_in_group("player")
 	assert(players.size() == 1, "Exactly one player must be created")
-	var props := get_nodes_in_group("grabbable")
-	assert(props.size() == 8, "The sandbox must create eight grabbable physics props")
-
 	var player := players[0] as CharacterBody3D
 	assert(player.get_node_or_null("Head/Camera3D") is Camera3D, "Player camera must exist")
-	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Interaction ray must exist")
+	assert(player.get_node_or_null("Head/Camera3D/InteractionRay") is RayCast3D, "Player interaction ray must exist")
+	assert(player.get("control_mode") == "swipe", "Swipe movement must be the default control mode")
+	assert(player.up_direction.dot(player.global_position.normalized()) > 0.95, "Player up direction must align with the planet surface")
 
 	var touch_hud := CanvasLayer.new()
 	touch_hud.set_script(load("res://scripts/touch_hud.gd"))
@@ -37,15 +39,21 @@ func _run() -> void:
 	touch_hud.call("setup", player)
 	await process_frame
 	var controls := touch_hud.get_child(0).get_children()
-	assert(controls.size() == 7, "Touch HUD must create four movement and three action buttons")
+	assert(controls.size() == 9, "Touch HUD must create movement, action, settings and menu controls")
 	var forward_button := controls[0] as Button
 	forward_button.button_down.emit()
-	assert(Input.is_action_pressed("move_forward"), "Touch movement button must press the movement action")
+	assert(Input.is_action_pressed("move_forward"), "D-pad movement button must press its movement action")
 	forward_button.button_up.emit()
-	assert(not Input.is_action_pressed("move_forward"), "Touch movement button must release the movement action")
+	assert(not Input.is_action_pressed("move_forward"), "D-pad movement button must release its movement action")
+
+	var mode_panel := controls[8] as PanelContainer
+	var picker := mode_panel.get_child(0).get_child(1) as OptionButton
+	picker.item_selected.emit(1)
+	assert(player.get("control_mode") == "dpad", "Settings must switch to D-pad mode")
+	picker.item_selected.emit(0)
+	assert(player.get("control_mode") == "swipe", "Settings must switch back to swipe mode")
 
 	var test_body := RigidBody3D.new()
-	test_body.position = Vector3(0, 1.65, 3.5)
 	test_body.add_to_group("grabbable")
 	var test_shape := CollisionShape3D.new()
 	var test_box := BoxShape3D.new()
@@ -53,8 +61,8 @@ func _run() -> void:
 	test_shape.shape = test_box
 	test_body.add_child(test_shape)
 	main.add_child(test_body)
+	test_body.global_position = player.camera.global_position - player.camera.global_basis.z * 3.0
 	await physics_frame
-
 	player.call("_toggle_grab")
 	assert(player.get("held_body") == test_body, "Player must grab a grabbable body in the interaction ray")
 	assert(test_body.freeze, "Grabbed body must be frozen while carried")
@@ -67,5 +75,5 @@ func _run() -> void:
 	assert(not test_body.freeze, "Thrown body must return to physics simulation")
 	assert(test_body.linear_velocity.length() > 0.1, "Throw must apply an impulse")
 
-	print("PASS: scene, movement controls, grab, carry, drop, throw, camera, and physics props")
+	print("PASS: planet scene, radial alignment, swipe/D-pad settings, touch actions and physics interactions")
 	quit()
