@@ -2,7 +2,7 @@ extends SceneTree
 ## Gen18 provider contract and deterministic offline fallback tests.
 
 class FakeResident:
-	extends RefCounted
+	extends Node
 	var received := ""
 	func receive_player_message(message: String) -> String:
 		received = message
@@ -17,6 +17,7 @@ func _run() -> void:
 	assert(interface_script != null and fallback_script != null, "Gen18 provider scripts must load")
 	var provider: Object = fallback_script.new()
 	var resident := FakeResident.new()
+	root.add_child(resident)
 	var result := {"request_id": -1, "response": "", "provider": ""}
 	provider.connect("response_ready", func(request_id: int, response: String, provider_id: String) -> void:
 		result["request_id"] = request_id
