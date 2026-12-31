@@ -246,7 +246,7 @@ A source-level review after the original sprint found several gaps not covered b
 - **Coastal edge:** generated a visible low-poly coastal side wall from the outer terrain ring down to the underwater boundary, with matching concave collision.
 - **Water escape/recovery:** added a deep-water Area3D recovery volume plus a last-resort below-world check. The player returns to the saved safe spawn and drops any held object.
 - **Fishing placement:** moved the interaction marker to accessible beach terrain above sea level; its visible ripple is offset to the actual sea surface just beyond the coastline.
-- **Camera and reach:** the initial character faces the central camp and the camera begins with a deliberate downward angle. The interaction ray now extends the spring-arm distance plus the usable forward reach, and excludes the player body. Carried objects are positioned relative to the player, not the offset camera.
+- **Camera and reach:** the initial character faces the central camp and the camera begins with a deliberate downward angle. The interaction ray now starts at the player camera pivot, follows the same line as the camera view without the boom offset, has 3.7 m of forward reach, and excludes the player body. Carried objects are positioned relative to the player, not the offset camera.
 - **Camp physicality:** shelter roof panels and back wall now have collision; bedroll and log seats also have matching simple collision. Storage and posts retain their existing collision.
 - **Trail placement:** path segments sample both ends of each segment, use a matching slope and extend toward the shoreline rather than stopping short.
 - **Scale configuration:** shared constants now cover shore placement, coastal depth, trail spacing/width and shelter-post height alongside the existing metre/player/island constants.
@@ -254,6 +254,17 @@ A source-level review after the original sprint found several gaps not covered b
 
 ### Review validation rule
 
-The first remediation CI attempt exposed a GDScript inference issue in trail coordinate variables. It was fixed by explicitly typing the Vector2 values. The corrected source must be tested by a fresh Godot 4.8 run and a fresh Android export. Earlier CI results for the original Gen 8 implementation do not validate these post-review changes.
+The first remediation CI attempt exposed a GDScript inference issue in trail coordinate variables. It was fixed by explicitly typing the Vector2 values. The corrected source has now passed fresh Godot 4.8 and Android export workflows (runs `52911051787` and `52911051824`). Earlier CI results for the original Gen 8 implementation do not validate these post-review changes.
 
 Physical Xperia L3 / Android 8.1 visual, performance and gameplay acceptance remains outstanding. No merge, production signing, release, publication, deployment or installation is authorised by this review.
+
+
+### Post-review validation completed
+
+- Validated source head: `5c86635ef31bf2c3b6802d2ed675ff6541775be7`.
+- Godot 4.8 run `52911051787` — SUCCESS; import, main-scene startup and expanded Gen 8 + Gen 7 regression checks passed.
+- Android debug export run `52911051824` — SUCCESS; export, APK archive integrity verification and artifact upload passed.
+- APK: `Gen8-Godot-Frankenstein-Engine.apk`, 55,547,956 bytes.
+- Artifact ID `18306758548`; ZIP size 55,105,069 bytes; SHA-256 `f1aa949c93386edaf7a5212501aa7e733713d3e037f173a0ef557f1a7640b66d`.
+- Artifact URL: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52911051824/artifacts/18306758548
+- Physical Xperia L3 / Android 8.1 visual, gameplay and performance acceptance remains outstanding.
