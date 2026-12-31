@@ -276,6 +276,8 @@ func _choose_goal() -> void:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.12)})
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["seconds"]) < float(b["seconds"]))
 	if not priorities.is_empty():
+		if state == "approach_object":
+			target = null
 		if is_instance_valid(held_body):
 			release_held_object(false)
 		match str(priorities[0]["need"]):
