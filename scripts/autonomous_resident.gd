@@ -64,6 +64,9 @@ func _ready() -> void:
 	_speech_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_speech_bubble.font_size = 22
 	_speech_bubble.pixel_size = 0.0038
+	_speech_bubble.outline_size = 8
+	_speech_bubble.outline_modulate = Color(0.12, 0.17, 0.14, 0.95)
+	_speech_bubble.modulate = Color(1.0, 1.0, 0.88)
 	_speech_bubble.visible = false
 	add_child(_speech_bubble)
 	up_direction = Vector3.UP
