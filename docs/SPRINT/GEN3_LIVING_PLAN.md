@@ -1,6 +1,6 @@
 # Gen 3 — Living Planet: 30-minute sprint preparation
 
-Status: PREPARED — awaiting owner goal acceptance and separate Start/Go instruction.
+Status: IN PROGRESS — owner accepted the recommended goal and issued Start on 2026-12-31.
 Prepared against Gen 2 head: `fa91e081ee9b087a334a3acc33012a6691346e30`.
 Preparation branch: `feature/gen3-living-planet`, created from the exact Gen 2 head. No gameplay code or assets have been changed or imported.
 
@@ -66,8 +66,16 @@ Why this is the strongest 30-minute target: it creates an obvious visual improve
 - Performance risk: halve instance count, remove shadows and reduce mesh subdivisions.
 - APK workflow is slow: keep it running after the coding window and report the exact pending/success/failure state.
 
+## Sprint execution log
+- Owner accepted the recommended Gen 3 goal and issued Start on 2026-12-31.
+- Implemented deterministic low-poly spherical terrain (16 rings × 32 segments) with shallow procedural displacement and a static concave collision mesh generated from the same triangle data.
+- Added 28 seeded surface placements using built-in low-poly tree, bush, rock and grass meshes, plus a small static decorative pond.
+- Improved procedural sky colours and directional lighting; retained the existing player and touch HUD scripts unchanged.
+- Extended smoke tests to assert generated terrain, matching collision, pond, existing radial alignment, swipe default, always-visible D-pad, settings and physics interactions.
+- Updated Android artifact naming to Gen 3 while preserving PR/manual-only triggers and concurrency cancellation.
+- No third-party assets were copied; all new visuals use Godot built-in primitive meshes.
+
 ## Approval and delivery boundaries
-- This is preparation only. No gameplay code, third-party assets, implementation commits or builds have been changed/started.
-- The owner must accept this recommended goal (or supply a different goal) and then separately say Start/Go.
+- Implementation is authorised only on `feature/gen3-living-planet`; do not modify or merge the Gen 2 branch/PR.
 - Keep all implementation on `feature/gen3-living-planet`; do not modify or merge the Gen 2 branch/PR.
 - No merge, production signing, release, publication, deployment or installation without explicit owner approval.
