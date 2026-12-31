@@ -15,6 +15,8 @@ var curiosity := 58.0
 var survival_status := "alive"
 var _passout_clock := 0.0
 var _passout_grace_clock := 0.0
+var _sleep_clock := 0.0
+var _knows_sleep_restores_stamina := false
 var _sleep_gain_target := 0.0
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
@@ -154,10 +156,14 @@ func _process(delta: float) -> void:
 	elif state == "sleep":
 		velocity.x = 0.0
 		velocity.z = 0.0
-		energy = minf(100.0, energy + SLEEP_RECOVERY)
-		state = "idle"
-		say("A short sleep has restored five percent of my stamina.")
-		_remember("I learned that sleeping restores five percent of my stamina.")
+		_sleep_clock += delta
+		if _sleep_clock >= 2.0:
+			_sleep_clock = 0.0
+			energy = minf(100.0, energy + SLEEP_RECOVERY)
+			_knows_sleep_restores_stamina = true
+			state = "idle"
+			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
+			_remember("I learned through experience that sleeping restores five percent of my stamina. I should seek sleep before becoming exhausted.")
 	elif state == "collect_food":
 		_collect_food_target()
 	elif state == "eat":
@@ -218,7 +224,8 @@ func _choose_goal() -> void:
 	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
 	# Learn to sleep before stamina is exhausted, rather than repeatedly passing out.
-	if energy <= 35.0:
+	var sleep_threshold := NEED_WARNING if _knows_sleep_restores_stamina else NEED_CRITICAL + 7.0
+	if energy <= sleep_threshold:
 		state = "seek_rest"
 		return
 	if hydration <= NEED_WARNING:
@@ -273,6 +280,9 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 		velocity.z = 0.0
 		state = arrival_state
 		_survival_action_clock = 0.0
+		_sleep_clock = 0.0
+		if arrival_state == "sleep":
+			say("I am tired. I'll sleep here for a moment.")
 		return
 	var direction := offset.normalized()
 	velocity.x = direction.x * MOVE_SPEED
@@ -454,6 +464,7 @@ func _save_memory() -> void:
 	config.set_value("state", "survival_status", survival_status)
 	config.set_value("inventory", "counts", _resources.call("get_inventory_snapshot"))
 	config.set_value("memory", "episodes", _memories)
+	config.set_value("knowledge", "sleep_restores_stamina", _knows_sleep_restores_stamina)
 	config.save(MEMORY_PATH)
 
 func _load_memory() -> void:
@@ -464,6 +475,7 @@ func _load_memory() -> void:
 	if schema_version not in [1, 2]:
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
+	_knows_sleep_restores_stamina = bool(config.get_value("knowledge", "sleep_restores_stamina", false))
 	hunger = clampf(float(config.get_value("state", "hunger", hunger)), 0.0, 100.0)
 	hydration = clampf(float(config.get_value("state", "hydration", 82.0)), 0.0, 100.0)
 	energy = clampf(float(config.get_value("state", "stamina", config.get_value("state", "energy", energy))), 0.0, 100.0)
