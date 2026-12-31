@@ -1,7 +1,7 @@
 # Gen 10 — First AI, Survival Resources & Compact Island (70-minute sprint)
 
 ## Status
-**Implementation authorised and started by the owner.** This 70-minute plan supersedes the earlier 60-minute preparation.
+**Implementation complete; final Godot validation and Android debug export passed at source commit `714371b12cef58b18d5759ee1e4374df28bdafbb`. Owner physical-device acceptance remains pending.** This 70-minute plan supersedes the earlier 60-minute preparation.
 
 ## Goal
 Deliver the first small autonomous AI and a reusable resource/inventory foundation. The AI experiences hunger, chooses a nearby edible resource, approaches it, collects it through the same actor interaction contract used by the player, and eats it. The player starts with a fishing rod and can catch fish from a real inland pond. The island becomes more compact without changing the metre scale of the player, buildings, props or interactions.
@@ -17,15 +17,27 @@ This is the foundational AI/resource slice required before Gen 11 Frankenstein. 
 - Preserve Gen 9 joystick default, D-pad/swipe fallbacks, character rig, house/shelter, central campfire, cooking, wood gathering, physics props, island collision, camera and touch controls.
 - Android-first: Godot 4.8, Compatibility renderer, Xperia L3 / Android 8.1 API 27 minimum, both ARM ABIs. 1 world unit = 1 metre. Keep player height at 1.8 m and retain real-world dimensions of buildings, trees, props and interaction distances.
 
-## Current implementation findings
-- `ActorResources` is attached to the player but only tracks counts for wood, raw fish and cooked fish. There is no item catalogue, tool/equipment model or generic inventory API.
-- `survival_interactable.gd` already exposes `can_interact(actor)`, `get_interaction_prompt(actor)`, `get_observation(actor)` and `interact(actor)`; this is the shared player/future-AI boundary.
-- Existing harvest trees produce wood after repeated interactions. The campfire consumes raw fish and produces cooked fish.
-- Shore fishing currently produces raw fish on a cooldown; retain it and make the fishing tool requirement explicit.
-- The inland `DecorativePond` is only a visual cylinder at approximately (-29, 25); it has no collision, stock, fish or interaction.
-- The island radius is 60 m. The terrain's hill centres, pond and resource-tree positions include hard-coded world-space coordinates; the random decoration placement already scales from the island radius.
-- `CharacterVisual` is reusable. The AI must be a separate `CharacterBody3D` with its own lightweight controller, not a second player instance with camera/HUD/input.
-- Existing Android and Godot workflows currently contain Gen 9-specific names/log success markers. They must be made generation-correct for Gen 10 before relying on them.
+## Baseline findings before implementation
+
+- At the Gen 9 baseline, `ActorResources` tracked only wood, raw fish and cooked fish; there was no item catalogue or tool model.
+- The shared interaction boundary already exposed `can_interact(actor)`, `get_interaction_prompt(actor)`, `get_observation(actor)` and `interact(actor)`.
+- The inland pond was visual-only, and the island's nominal radius was 60 m.
+- The humanoid `CharacterVisual` rig was reusable; the AI needed to be a separate actor without player camera, input or HUD.
+
+## Delivered implementation
+
+- Island base radius is 39 m. The irregular generated terrain bounds measure approximately 84.3 m × 80.8 m; metre-scale player, camp, trees, props and interaction dimensions were retained.
+- The shared data-defined inventory now includes wood, fruit, raw fish, cooked fish and fishing rod. The player starts with exactly one non-stackable rod; existing resource API calls remain compatible.
+- A fruit tree at approximately (-1, -10) contains five visible finite-stock fruit meshes. Each collection removes one visible fruit and adds fruit to the actor inventory.
+- A real inland pond at approximately (-18, 19) contains six visible fish and six stock units. Fishing requires the rod, grants raw fish, decrements stock and hides one fish visual.
+- Shore fishing now also requires the rod. Campfire cooking and wood harvesting remain functional.
+- One separate autonomous resident starts hungry, uses its own inventory and shared humanoid visual, seeks the fruit tree, collects through the shared interactable contract and eats fruit to restore hunger. It has no player camera, controls or HUD. Movement is bounded direct steering, not navmesh pathfinding.
+- AI target scans are limited to a 1.25-second interval; the status nameplate refreshes at 2 Hz. The resident is one lightweight actor and uses only built-in Godot nodes/GDScript.
+- Low-risk optimisation also shares the pond fish and fruit mesh resources, avoids duplicate availability checks in observations, and caches the player reference for the world recovery check.
+- CI evidence: Godot validation run [`52971329144`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971329144) passed import, main-scene startup and the full Gen 10/9/8/7 regression suite, including successful autonomous fruit consumption and hunger restoration.
+- Headless CI startup sample: playable core 50 ms, deferred decoration 18 ms, total 70 ms. This is not a physical-device performance measurement.
+- Android debug export run [`52971329162`](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/52971329162) passed export, APK archive integrity and artifact upload. Artifact ID `18331199573`; APK `Gen10-Godot-Frankenstein-Engine.apk`, 55,560,584 bytes; SHA-256 `821746656cc36dcbde0f297a3a10a6edbbff8031d06eb1a16611d30b2cf95655`.
+- Final 10-minute optimisation/verification block completed: bounded AI scans, 2 Hz nameplate refresh, shared mesh resources, cached player reference, interaction-query reduction, edge-case checks and broad regressions.
 
 ## Reuse-first decisions and architecture
 - No third-party dependencies or assets are needed for this vertical slice. Use built-in Godot 4.8 nodes, GDScript and procedural low-poly meshes. This avoids unverified native extensions and ABI/package risk on Android 8.1.
