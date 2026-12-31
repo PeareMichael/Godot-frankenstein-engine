@@ -18,8 +18,8 @@ var _active_chat_request := -1
 func setup(player: Node) -> void:
 	target_player = player
 	_language_provider = FALLBACK_PROVIDER_SCRIPT.new()
-	_language_provider.response_ready.connect(_on_provider_response)
-	_language_provider.generation_failed.connect(_on_provider_error)
+	_language_provider.connect("response_ready", Callable(self, "_on_provider_response"))
+	_language_provider.connect("generation_failed", Callable(self, "_on_provider_error"))
 	var config := ConfigFile.new()
 	config.load("user://settings.cfg")
 	var mode := str(config.get_value("controls", "movement_mode", "joystick"))
@@ -234,12 +234,12 @@ func _send_chat() -> void:
 			_append_chat("YOU: %s\nFRANK: I can't respond just now." % message)
 			return
 		if _active_chat_request >= 0:
-			_language_provider.cancel(_active_chat_request)
+			_language_provider.call("cancel", _active_chat_request)
 		_chat_request_id += 1
 		_active_chat_request = _chat_request_id
 		var context: Dictionary = resident.call("build_local_ai_context") if resident.has_method("build_local_ai_context") else {}
 		_append_chat("YOU: %s\nFRANK: Thinking..." % message)
-		_language_provider.generate_async(_active_chat_request, message, context, resident)
+		_language_provider.call("generate_async", _active_chat_request, message, context, resident)
 		return
 	_append_chat("YOU: %s\nFRANK: %s" % [message, reply])
 
