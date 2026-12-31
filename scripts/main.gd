@@ -59,13 +59,13 @@ func _ready() -> void:
 		add_child(touch_hud)
 		touch_hud.call("setup", player)
 	_add_reticle()
-		print("GEN10 WORLD: playable_core_ready_ms=%d" % (Time.get_ticks_msec() - startup_started))
+	print("GEN10 WORLD: playable_core_ready_ms=%d" % (Time.get_ticks_msec() - startup_started))
 	# Let the player and controls render before adding non-essential decorative nodes.
 	await get_tree().process_frame
 	var decoration_started := Time.get_ticks_msec()
 	_build_surface_life()
 	_build_pond()
-		print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
+	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
 func _physics_process(_delta: float) -> void:
@@ -482,7 +482,7 @@ func _build_survival_world() -> void:
 	fishing.add_child(ripple)
 	_new_harvest_tree(Vector2(-19.0, 11.0), "harvest_tree_oak_01")
 	_new_harvest_tree(Vector2(21.0, -13.0), "harvest_tree_oak_02")
-	_build_fruit_tree(Vector2(15.0, -10.0))
+	_build_fruit_tree(Vector2(-1.0, -10.0))
 
 func _build_fruit_tree(point: Vector2) -> void:
 	var tree := _new_interactable("fruit_tree", "fruit_tree_apple_01", point)
