@@ -985,6 +985,8 @@ func _compose_evidence_reply(evidence: Array, topic: String) -> String:
 		framing = "I observed this: "
 	elif source == "personal_experience":
 		framing = "From my own experience: "
+	elif source == "causal_learning":
+		framing = "My observations suggest this relationship: "
 	elif source != "unknown":
 		framing = "My stored knowledge says: "
 	var reply := framing + detail
