@@ -51,6 +51,7 @@ func _run() -> void:
 	await process_frame
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
+	assert(not bool(manager.call("_is_valid_snapshot", {"actor_id": "incomplete"})), "Incomplete snapshots must fail schema validation")
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
@@ -80,6 +81,7 @@ func _run() -> void:
 	manager.call("_advance_one_chunk")
 	assert(bool(manager.get("_catching_up")), "Catch-up must remain active while offline debt remains")
 	assert(bool(manager.get("_catch_up_paused_for_launch")), "Budget exhaustion must pause catch-up for this launch")
+	assert(manager.call("get_activity_label") == "Catch-up paused — reopen to continue", "HUD must explain why catch-up is paused")
 	assert(manager.call("save_snapshot"), "Paused catch-up state must remain safely saveable")
 	assert(is_equal_approx(float(manager.get("_last_accounted_unix")), 1234.0), "Autosave must not discard remaining offline debt")
 
