@@ -57,6 +57,8 @@ func _run() -> void:
 	var chunked_second: Dictionary = chunked_model.call("advance", 5.0, float(chunked_first["hunger"]), float(chunked_first["hydration"]), float(chunked_first["stamina"]), 0.0, false, false, false)
 	assert(is_equal_approx(float(single_step["hunger"]), float(chunked_second["hunger"])) and is_equal_approx(float(single_step["hydration"]), float(chunked_second["hydration"])), "Passive survival catch-up must be equivalent across bounded deterministic chunks")
 	assert(not bool(manager.call("_is_valid_snapshot", {"actor_id": "incomplete"})), "Incomplete snapshots must fail schema validation")
+	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 200.0, 100.0)), 100.0), "Offline elapsed time must use the saved UTC timestamp")
+	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 100.0, 200.0)), -1.0), "Clock rollback must be detected without negative progression")
 	frank._survival_model = load("res://scripts/survival_capability_model.gd").new()
 	frank.hunger = 18.0
 	frank.state = "idle"
