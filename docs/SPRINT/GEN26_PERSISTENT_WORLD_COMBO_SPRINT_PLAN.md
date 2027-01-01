@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Active — persistence, offline catch-up, Android background-resume, portrait-HUD and full regression tests passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
+**Status:** Implementation, regression, and exact-code-head APK delivery passed; 89/100 evidence points verified. Physical-device acceptance remains separate. Sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
@@ -24,7 +24,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 85/100 points (85%)
+## Live evidence ledger — 89/100 points (89%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
@@ -34,9 +34,22 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 | Offline elapsed-time accounting and catch-up | 24/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up without replay, and Android pause/resume elapsed-time accounting without resetting the per-launch budget. Real Android process-kill/device testing remains open. |
 | Frank live thinking/activity mechanic | 7/9 | CI verified actual action-state labels, Idle, Thinking only during active asynchronous response generation, activity/task-state round-trip and catch-up status. Synchronous autonomous decision-selection is not separately surfaced; full action-transition matrix remains open. |
 | Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking and urgent needs render. Physical-device usability remains unverified. |
-| Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and Gen26 persistence/recovery/catch-up/portrait-HUD tests. Fresh exact-head APK build and artifact verification remain outstanding. |
+| Integration, regression, Android build and evidence | 10/10 | Full Godot 4.8 validation and exact-code-head Android APK build passed. APK signature, package/version, min/target SDK, both ARM ABIs and embedded model checksum were independently verified. |
 
-**Verified total: 85/100 (85%).** Evidence: [successful full Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217840267), tested commit `6ee98b69a3bdbd661a772f79ba4837947b789068`. No exact-head APK or device acceptance is claimed.
+**Verified total: 89/100 (89%).**
+
+### Evidence and APK
+
+- Full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217840267).
+- Exact-code-head Gen26 Android APK: [workflow run and artifact](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217967614).
+- APK source code commit: `e17d5c5a6b84b96b02a3218ee26248d6bdf332cd`.
+- Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
+- Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
+- APK size: `301802952` bytes.
+- APK SHA-256: `5253be590156d3d66daa37366f95c18210c41f3407967606570ebae3e0f1dcde`.
+- Artifact archive size: `197432574` bytes; expires `2027-01-31T23:46:42Z`.
+- Signature: APK Signature Scheme v2 verified. Temporary CI debug key only; no production signing or release.
+- Embedded LiteRT model SHA-256: `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`.
 
 ### Verified implementation
 
@@ -48,7 +61,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - `scripts/main.gd` integrates the manager after the world and Frank are created.
 - `scripts/autonomous_resident.gd` and `scripts/touch_hud.gd` expose genuine asynchronous Thinking state and activity labels from the resident's actual state. The main heading is the activity, not Frank's static name; his identity remains in the existing in-world identity and chat/details surface.
 - Mobile HUD shows live needs and urgent warnings. The 360×720 portrait layout uses compact D-pad geometry and smaller joystick bounds; the dedicated HUD test passes.
-- Android export metadata is `0.26.0` / version code `27`; the dedicated Gen26 APK workflow exists. An earlier APK pipeline run passed on an older sprint commit; the exact-head build is still outstanding.
+- Physical-device acceptance remains separate and has not been performed.
 
 ## Work allocation — 100 evidence-weighted points
 
