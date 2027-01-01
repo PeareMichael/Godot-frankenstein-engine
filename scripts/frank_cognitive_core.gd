@@ -61,14 +61,16 @@ func learn_causal_relation(cause: String, effect: String, outcome: String, confi
 	if cause_key.is_empty() or effect_key.is_empty() or outcome not in ["observed", "supported", "contradicted"]:
 		return
 	var key := cause_key + "=>" + effect_key
-	var rule: Dictionary = causal_rules.get(key, {"cause": cause_key, "effect": effect_key, "support": 0, "contradictions": 0, "confidence": 0.5})
+	var rule: Dictionary = causal_rules.get(key, {"cause": cause_key, "effect": effect_key, "support": 0, "contradictions": 0, "support_weight": 0.0, "contradiction_weight": 0.0, "confidence": 0.5})
 	if outcome == "contradicted":
 		rule["contradictions"] = int(rule.get("contradictions", 0)) + 1
+		rule["contradiction_weight"] = float(rule.get("contradiction_weight", 0.0)) + clampf(confidence, 0.0, 1.0)
 	else:
 		rule["support"] = int(rule.get("support", 0)) + 1
-	var support := float(rule.get("support", 0))
-	var contradictions := float(rule.get("contradictions", 0))
-	rule["confidence"] = clampf((support + confidence) / (support + contradictions + 1.0), 0.05, 0.99)
+		rule["support_weight"] = float(rule.get("support_weight", 0.0)) + clampf(confidence, 0.0, 1.0)
+	var support_weight := float(rule.get("support_weight", 0.0))
+	var contradiction_weight := float(rule.get("contradiction_weight", 0.0))
+	rule["confidence"] = clampf((support_weight + 1.0) / (support_weight + contradiction_weight + 2.0), 0.05, 0.99)
 	rule["updated_at"] = Time.get_ticks_msec()
 	causal_rules[key] = rule
 	while causal_rules.size() > MAX_CAUSAL_RULES:
