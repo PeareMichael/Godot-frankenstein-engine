@@ -35,6 +35,14 @@ func _run() -> void:
 	assert(evidence[0].has("source") and evidence[0].has("confidence") and evidence[0].has("relevance"), "Retrieved evidence must preserve provenance and confidence")
 	assert(evidence[0].get("source") == "observed" or evidence[0].get("source") == "personal_experience", "Evidence should retain its original source")
 
+	brain.remember_working_item("tide", "I was taught that the tide rises and falls.", 0.8)
+	brain.remember_dialogue("What is the tide?", "tide", "I remember being taught that the tide rises and falls.")
+	var memory_evidence: Array = brain.retrieve_relevant_evidence("tide rises and falls", 6)
+	var found_memory_source := false
+	for item in memory_evidence:
+		if str(item.get("source", "")) in ["working_memory", "dialogue_memory"]:
+			found_memory_source = true
+	assert(found_memory_source, "Relevant working and dialogue memories should be retrievable")
 	var saved: Dictionary = brain.save_state()
 	var restored = brain_script.new()
 	restored.restore_state(saved)
