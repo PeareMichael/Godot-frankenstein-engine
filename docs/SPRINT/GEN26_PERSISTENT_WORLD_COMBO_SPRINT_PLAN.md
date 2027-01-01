@@ -11,7 +11,9 @@
 
 Make Frank's world persist as a coherent, evolving simulation across app closure and reopening. The app does not need to run continuously or depend on a hosted simulation. On resume, it calculates elapsed real time and advances the authoritative simulation using the same rules as normal play, within bounded mobile-device work.
 
-This is a simulation and persistence generation, not merely a save-menu feature.
+Add a truthful, live activity mechanic so the player can readily see what Frank is currently doing. In the main HUD, replace the prominent static `Frank` / `Frankenstein` name label with his current activity when one is available. His identity remains available in a secondary profile/details view; the activity display must not rename or alter his identity.
+
+This is a simulation and persistence generation, not merely a save-menu feature or cosmetic status-text update.
 
 ## Required behaviour
 
@@ -22,12 +24,15 @@ This is a simulation and persistence generation, not merely a save-menu feature.
 5. Persist the catch-up result before presenting the resumed world as safely restored.
 6. Recover from interrupted/corrupt writes using a previous valid snapshot or safe recovery path, with clear diagnostics.
 7. Keep the world playable if the device clock moves backwards, a save is invalid, or catch-up exceeds a per-frame budget.
+8. Expose Frank's current activity from the actual decision/action/simulation state, update it when that state changes, and render it in the main HUD in place of the static name label.
+9. Retain a clear identity/profile access point, while keeping the activity indicator compact and readable on mobile.
 
 ## Persistent domain
 
 Persist gameplay-relevant state using stable IDs and existing schemas wherever possible:
 
 - Frank's identity, needs, condition, skills, learning, experiences, memories, decision/cognitive state and relevant activity state.
+- Frank's current activity record: activity/action identifier, human-readable activity label, activity phase/status, target reference when applicable, and start/update simulation time. Store only fields supported by actual simulation state; derive display text from canonical activity IDs where practical.
 - World simulation time, deterministic random state/seeds and any state needed to reproduce future simulation.
 - Individually addressable resources, quantities/depletion/regrowth, discovered/collected items and material experiments.
 - Terrain edits, placed/removed/changed gameplay objects, structures and other durable world modifications.
@@ -35,6 +40,18 @@ Persist gameplay-relevant state using stable IDs and existing schemas wherever p
 - World/environment variables that affect simulation outcomes, such as weather or day/night state, where those systems exist.
 
 Do **not** serialize presentation-only foliage, MultiMesh decoration instances, transient UI, caches or reconstructible visuals as gameplay state. Rebuild deterministic decoration from world seed and presentation configuration.
+
+## Live activity mechanic
+
+- Identify the authoritative source of truth for what Frank is doing (current action, behaviour/task, decision state or equivalent) before implementing the HUD.
+- Provide a compact activity state contract, preferably structured rather than free-form: stable activity ID, display label, phase/status, optional target ID, and simulation-time update marker.
+- Derive labels from actual state, e.g. `Gathering wood`, `Exploring`, `Inspecting a resource`, `Eating`, `Resting`, `Experimenting`, `Thinking / deciding`, or `Idle`. These are examples, not permission to claim an action that is not underway.
+- Replace the static main-HUD name text with the current activity label while Frank is active. When no action is underway, show a truthful state such as `Thinking` or `Idle`, based on the actual simulation.
+- Update the label on meaningful activity transitions, not every frame. Avoid flicker and rapid status churn; retain a stable label while the underlying action remains the same.
+- If useful and feasible within the existing UI, allow tapping the activity label to open a small detail view showing what he is doing, target, and current phase/progress. Do not invent progress percentages if the simulation cannot measure them.
+- Keep Frank's name and identity accessible in a profile/details area, and use the identity consistently in saved data, logs and diagnostics.
+- Activity changes and their timestamps must survive save/load and be reconciled correctly after offline catch-up. If catch-up cannot determine an activity, display a truthful `Resuming` / `Thinking` state until the simulation selects the next action.
+- Add tests proving the HUD label follows real action transitions and never reports a completed, cancelled or merely considered action as currently active.
 
 ## Offline progression design
 
@@ -71,21 +88,24 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 
 | Workstream | Points | Evidence |
 |---|---:|---|
-| Inspect current save/load, world model, simulation tick, RNG and lifecycle paths; map gaps | 10 | Architecture note and concrete source references |
-| Extend authoritative world snapshot and versioned schema without duplicating persistence | 20 | Save/load round-trip tests across gameplay state |
-| Crash-safe commit, backup/recovery, validation and migration | 15 | Corrupt/truncated/interrupted-save regression tests |
+| Inspect current save/load, world model, simulation tick, RNG, activity state and lifecycle paths; map gaps | 10 | Architecture note and concrete source references |
+| Extend authoritative world snapshot and versioned schema without duplicating persistence | 18 | Save/load round-trip tests across gameplay and activity state |
+| Crash-safe commit, backup/recovery, validation and migration | 14 | Corrupt/truncated/interrupted-save regression tests |
 | UTC timestamp and offline elapsed-time accounting | 10 | Clock-forward/backward and duplicate-catch-up tests |
-| Bounded deterministic catch-up integrated with real simulation systems | 25 | Equivalence, chunking, force-close/resume and no-fabricated-action tests |
-| Lifecycle/autosave integration and diagnostics | 10 | Pause/resume/checkpoint tests |
-| Full regression, Android metadata, fresh APK export and artifact verification | 10 | Exact-head CI + fresh APK artifact evidence |
+| Bounded deterministic catch-up integrated with real simulation systems | 23 | Equivalence, chunking, force-close/resume and no-fabricated-action tests |
+| Live activity state, HUD replacement, identity access and transition tests | 15 | HUD reflects real action state; persistence and no-false-status tests |
+| Lifecycle/autosave, diagnostics, full regression, Android metadata and fresh APK | 10 | Lifecycle tests, exact-head CI and verified fresh APK artifact |
 | **Total** | **100** | |
 
 ## Acceptance tests
 
 - Fresh world remains natural-resource-only; no starter house, shelter, camp, settlement or starter equipment is introduced.
-- Save, terminate, reopen: Frank, resources, world edits, cognition and simulation clock are restored.
+- Save, terminate, reopen: Frank, resources, world edits, cognition, current activity and simulation clock are restored.
 - Resource depletion/collection and durable world changes survive restart.
 - Frank's identity, personality, memories and learned knowledge remain continuous.
+- Main HUD shows the actual current activity instead of a static Frank/Frankenstein name label; identity remains accessible elsewhere.
+- Activity label changes on genuine action transitions, remains stable during an action, and never claims a merely considered or completed action is underway.
+- Activity target/phase are shown only where the simulation provides reliable data; no fabricated progress bars or percentages.
 - Offline elapsed time advances only systems that are genuinely implemented and safe to simulate; needs and environmental changes use authoritative rules.
 - Same elapsed time and same initial deterministic state produce equivalent catch-up results within documented deterministic constraints.
 - Catch-up in multiple bounded chunks matches one uninterrupted catch-up run.
@@ -108,7 +128,7 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 
 1. Inspect current Gen25 implementation before selecting concrete files/APIs.
 2. Implement the smallest coherent architecture that satisfies the behaviours above.
-3. Run the full inherited Godot 4.8 regression suite and dedicated Gen26 persistence/catch-up tests.
+3. Run the full inherited Godot 4.8 regression suite and dedicated Gen26 persistence/catch-up/activity tests.
 4. Build a fresh Gen26 Android debug APK from the exact final branch head.
 5. Verify package/version, signature, embedded model integrity and both ARM ABIs; publish CI artifact only.
 6. Keep the PR draft/open and unmerged. Owner installation and physical-device acceptance remain separate.
