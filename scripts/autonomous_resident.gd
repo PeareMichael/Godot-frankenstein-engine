@@ -366,7 +366,7 @@ func _choose_goal() -> void:
 		var free_object_available := object_candidate != null and _object_interest_cooldown <= 0.0
 		var goal_candidates: Array[Dictionary] = [
 			{"action": "investigate_object", "score": 38.0, "feasibility": 1.0 if free_object_available else 0.0, "risk": 0.12 + caution * 0.08, "novelty": 0.85},
-			{"action": "experiment_material", "score": 34.0, "feasibility": 0.9, "risk": 0.18 + caution * 0.12, "novelty": 1.0},
+			{"action": "experiment_material", "score": 37.0, "feasibility": 1.0, "risk": 0.10 + caution * 0.08, "novelty": 1.0},
 			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
 		]
 		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size()})
