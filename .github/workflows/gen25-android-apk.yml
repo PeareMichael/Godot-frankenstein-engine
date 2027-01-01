@@ -23,7 +23,7 @@ on:
       - "scripts/natural_resource.gd"
       - "export_presets.cfg"
       - "project.godot"
-      - ".github/workflows/android-apk.yml"
+      - ".github/workflows/gen25-android-apk.yml"
       - "docs/SPRINT/GEN24_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
