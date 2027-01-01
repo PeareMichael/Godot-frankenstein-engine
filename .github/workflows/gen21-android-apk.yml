@@ -151,3 +151,5 @@ jobs:
             build/android/apk-size.txt
           if-no-files-found: error
           retention-days: 30
+
+# [build-gen21-apk] Trigger the dedicated Gen21 Android packaging workflow.
