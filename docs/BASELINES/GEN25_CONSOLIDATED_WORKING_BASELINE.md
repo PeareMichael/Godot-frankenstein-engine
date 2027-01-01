@@ -1,6 +1,6 @@
 # Gen 25 — Consolidated Working Baseline
 
-**Status:** Integration candidate; owner acceptance and baseline promotion are pending.  
+**Status:** Consolidated branch created; full Godot 4.8 regression passed on the current head. Fresh Android APK build is running; owner acceptance and baseline promotion remain pending.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
 **Consolidation branch:** `feature/gen25-consolidated-working-baseline`  
 **Source integration:** Gen25 PR #30 head `ff496d5efd07fbf77c02963c9a3ff8493e6b493d`, which descends from Gen24 PR #29 and Gen23 PR #28.  
@@ -67,7 +67,7 @@ The Gen25 branch already descends from Gen24, which descends from Gen23. The con
 |---|---|---|
 | Gen23 graphics foundation | Gen23 regression and full inherited suite passed on PR #28 | CI verified |
 | Gen24 mobile decoration policy | Gen24 full Godot regression and APK packaging passed on PR #29 | CI verified |
-| Gen25 language/retrieval | Earlier Gen25 validation passed at commit `3287448f7b134e0006cb206ca1281d312716454e`; later changes were still running at consolidation start | Re-run required |
+| Gen25 language/retrieval | Full inherited Godot 4.8 regression passed on consolidated head `4dda50a71d7658de73037f31fd3d4262a9fa43f3`, workflow `53212404640` | Passed on exact current head |
 | Android Gen25 APK | Previous packaging workflow corrected stale Gen24 artifact paths; fresh run was in progress | Not yet accepted as delivered |
 | Physical device | No current consolidated-branch installation/visual/performance/thermal acceptance | Pending |
 
@@ -76,7 +76,7 @@ Relevant earlier CI evidence:
 - Gen23 APK: workflow `53206603607`, artifact `18428981000` (historical, not the Gen25 deliverable).
 - Gen24 validation: workflow `53207533751`.
 - Gen24 APK: workflow `53207528161` (historical, not the Gen25 deliverable).
-- Gen25 latest validation and APK runs must be checked again against the consolidated branch head; earlier passing commits do not certify later changes.
+- The consolidated-head Godot regression is now green. The exact-head Android build remains in progress; only its successful verification and upload will close that gate.
 
 ## Consolidation hardening actions
 
