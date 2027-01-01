@@ -56,6 +56,28 @@ func _run() -> void:
 	await process_frame
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
+	var activity_labels := {
+		"idle": "Idle",
+		"approach_object": "Inspecting a resource",
+		"approach_player": "Approaching you",
+		"carry_object": "Moving an object",
+		"collect_food": "Gathering food",
+		"collect_water": "Collecting water",
+		"drink": "Drinking",
+		"eat": "Eating",
+		"explore": "Exploring",
+		"seek_food": "Searching for food",
+		"seek_rest": "Finding a place to rest",
+		"seek_water": "Searching for water",
+		"sleep": "Sleeping",
+		"rest": "Resting",
+		"unconscious": "Unconscious",
+		"dead": "Dead"
+	}
+	for action_state in activity_labels:
+		frank.state = action_state
+		assert(manager.call("get_activity_label") == activity_labels[action_state], "Every implemented Frank state must have a truthful HUD activity label: " + action_state)
+	frank.state = "explore"
 	var survival_script = load("res://scripts/survival_capability_model.gd")
 	var single_step_model = survival_script.new()
 	var chunked_model = survival_script.new()
