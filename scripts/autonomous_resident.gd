@@ -314,6 +314,14 @@ func _choose_goal() -> void:
 		var action_name := "seek_" + str(priority["need"])
 		priority["score"] = _cognitive_core.call("evaluate_action", action_name, 100.0 - float(priority["seconds"]))
 	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": str(priorities[0]["need"]) if not priorities.is_empty() else state, "observed_facts": _world_facts.size()})
+	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5))})
+	if not selected_goal.is_empty():
+		for index in range(priorities.size()):
+			if str(priorities[index].get("need", "")) == str(selected_goal.get("action", "")):
+				var chosen_goal: Dictionary = priorities[index]
+				priorities.remove_at(index)
+				priorities.push_front(chosen_goal)
+				break
 	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("score", 0.0)) > float(b.get("score", 0.0)))
 	if not priorities.is_empty():
 		if state == "approach_object":
