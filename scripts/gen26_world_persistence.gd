@@ -362,9 +362,13 @@ func get_activity_label() -> String:
 		return "Save recovery needed"
 	if not is_instance_valid(resident):
 		return "Loading…"
+	var current := str(resident.get("state"))
+	if current == "dead":
+		return "Dead"
+	if current == "unconscious":
+		return "Unconscious"
 	if bool(resident.get("is_thinking")):
 		return "Thinking…"
-	var current := str(resident.get("state"))
 	if current == "idle":
 		return "Idle"
 	var labels := {
