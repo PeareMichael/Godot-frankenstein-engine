@@ -66,7 +66,7 @@ func setup(player: Node) -> void:
 	var activity_column := VBoxContainer.new()
 	activity_panel.add_child(activity_column)
 	activity_label = Label.new()
-	activity_label.text = "Frank • Loading…"
+	activity_label.text = "Loading…"
 	activity_label.add_theme_font_size_override("font_size", 14)
 	activity_column.add_child(activity_label)
 	needs_label = Label.new()
@@ -140,7 +140,7 @@ func _update_frank_status() -> void:
 		return
 	var manager := get_tree().get_first_node_in_group("gen26_world_persistence")
 	var activity := str(manager.call("get_activity_label")) if manager != null and manager.has_method("get_activity_label") else str(frank.get("state")).replace("_", " ").capitalize()
-	activity_label.text = "Frank • " + activity
+	activity_label.text = activity
 	var hunger := int(round(float(frank.get("hunger"))))
 	var thirst := int(round(float(frank.get("hydration"))))
 	var energy := int(round(float(frank.get("energy"))))
@@ -214,7 +214,7 @@ func _add_chat_ui(root: Control) -> void:
 	var column := VBoxContainer.new()
 	chat_panel.add_child(column)
 	var title := Label.new()
-	title.text = "FRANKENSTEIN  •  CHAT"
+	title.text = "FRANKENSTEIN  •  PROFILE & CHAT"
 	column.add_child(title)
 	chat_history_label = Label.new()
 	chat_history_label.text = "FRANK: Hello. You can talk to me here."
