@@ -153,7 +153,7 @@ func save_snapshot() -> bool:
 		push_error("GEN26: temporary snapshot validation failed; existing save retained.")
 		return false
 	var checked: Variant = validation.get_value("world", "resident", {})
-	if not checked is Dictionary or str(checked.get("actor_id", "")) != str(resident.get("stable_actor_id")):
+	if not checked is Dictionary or not _is_valid_snapshot(checked) or str(checked.get("actor_id", "")) != str(resident.get("stable_actor_id")):
 		push_error("GEN26: temporary snapshot actor validation failed; existing save retained.")
 		return false
 	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
@@ -177,6 +177,26 @@ func save_snapshot() -> bool:
 		return false
 	_last_accounted_unix = float(validation.get_value("meta", "last_accounted_unix", _last_accounted_unix))
 	_primary_invalid = false
+	return true
+
+func _is_valid_snapshot(data: Dictionary) -> bool:
+	# Validate authoritative fields before accepting a save or promoting a new one.
+	for required_key in ["actor_id", "position", "rotation", "state", "survival_status", "hunger", "hydration", "energy", "health", "inventory", "cognition", "survival_model"]:
+		if not data.has(required_key):
+			return false
+	if str(data.get("actor_id", "")).strip_edges().is_empty():
+		return false
+	if not data.get("position") is Vector3 or not data.get("rotation") is Vector3:
+		return false
+	if str(data.get("state", "")).is_empty() or str(data.get("survival_status", "")) not in ["alive", "dead"]:
+		return false
+	for numeric_key in ["hunger", "hydration", "energy", "health"]:
+		var value: Variant = data.get(numeric_key)
+		if not (value is int or value is float) or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 100.0:
+			return false
+	for dictionary_key in ["inventory", "cognition", "survival_model"]:
+		if not data.get(dictionary_key) is Dictionary:
+			return false
 	return true
 
 func _capture_snapshot() -> Dictionary:
@@ -292,7 +312,7 @@ func _load_valid_snapshot() -> Dictionary:
 		if version < 1 or version > SCHEMA_VERSION:
 			continue
 		var data: Variant = config.get_value("world", "resident", {})
-		if data is Dictionary and not str(data.get("actor_id", "")).is_empty():
+		if data is Dictionary and _is_valid_snapshot(data):
 			_last_accounted_unix = maxf(0.0, float(config.get_value("meta", "last_accounted_unix", 0.0)))
 			_world_time_seconds = maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
 			_pending_catch_up_seconds = maxf(0.0, float(config.get_value("meta", "pending_catch_up_seconds", 0.0)))
