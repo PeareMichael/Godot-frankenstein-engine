@@ -52,6 +52,7 @@ func _run() -> void:
 	var frank = resident_script.new()
 	root.add_child(frank)
 	await process_frame
+	frank.call("receive_player_message", "My name is Alex")
 	frank.call("receive_teaching", "fresh water", "Fresh water is safe to drink when collected from a clean freshwater pond.")
 	var paraphrased_reply := str(frank.call("receive_player_message", "Tell me about fresh water"))
 	assert(paraphrased_reply.to_lower().contains("fresh water"), "The real conversation path should answer a paraphrased taught topic")
@@ -66,7 +67,7 @@ func _run() -> void:
 	root.add_child(restored_frank)
 	await process_frame
 	assert(is_equal_approx(float(restored_frank.traits.get("curiosity", 0.0)), 0.88), "Stable personality traits should survive resident save/reload")
-	assert(restored_frank.get_player_name() == "Alex" or restored_frank.get_player_name().is_empty(), "Identity restore should remain valid even when no player name was introduced")
+	assert(restored_frank.get_player_name() == "Alex", "Frank should retain the player name across save/reload")
 	restored_frank.queue_free()
 	await process_frame
 
