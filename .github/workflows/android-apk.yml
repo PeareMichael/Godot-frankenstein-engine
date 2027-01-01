@@ -1,6 +1,7 @@
-name: Gen 13 Android debug APK (manual post-review only)
+name: Gen 23 Android debug APK (manual post-review only)
 # Manual dispatch or an explicit post-review marker commit only.
 # Ordinary pushes and all pull requests must never export an APK.
+# Gen23 exports only when an explicit [build-gen23-apk] marker is pushed to its development branch.
 # The marker fallback is used because the connected GitHub actions interface does not expose workflow_dispatch invocation.
 
 on:
@@ -9,6 +10,7 @@ on:
     branches:
       - feature/gen12-basic-needs-resources-inventory
       - feature/gen13-deep-review-fixes
+      - feature/gen23-natural-world-graphics-foundation
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   export-debug-apk:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen13-apk]'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[build-gen13-apk]') || contains(github.event.head_commit.message, '[build-gen23-apk]')))
     name: Export Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -73,7 +75,7 @@ jobs:
           test -n "$SOURCE_APK"
           test -s "$SOURCE_APK"
           mkdir -p build/artifacts
-          APK="build/artifacts/Gen13-Godot-Frankenstein-Engine.apk"
+          APK="build/artifacts/Gen23-Godot-Frankenstein-Engine.apk"
           cp "$SOURCE_APK" "$APK"
           unzip -t "$APK"
           echo "Verified APK: $APK ($(stat -c%s "$APK") bytes)"
@@ -81,7 +83,7 @@ jobs:
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Gen13-Godot-Frankenstein-Engine-Android
+          name: Gen23-Godot-Frankenstein-Engine-Android
           path: build/artifacts/Gen13-Godot-Frankenstein-Engine.apk
           if-no-files-found: error
           retention-days: 7
