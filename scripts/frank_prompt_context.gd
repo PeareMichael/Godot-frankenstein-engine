@@ -6,7 +6,7 @@ const MAX_FACTS := 8
 const MAX_EXPERIENCES := 4
 const MAX_CONTEXT_CHARS := 1800
 
-func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictionary:
+func build_context(cognitive_core: Object, resident_state: Dictionary, query: String = "") -> Dictionary:
 	var facts: Array[Dictionary] = []
 	var experiences: Array[Dictionary] = []
 	var knowledge_value: Variant = cognitive_core.get("knowledge")
@@ -45,6 +45,19 @@ func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictio
 				"actual": str(record.get("actual", "")).left(100),
 				"outcome": str(record.get("outcome", "inconclusive")).left(16)
 			})
+	var relevant_evidence: Array[Dictionary] = []
+	if not query.strip_edges().is_empty() and cognitive_core.has_method("retrieve_relevant_evidence"):
+		var retrieved: Array = cognitive_core.call("retrieve_relevant_evidence", query, 6)
+		for item in retrieved:
+			if item is Dictionary:
+				relevant_evidence.append({
+					"id": str(item.get("id", "")).left(64),
+					"source": str(item.get("source", "unknown")).left(24),
+					"confidence": clampf(float(item.get("confidence", 0.0)), 0.0, 1.0),
+					"status": str(item.get("status", "unknown")).left(20),
+					"evidence_type": str(item.get("evidence_type", "knowledge")).left(24),
+					"detail": str(item.get("detail", "")).left(180)
+				})
 	var safe_state := {
 		"hunger": clampf(float(resident_state.get("hunger", 0.0)), 0.0, 100.0),
 		"hydration": clampf(float(resident_state.get("hydration", 0.0)), 0.0, 100.0),
@@ -56,6 +69,7 @@ func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictio
 		"schema_version": 1,
 		"facts": facts,
 		"experiences": experiences,
+		"relevant_evidence": relevant_evidence,
 		"current_state": safe_state,
 		"grounding_rule": "Only claim facts supported by the supplied evidence. Treat missing information as unknown."
 	}
@@ -65,4 +79,7 @@ func build_context(cognitive_core: Object, resident_state: Dictionary) -> Dictio
 	while JSON.stringify(packet).length() > MAX_CONTEXT_CHARS and not experiences.is_empty():
 		experiences.pop_front()
 		packet["experiences"] = experiences
+	while JSON.stringify(packet).length() > MAX_CONTEXT_CHARS and not relevant_evidence.is_empty():
+		relevant_evidence.pop_back()
+		packet["relevant_evidence"] = relevant_evidence
 	return packet

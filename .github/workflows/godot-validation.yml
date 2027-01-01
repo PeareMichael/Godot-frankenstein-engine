@@ -154,6 +154,16 @@ jobs:
           fi
           grep -q "PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility plus grounded Frank dialogue" /tmp/gen22-intelligence.log
 
+      - name: Verify Gen 25 autonomous intelligence foundation
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen25_autonomous_intelligence_test.gd --quit-after 240 2>&1 | tee /tmp/gen25-intelligence.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen25-intelligence.log; then
+            echo "Gen 25 autonomous intelligence test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen25 intent parsing, paraphrase topic extraction, why/how classification, follow-up resolution, evidence provenance and persistence" /tmp/gen25-intelligence.log
+
       - name: Verify Gen 23 deterministic graphics foundation
         run: |
           set -o pipefail

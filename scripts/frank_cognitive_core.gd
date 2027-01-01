@@ -395,3 +395,124 @@ func get_learning_summary(action: String = "") -> Dictionary:
 	return {"known_facts": knowledge.size(), "experiences": experiences.size(), "learned_actions": action_outcomes.size(), "recent_decisions": decision_history.size()}
 
 # [build-gen22-apk] Package the advanced cognitive and grounded communication runtime.
+
+
+## Gen25: relevance-ranked retrieval with explicit provenance.
+## Returns evidence only; callers decide how to communicate it.
+const MAX_RETRIEVAL_RESULTS := 6
+
+func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULTS) -> Array[Dictionary]:
+	var query_tokens := _retrieval_tokens(query)
+	if query_tokens.is_empty():
+		return []
+	var ranked: Array[Dictionary] = []
+	for fact_id in knowledge:
+		var raw: Variant = knowledge[fact_id]
+		if not raw is Dictionary:
+			continue
+		var record: Dictionary = raw
+		var fact_searchable := str(fact_id) + " " + str(record.get("topic", "")) + " " + str(record.get("kind", "")) + " " + str(record.get("explanation", "")) + " " + str(record.get("name", ""))
+		var fact_score := _retrieval_score(query_tokens, _retrieval_tokens(fact_searchable))
+		if fact_score <= 0.0:
+			continue
+		ranked.append({
+			"id": str(fact_id),
+			"detail": fact_searchable.strip_edges().left(240),
+			"source": str(record.get("source", "unknown")),
+			"confidence": clampf(float(record.get("confidence", 0.0)), 0.0, 1.0),
+			"status": str(record.get("status", "unknown")),
+			"relevance": fact_score,
+			"evidence_type": "knowledge"
+		})
+	for index in range(experiences.size()):
+		var experience: Dictionary = experiences[index]
+		var experience_searchable := str(experience.get("action", "")) + " " + str(experience.get("expected", "")) + " " + str(experience.get("actual", ""))
+		var experience_score := _retrieval_score(query_tokens, _retrieval_tokens(experience_searchable))
+		if experience_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "experience:%d" % index,
+			"detail": experience_searchable.strip_edges().left(240),
+			"source": "personal_experience",
+			"confidence": 0.9 if str(experience.get("outcome", "")) == "success" else 0.65,
+			"status": str(experience.get("outcome", "inconclusive")),
+			"relevance": experience_score,
+			"evidence_type": "experience"
+		})
+	for item in working_memory:
+		var memory_detail := str(item.get("id", "")) + " " + str(item.get("detail", ""))
+		var memory_score := _retrieval_score(query_tokens, _retrieval_tokens(memory_detail))
+		if memory_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "working:" + str(item.get("id", "")),
+			"detail": memory_detail.strip_edges().left(240),
+			"source": "working_memory",
+			"confidence": clampf(float(item.get("importance", 0.5)), 0.0, 1.0),
+			"status": "remembered",
+			"relevance": memory_score,
+			"evidence_type": "working_memory"
+		})
+	for turn_index in range(dialogue_history.size()):
+		var turn: Dictionary = dialogue_history[turn_index]
+		var dialogue_detail := str(turn.get("topic", "")) + " " + str(turn.get("user_text", "")) + " " + str(turn.get("response", ""))
+		var dialogue_score := _retrieval_score(query_tokens, _retrieval_tokens(dialogue_detail))
+		if dialogue_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "dialogue:%d" % turn_index,
+			"detail": dialogue_detail.strip_edges().left(240),
+			"source": "dialogue_memory",
+			"confidence": 0.7,
+			"status": "remembered",
+			"relevance": dialogue_score,
+			"evidence_type": "dialogue_memory"
+		})
+	for rule_key in causal_rules:
+		var rule: Dictionary = causal_rules[rule_key]
+		var causal_detail := str(rule.get("cause", "")) + " leads to " + str(rule.get("effect", ""))
+		var causal_score := _retrieval_score(query_tokens, _retrieval_tokens(causal_detail))
+		if causal_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "causal:" + str(rule_key),
+			"detail": causal_detail.left(240),
+			"source": "causal_learning",
+			"confidence": clampf(float(rule.get("confidence", 0.0)), 0.0, 1.0),
+			"status": "supported" if int(rule.get("contradictions", 0)) == 0 else "mixed_evidence",
+			"relevance": causal_score,
+			"evidence_type": "causal_relation",
+			"support_count": int(rule.get("support", 0)),
+			"contradiction_count": int(rule.get("contradictions", 0))
+		})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_score := float(a.get("relevance", 0.0)) * (0.6 + float(a.get("confidence", 0.0)) * 0.4)
+		var b_score := float(b.get("relevance", 0.0)) * (0.6 + float(b.get("confidence", 0.0)) * 0.4)
+		return a_score > b_score
+	)
+	var result: Array[Dictionary] = []
+	for index in range(mini(maxi(limit, 0), ranked.size())):
+		result.append(ranked[index].duplicate(true))
+	return result
+
+func _retrieval_tokens(value: String) -> Array[String]:
+	var ignored := ["what", "when", "where", "which", "who", "why", "how", "does", "did", "have", "has", "the", "and", "for", "with", "about", "that", "this", "you", "your", "from", "into", "was", "were", "are", "is"]
+	var tokens: Array[String] = []
+	var clean := value.to_lower()
+	for punctuation in [".", "?", "!", ",", ":", ";", "'", "\""]:
+		clean = clean.replace(punctuation, " ")
+	for token in clean.split(" ", false):
+		if token.length() >= 3 and token not in ignored and token not in tokens:
+			tokens.append(token)
+	return tokens
+
+func _retrieval_score(query_tokens: Array[String], evidence_tokens: Array[String]) -> float:
+	if query_tokens.is_empty() or evidence_tokens.is_empty():
+		return 0.0
+	var overlap := 0
+	for token in query_tokens:
+		if token in evidence_tokens:
+			overlap += 1
+	if overlap == 0:
+		return 0.0
+	return float(overlap) / float(query_tokens.size()) * (0.7 + 0.3 * float(overlap) / float(evidence_tokens.size()))

@@ -6,6 +6,7 @@ const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_sy
 const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
 const PROMPT_CONTEXT_SCRIPT = preload("res://scripts/frank_prompt_context.gd")
 const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_provider.gd")
+const LANGUAGE_UNDERSTANDING_SCRIPT = preload("res://scripts/frank_language_understanding.gd")
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
@@ -23,6 +24,7 @@ var health := 100.0
 var _survival_model: Variant
 var _cognitive_core: Variant
 var _language_provider: Variant
+var _language_understanding: Variant
 var _language_request_id := 0
 var _active_language_request_id := 0
 var _last_player_message := ""
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
 	_cognitive_core = COGNITIVE_CORE_SCRIPT.new()
+	_language_understanding = LANGUAGE_UNDERSTANDING_SCRIPT.new()
 	_language_provider = LITERT_PROVIDER_SCRIPT.new()
 	_language_provider.response_ready.connect(_on_local_language_response)
 	_language_provider.generation_failed.connect(_on_local_language_failure)
@@ -836,8 +839,10 @@ func receive_player_message(message: String) -> String:
 	if player != null and global_position.distance_to(player.global_position) > 2.6 and global_position.distance_to(player.global_position) < 12.0 and float(traits.get("sociability", 0.5)) > 0.5:
 		state = "approach_player"
 	var reply := _make_contextual_reply(cleaned)
-	var knowledge_prefix := "what do you know about "
-	var dialogue_topic := cleaned.to_lower().substr(knowledge_prefix.length()).trim_suffix("?").strip_edges() if cleaned.to_lower().begins_with(knowledge_prefix) else ""
+	var interpretation: Dictionary = _language_understanding.call("interpret", cleaned, _last_dialogue_topic)
+	var dialogue_topic := str(interpretation.get("topic", ""))
+	if bool(interpretation.get("is_follow_up", false)):
+		dialogue_topic = _last_dialogue_topic
 	_last_dialogue_topic = dialogue_topic
 	_cognitive_core.call("remember_dialogue", cleaned, dialogue_topic, reply)
 	say(reply)
@@ -873,14 +878,35 @@ func build_local_ai_context() -> Dictionary:
 		"survival_status": survival_status,
 		"current_activity": state,
 		"player_name": player_name
-	})
+	}, _last_player_message)
 
 func _make_contextual_reply(message: String) -> String:
 	var cleaned := message.strip_edges()
 	var lower := cleaned.to_lower().trim_suffix("?").trim_suffix("!").trim_suffix(".").strip_edges()
+	var interpretation: Dictionary = _language_understanding.call("interpret", cleaned, _last_dialogue_topic)
+	var question_parts: Array = interpretation.get("parts", [])
+	if question_parts.size() > 1:
+		var part_replies: Array[String] = []
+		for part in question_parts:
+			var part_reply := _make_contextual_reply(str(part))
+			if not part_reply.strip_edges().is_empty():
+				part_replies.append(part_reply)
+		return " ".join(PackedStringArray(part_replies))
 	var follow_up := str(_cognitive_core.call("answer_follow_up", cleaned))
 	if not follow_up.is_empty():
 		return follow_up
+	if bool(interpretation.get("is_follow_up", false)) and not _last_dialogue_topic.is_empty():
+		var follow_up_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", _last_dialogue_topic, 3)
+		if not follow_up_evidence.is_empty():
+			return _compose_evidence_reply(follow_up_evidence, _last_dialogue_topic)
+	var interpreted_topic := str(interpretation.get("topic", ""))
+	if str(interpretation.get("intent", "")) == "information_question" and not interpreted_topic.is_empty():
+		var interpreted_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", interpreted_topic, 3)
+		if not interpreted_evidence.is_empty():
+			return _compose_evidence_reply(interpreted_evidence, interpreted_topic)
+		var known_topic_reply := str(_cognitive_core.call("answer_knowledge_question", interpreted_topic))
+		if not known_topic_reply.to_lower().contains("don't know enough"):
+			return known_topic_reply
 	if lower in ["what did you learn", "what have you learned", "what did you discover", "what have you discovered", "what happened", "what did you do"]:
 		if _memories.is_empty():
 			return "I haven't experienced enough yet to give you a useful account. I'm still observing this place."
@@ -896,6 +922,9 @@ func _make_contextual_reply(message: String) -> String:
 		var topic := cleaned.substr("what do you know about ".length()).trim_suffix("?").strip_edges().to_lower()
 		if topic.is_empty():
 			return "Which subject do you mean? I want to make sure I answer the right question."
+		var topic_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", topic, 3)
+		if not topic_evidence.is_empty():
+			return _compose_evidence_reply(topic_evidence, topic)
 		return str(_cognitive_core.call("answer_knowledge_question", topic))
 	if (lower.begins_with("what is ") and not lower.contains("inventory")) or lower.begins_with("what does ") or lower.begins_with("define "):
 		var word := lower.trim_prefix("what is ").trim_prefix("what does ").trim_prefix("define ").strip_edges()
@@ -931,6 +960,9 @@ func _make_contextual_reply(message: String) -> String:
 	if lower.contains("where") or lower.contains("around") or lower.contains("nearby"):
 		return "I've recorded %d observations about my surroundings. I can only describe what I've actually noticed." % _world_facts.size()
 	if lower.begins_with("why ") or lower.begins_with("how ") or lower.begins_with("can you explain"):
+		var explanation_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", cleaned, 3)
+		if not explanation_evidence.is_empty():
+			return _compose_evidence_reply(explanation_evidence, cleaned)
 		return "I want to answer accurately, but I don't yet have enough evidence about that. Could you tell me which part you mean, or show me what you're referring to?"
 	var matched_topics: Array[String] = []
 	for fact_id in _cognitive_core.knowledge:
@@ -940,31 +972,64 @@ func _make_contextual_reply(message: String) -> String:
 			matched_topics.append(topic)
 	if not matched_topics.is_empty():
 		return str(_cognitive_core.call("answer_knowledge_question", matched_topics[0]))
+	var retrieved: Array = _cognitive_core.call("retrieve_relevant_evidence", cleaned, 3)
+	if not retrieved.is_empty():
+		return _compose_evidence_reply(retrieved, cleaned)
 	return "I understand you're asking about '%s', but I don't know enough to answer reliably yet. Could you explain which part you mean? I don't want to invent an answer." % cleaned.left(90)
+
+func _compose_evidence_reply(evidence: Array, topic: String) -> String:
+	if evidence.is_empty():
+		return "I don't have enough reliable evidence about that yet."
+	var strongest: Dictionary = evidence[0]
+	var source := str(strongest.get("source", "unknown"))
+	var detail := str(strongest.get("detail", "")).strip_edges()
+	var confidence := float(strongest.get("confidence", 0.0))
+	if detail.is_empty() or confidence < 0.35:
+		return "I have a faint memory related to that, but I am not confident enough to give you an answer."
+	var framing := "I remember experiencing this: "
+	if source == "taught":
+		framing = "You taught me this: "
+	elif source == "observed":
+		framing = "I observed this: "
+	elif source == "personal_experience":
+		framing = "From my own experience: "
+	elif source == "causal_learning":
+		framing = "My observations suggest this relationship: "
+	elif source == "working_memory":
+		framing = "I am currently remembering this: "
+	elif source == "dialogue_memory":
+		framing = "We discussed this earlier: "
+	elif source != "unknown":
+		framing = "My stored knowledge says: "
+	var reply := framing + detail
+	if confidence < 0.7:
+		reply += ". I'm not completely certain, so I would want to check it again."
+	return reply.left(360)
 
 func _is_grounded_language_response(response: String) -> bool:
 	var candidate := response.strip_edges()
 	if candidate.is_empty() or candidate.length() > 420:
 		return false
-	var evidence := (_last_player_message + " " + str(_cognitive_core.call("answer_knowledge_question", _last_dialogue_topic)) + " ")
-	for memory in _memories:
-		evidence += str(memory.get("event", "")) + " "
-	for fact_id in _cognitive_core.knowledge:
-		evidence += str(_cognitive_core.knowledge[fact_id]) + " "
-	var evidence_words := {}
-	for token in evidence.to_lower().split(" ", false):
-		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?")
-		if word.length() >= 4:
-			evidence_words[word] = true
+	var interpretation: Dictionary = _language_understanding.call("interpret", _last_player_message)
+	if str(interpretation.get("intent", "")) == "greeting":
+		return true
+	# The player's question is deliberately excluded from evidence: repeating a
+	# claim from the prompt does not make that claim true for Frank.
+	var retrieved: Array = _cognitive_core.call("retrieve_relevant_evidence", _last_player_message, 6)
+	if retrieved.is_empty():
+		return false
+	var evidence_text := JSON.stringify(build_local_ai_context())
+	var evidence_tokens: Array[String] = _language_understanding.call("tokenize", evidence_text)
+	var response_tokens: Array[String] = _language_understanding.call("tokenize", candidate)
+	if response_tokens.size() < 2:
+		return false
 	var supported := 0
-	var claims := 0
-	for token in candidate.to_lower().split(" ", false):
-		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?").trim_suffix("!")
-		if word.length() >= 5 and word not in ["therefore", "because", "would", "could", "should", "about", "which", "their", "there", "hello", "think", "maybe", "learned"]:
-			claims += 1
-			if evidence_words.has(word):
-				supported += 1
-	return claims == 0 or float(supported) / float(claims) >= 0.25
+	for token in response_tokens:
+		if token in evidence_tokens:
+			supported += 1
+	# This is a conservative lexical evidence gate, not a semantic truth proof.
+	# Deterministic offline replies remain the authority when support is weak.
+	return float(supported) / float(response_tokens.size()) >= 0.55
 
 func say(words: String) -> void:
 	if _speech_bubble == null:
