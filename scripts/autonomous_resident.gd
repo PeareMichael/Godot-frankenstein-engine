@@ -422,6 +422,8 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			_sleep_gain_target = energy
 			say("I am tired. I'll sleep here for a moment.")
 		return
+	# Keep the survival intent explicit while travelling; arrival changes it to the interaction action.
+	state = "seek_water" if arrival_state == "collect_water" else ("seek_rest" if arrival_state == "sleep" else arrival_state)
 	var direction := offset.normalized()
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
