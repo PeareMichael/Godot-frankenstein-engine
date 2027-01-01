@@ -128,4 +128,4 @@ jobs:
             echo "Gen 20 independent survival cycle test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption and recovery" /tmp/gen20-survival-cycle.log
+          grep -q "PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption, recovery and resource persistence" /tmp/gen20-survival-cycle.log
