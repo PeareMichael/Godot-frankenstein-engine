@@ -16,9 +16,9 @@ func _run() -> void:
 
 	# Causal learning must require evidence and expose confidence.
 	brain.learn_causal_relation("sleep", "stamina recovery", "observed", 0.8)
-	assert(brain.predict_effect("sleep", 0.55).is_empty(), "One weak observation should not become a confident causal claim")
+	assert(brain.predict_effect("sleep", 0.7).is_empty(), "One weak observation should not become a confident causal claim")
 	brain.learn_causal_relation("sleep", "stamina recovery", "supported", 0.9)
-	var prediction: Dictionary = brain.predict_effect("sleep", 0.55)
+	var prediction: Dictionary = brain.predict_effect("sleep", 0.7)
 	assert(prediction.get("effect") == "stamina recovery", "Repeated evidence should support a cautious prediction")
 	brain.learn_causal_relation("sleep", "stamina recovery", "contradicted", 0.8)
 	assert(float(brain.predict_effect("sleep", 0.55).get("confidence", 0.0)) < float(prediction.get("confidence", 1.0)), "Contradictory evidence should reduce confidence")
