@@ -153,5 +153,5 @@ func _run() -> void:
 	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
 	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
-	print("PASS: Gen26 snapshot round-trip, schema validation, activity, backup recovery, catch-up debt and corruption protection")
+	print("PASS: Gen26 snapshot round-trip, schema validation, activity, backup recovery, catch-up, force-close resume and corruption protection")
 	quit()
