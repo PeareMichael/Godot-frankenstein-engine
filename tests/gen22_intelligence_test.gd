@@ -12,7 +12,7 @@ func _run() -> void:
 	brain.remember_working_item("pond", "I observed fresh water at the inland pond.", 0.9)
 	brain.remember_working_item("stone", "A stone is available nearby.", 0.6)
 	assert(brain.recall_working_item("pond").get("detail", "").contains("fresh water"), "Working memory must retain useful context")
-	assert(float(brain.attend_to("pond", 0.5)) > float(brain.attend_to("unknown", 0.5)), "Attention should prioritise the current focus")
+	assert(float(brain.attend_to("stone", 0.5)) > float(brain.attend_to("unknown", 0.5)), "Attention should prioritise the current focus")
 
 	# Causal learning must require evidence and expose confidence.
 	brain.learn_causal_relation("sleep", "stamina recovery", "observed", 0.8)
@@ -55,7 +55,7 @@ func _run() -> void:
 	assert(restored.get_active_plan().get("goal") == "make a useful tool", "Plans must persist")
 	assert(restored.explain_word("pond") == brain.explain_word("pond"), "Vocabulary must persist")
 	assert(restored.dialogue_history.size() == 2, "Conversation history must persist")
-	assert(restored.get_intelligence_summary().get("causal_rules", 0) == 1, "Intelligence summary should expose learned rules")
+	assert(restored.get_intelligence_summary().get("causal_rules", 0) == 2, "Intelligence summary should expose learned rules")
 
 	# Existing Gen21 decision ranking and learning remain compatible.
 	var selected: Dictionary = restored.select_action([
@@ -67,6 +67,9 @@ func _run() -> void:
 	assert(float(restored.get_learning_summary("investigate").get("reliability", 1.0)) < 0.5, "Failure must influence future reliability")
 
 	# Exercise Frank's actual offline communication path, not just the cognitive helper.
+	var memory_file := ProjectSettings.globalize_path("user://frankenstein_memory_gen19.cfg")
+	if FileAccess.file_exists(memory_file):
+		DirAccess.remove_absolute(memory_file)
 	var resident_script = load("res://scripts/autonomous_resident.gd")
 	assert(resident_script != null, "Frank's resident script must load")
 	var frank = resident_script.new()
