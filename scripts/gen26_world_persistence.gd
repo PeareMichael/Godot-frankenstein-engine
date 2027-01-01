@@ -18,6 +18,10 @@ var _catch_up_seconds_this_launch := 0.0
 var _save_clock := 0.0
 var _world_time_seconds := 0.0
 var _catching_up := false
+# Once this launch's catch-up budget is exhausted, keep the world paused until
+# the next process launch. This preserves the old accounted timestamp so the
+# remaining offline interval cannot be accidentally discarded by an autosave.
+var _catch_up_paused_for_launch := false
 var last_diagnostic := "new_world"
 
 func attach_resident(actor: Node) -> void:
@@ -28,7 +32,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(resident):
 		return
 	if _catching_up:
-		_advance_one_chunk()
+		if not _catch_up_paused_for_launch:
+			_advance_one_chunk()
 		return
 	_world_time_seconds += delta
 	_save_clock += delta
@@ -59,6 +64,7 @@ func _restore_and_resume() -> void:
 		return
 	_catch_up_target_unix = now
 	_catch_up_seconds_this_launch = 0.0
+	_catch_up_paused_for_launch = false
 	_catching_up = _catch_up_target_unix - _last_accounted_unix > 0.5
 	if not _catching_up:
 		last_diagnostic = "world_resumed_no_offline_interval"
@@ -69,7 +75,7 @@ func _restore_and_resume() -> void:
 func _advance_one_chunk() -> void:
 	if _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
 		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
-		_catching_up = false
+		_catch_up_paused_for_launch = true
 		return
 	var remaining := _catch_up_target_unix - _last_accounted_unix
 	if remaining <= 0.0:
@@ -102,7 +108,7 @@ func _advance_one_chunk() -> void:
 		last_diagnostic = "offline_catch_up_complete"
 		print("GEN26: offline_catch_up_complete_seconds=%.2f" % _catch_up_seconds_this_launch)
 	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
-		_catching_up = false
+		_catch_up_paused_for_launch = true
 		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
 
 func save_snapshot() -> bool:
