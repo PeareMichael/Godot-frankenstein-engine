@@ -196,6 +196,7 @@ func teach_fact(topic: String, explanation: String) -> bool:
 	if key.is_empty() or value.is_empty():
 		return false
 	observe_fact("teaching:" + key, {"topic": key, "explanation": value.left(240)}, "taught", 0.95)
+	learn_word(key, value, "taught")
 	return true
 
 func get_fact(fact_id: String) -> Dictionary:
