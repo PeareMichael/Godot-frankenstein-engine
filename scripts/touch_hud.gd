@@ -14,6 +14,9 @@ var chat_history := ""
 var _language_provider: RefCounted
 var _chat_request_id := 0
 var _active_chat_request := -1
+var activity_label: Label
+var needs_label: Label
+var _hud_refresh_clock := 0.0
 
 func setup(player: Node) -> void:
 	target_player = player
@@ -52,15 +55,34 @@ func setup(player: Node) -> void:
 	_add_action_button(root, "JUMP", -92.0, -112.0, "touch_jump")
 	_add_action_button(root, "GRAB", -176.0, -112.0, "touch_interact")
 	_add_action_button(root, "THROW", -92.0, -192.0, "touch_throw")
+	var activity_panel := PanelContainer.new()
+	activity_panel.name = "FrankActivityPanel"
+	activity_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	activity_panel.offset_left = 12.0
+	activity_panel.offset_top = 12.0
+	activity_panel.offset_right = 222.0
+	activity_panel.offset_bottom = 82.0
+	root.add_child(activity_panel)
+	var activity_column := VBoxContainer.new()
+	activity_panel.add_child(activity_column)
+	activity_label = Label.new()
+	activity_label.text = "Frank • Loading…"
+	activity_label.add_theme_font_size_override("font_size", 16)
+	activity_column.add_child(activity_label)
+	needs_label = Label.new()
+	needs_label.text = "Needs: loading"
+	needs_label.add_theme_font_size_override("font_size", 13)
+	needs_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	activity_column.add_child(needs_label)
 	var survival_status := Label.new()
 	survival_status.name = "SurvivalStatus"
 	survival_status.add_to_group("survival_status")
 	survival_status.text = "WOOD 0   RAW FISH 0   COOKED 0"
 	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	survival_status.offset_left = 12.0
-	survival_status.offset_top = 12.0
-	survival_status.offset_right = 420.0
-	survival_status.offset_bottom = 38.0
+	survival_status.offset_top = 88.0
+	survival_status.offset_right = 320.0
+	survival_status.offset_bottom = 114.0
 	survival_status.add_theme_font_size_override("font_size", 14)
 	root.add_child(survival_status)
 	var settings_button := Button.new()
@@ -100,6 +122,31 @@ func setup(player: Node) -> void:
 	mode_picker.item_selected.connect(_on_mode_selected)
 	_apply_movement_mode(mode)
 	_add_chat_ui(root)
+	_update_frank_status()
+
+func _process(delta: float) -> void:
+	_hud_refresh_clock += delta
+	if _hud_refresh_clock >= 0.5:
+		_hud_refresh_clock = 0.0
+		_update_frank_status()
+
+func _update_frank_status() -> void:
+	if activity_label == null or needs_label == null:
+		return
+	var frank := get_tree().get_first_node_in_group("frankenstein_resident")
+	if frank == null:
+		activity_label.text = "Frank • Loading…"
+		needs_label.text = "Needs: unavailable"
+		return
+	var manager := get_tree().get_first_node_in_group("gen26_world_persistence")
+	var activity := str(manager.call("get_activity_label")) if manager != null and manager.has_method("get_activity_label") else str(frank.get("state")).replace("_", " ").capitalize()
+	activity_label.text = "Frank • " + activity
+	var hunger := int(round(float(frank.get("hunger"))))
+	var thirst := int(round(float(frank.get("hydration"))))
+	var energy := int(round(float(frank.get("energy"))))
+	var health := int(round(float(frank.get("health"))))
+	var warning := "  ! NEEDS URGENT" if minf(float(hunger), minf(float(thirst), float(energy))) <= 20.0 or health <= 30 else ""
+	needs_label.text = "Food %d  Water %d  Energy %d  Health %d%s" % [hunger, thirst, energy, health, warning]
 
 func _on_mode_selected(index: int) -> void:
 	var mode: String = ["joystick", "dpad", "swipe"][index]
@@ -149,18 +196,18 @@ func _add_chat_ui(root: Control) -> void:
 	chat_button.text = "CHAT"
 	chat_button.focus_mode = Control.FOCUS_NONE
 	chat_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	chat_button.offset_left = -226.0
-	chat_button.offset_top = 12.0
-	chat_button.offset_right = -128.0
-	chat_button.offset_bottom = 54.0
+	chat_button.offset_left = -116.0
+	chat_button.offset_top = 62.0
+	chat_button.offset_right = -12.0
+	chat_button.offset_bottom = 104.0
 	root.add_child(chat_button)
 	chat_panel = PanelContainer.new()
 	chat_panel.name = "FrankChatPanel"
 	chat_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	chat_panel.offset_left = -320.0
-	chat_panel.offset_top = 62.0
+	chat_panel.offset_top = 112.0
 	chat_panel.offset_right = -12.0
-	chat_panel.offset_bottom = 310.0
+	chat_panel.offset_bottom = 360.0
 	chat_panel.visible = false
 	root.add_child(chat_panel)
 	var column := VBoxContainer.new()
