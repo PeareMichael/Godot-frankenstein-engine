@@ -324,7 +324,8 @@ func _choose_goal() -> void:
 				priorities.remove_at(index)
 				priorities.push_front(chosen_goal)
 				break
-	priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("score", 0.0)) > float(b.get("score", 0.0)))
+	if selected_goal.is_empty():
+		priorities.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("score", 0.0)) > float(b.get("score", 0.0)))
 	if not priorities.is_empty():
 		if state == "approach_object":
 			target = null
