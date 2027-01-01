@@ -7,7 +7,7 @@
 **Implementation branch:** `feature/gen26-persistent-world`  
 **Base:** `feature/gen25-consolidated-working-baseline`  
 **Engine:** Godot 4.8, GL Compatibility, Android-first.  
-**Protected accepted baseline:** Gen16 remains accepted until explicit owner promotion.
+**Protected accepted baseline:** Gen25 consolidated working foundation, explicitly promoted by the owner on 2027-01-01.
 
 ## Mission
 
