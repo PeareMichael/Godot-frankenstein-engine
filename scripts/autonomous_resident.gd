@@ -9,6 +9,7 @@ const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_prov
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
+const WORLD_DISCOVERY_RANGE := 42.0
 const MEMORY_PATH := "user://frankenstein_memory_gen19.cfg"
 const MAX_MEMORIES := 24
 const MAX_WORLD_FACTS := 64
@@ -281,7 +282,7 @@ func _scan_world() -> void:
 		var distance := global_position.distance_to(candidate.global_position)
 		# The island spans roughly 39 metres from its centre; scan the full
 		# playable landmass so distant natural water sources are not invisible.
-		if distance > 42.0:
+		if distance > WORLD_DISCOVERY_RANGE:
 			continue
 		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
 		var fact_id := str(observation.get("id", candidate.name))
