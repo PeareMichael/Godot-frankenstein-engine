@@ -59,6 +59,10 @@ func _run() -> void:
 	var frank = resident_script.new()
 	root.add_child(frank)
 	await process_frame
+	frank.get("_cognitive_core").call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
+	frank.set("_last_player_message", "Why does sleep restore stamina?")
+	assert(bool(frank.call("_is_grounded_language_response", "Sleep leads to stamina recovery.")), "Optional model wording should pass when its content is grounded in retrieved evidence")
+	assert(not bool(frank.call("_is_grounded_language_response", "A volcano is erupting with lava.")), "Unsupported optional model claims should be rejected")
 	frank.call("receive_player_message", "My name is Alex")
 	frank.call("receive_teaching", "fresh water", "Fresh water is safe to drink when collected from a clean freshwater pond.")
 	var paraphrased_reply := str(frank.call("receive_player_message", "Tell me about fresh water"))
