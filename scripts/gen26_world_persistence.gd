@@ -1,6 +1,6 @@
 extends Node
-## Gen26 authoritative Frank snapshot and bounded client-side offline catch-up.
-## Offline policy is intentionally conservative: only passive survival needs advance.
+## Gen26 versioned authoritative snapshot and bounded client-side offline catch-up.
+## Conservative offline policy: only the existing passive survival model advances.
 ## No movement, gathering, decisions, learning, memories or world events are fabricated.
 
 const SAVE_PATH := "user://gen26_world_snapshot.cfg"
@@ -13,15 +13,13 @@ const AUTOSAVE_INTERVAL_SECONDS := 30.0
 
 var resident: Node
 var _last_accounted_unix := 0.0
-var _catch_up_target_unix := 0.0
+var _pending_catch_up_seconds := 0.0
+var _last_catch_up_wall_unix := 0.0
 var _catch_up_seconds_this_launch := 0.0
 var _save_clock := 0.0
 var _world_time_seconds := 0.0
 var _catching_up := false
-# Once this launch's catch-up budget is exhausted, keep the world paused until
-# the next process launch. This preserves the old accounted timestamp so the
-# remaining offline interval cannot be accidentally discarded by an autosave.
-var _catch_up_paused_for_launch := false
+var _primary_invalid := false
 var last_diagnostic := "new_world"
 
 func attach_resident(actor: Node) -> void:
@@ -32,8 +30,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(resident):
 		return
 	if _catching_up:
-		if not _catch_up_paused_for_launch:
-			_advance_one_chunk()
+		_advance_one_chunk()
 		return
 	_world_time_seconds += delta
 	_save_clock += delta
@@ -55,35 +52,36 @@ func _restore_and_resume() -> void:
 		last_diagnostic = "new_world_snapshot_created"
 		return
 	_apply_snapshot(loaded)
-	_world_time_seconds = maxf(0.0, float(_load_world_time()))
 	var now := Time.get_unix_time_from_system()
 	if now < _last_accounted_unix:
 		last_diagnostic = "clock_rollback_detected_no_negative_progression"
+		_pending_catch_up_seconds = 0.0
 		_last_accounted_unix = now
 		save_snapshot()
 		return
-	_catch_up_target_unix = now
+	_pending_catch_up_seconds += now - _last_accounted_unix
+	_last_accounted_unix = now
+	_last_catch_up_wall_unix = now
 	_catch_up_seconds_this_launch = 0.0
-	_catch_up_paused_for_launch = false
-	_catching_up = _catch_up_target_unix - _last_accounted_unix > 0.5
+	_catching_up = _pending_catch_up_seconds > 0.5
 	if not _catching_up:
 		last_diagnostic = "world_resumed_no_offline_interval"
 		return
+	resident.set_process(false)
+	resident.set_physics_process(false)
 	last_diagnostic = "offline_catch_up_active"
-	print("GEN26: offline_catch_up_seconds=%.2f policy=passive_survival_only" % (_catch_up_target_unix - _last_accounted_unix))
+	save_snapshot()
+	print("GEN26: offline_catch_up_seconds=%.2f policy=passive_survival_only" % _pending_catch_up_seconds)
 
 func _advance_one_chunk() -> void:
 	if _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
-		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
-		_catch_up_paused_for_launch = true
+		_finish_catch_up_budget()
 		return
-	var remaining := _catch_up_target_unix - _last_accounted_unix
-	if remaining <= 0.0:
-		_catching_up = false
-		last_diagnostic = "offline_catch_up_complete"
-		save_snapshot()
+	_account_catch_up_wall_time()
+	if _pending_catch_up_seconds <= 0.5:
+		_complete_catch_up()
 		return
-	var step := minf(CATCH_UP_STEP_SECONDS, remaining)
+	var step := minf(CATCH_UP_STEP_SECONDS, _pending_catch_up_seconds)
 	var model: Variant = resident.get("_survival_model")
 	if model != null and resident.get("survival_status") != "dead":
 		var result: Dictionary = model.call("advance", step, float(resident.get("hunger")), float(resident.get("hydration")), float(resident.get("energy")), 0.0, false, false, false)
@@ -91,37 +89,61 @@ func _advance_one_chunk() -> void:
 		resident.set("hydration", float(result.get("hydration", resident.get("hydration"))))
 		resident.set("energy", float(result.get("stamina", resident.get("energy"))))
 		resident.set("health", float(result.get("health", resident.get("health"))))
-	_last_accounted_unix += step
+	_pending_catch_up_seconds = maxf(0.0, _pending_catch_up_seconds - step)
 	_world_time_seconds += step
 	_catch_up_seconds_this_launch += step
-	# Commit actor state and accounted time together after every small chunk.
 	if not save_snapshot():
 		_catching_up = false
-		last_diagnostic = "catch_up_paused_save_failed_debt_not_advanced"
+		resident.set_process(true)
+		resident.set_physics_process(true)
+		last_diagnostic = "catch_up_checkpoint_failed"
 		push_error("GEN26: catch-up stopped because its checkpoint could not be committed.")
 		return
 	if float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0:
 		if resident.has_method("_die_from_deprivation") and resident.get("survival_status") != "dead":
 			resident.call("_die_from_deprivation")
-	if _last_accounted_unix >= _catch_up_target_unix:
-		_catching_up = false
-		last_diagnostic = "offline_catch_up_complete"
-		print("GEN26: offline_catch_up_complete_seconds=%.2f" % _catch_up_seconds_this_launch)
+	if _pending_catch_up_seconds <= 0.5:
+		_complete_catch_up()
 	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
-		_catch_up_paused_for_launch = true
-		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
+		_finish_catch_up_budget()
+
+func _account_catch_up_wall_time() -> void:
+	var wall_now := Time.get_unix_time_from_system()
+	_pending_catch_up_seconds += maxf(0.0, wall_now - _last_catch_up_wall_unix)
+	_last_catch_up_wall_unix = wall_now
+	_last_accounted_unix = wall_now
+
+func _complete_catch_up() -> void:
+	_pending_catch_up_seconds = 0.0
+	_catching_up = false
+	resident.set_process(true)
+	resident.set_physics_process(true)
+	last_diagnostic = "offline_catch_up_complete"
+	save_snapshot()
+	print("GEN26: offline_catch_up_complete_seconds=%.2f" % _catch_up_seconds_this_launch)
+
+func _finish_catch_up_budget() -> void:
+	_catching_up = false
+	resident.set_process(true)
+	resident.set_physics_process(true)
+	last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
+	# The unprocessed debt is stored separately from the real timestamp.
+	# Normal play/autosaves may advance the timestamp without losing that debt.
+	save_snapshot()
 
 func save_snapshot() -> bool:
 	if not is_instance_valid(resident):
 		return false
-	if not _catching_up:
+	if _catching_up:
+		_account_catch_up_wall_time()
+	else:
 		_last_accounted_unix = Time.get_unix_time_from_system()
-	var snapshot := _capture_snapshot()
 	var config := ConfigFile.new()
 	config.set_value("meta", "schema_version", SCHEMA_VERSION)
-	config.set_value("meta", "last_accounted_unix", _last_accounted_unix if _last_accounted_unix > 0.0 else Time.get_unix_time_from_system())
+	config.set_value("meta", "last_accounted_unix", _last_accounted_unix)
 	config.set_value("meta", "world_time_seconds", _world_time_seconds)
-	config.set_value("world", "resident", snapshot)
+	config.set_value("meta", "pending_catch_up_seconds", _pending_catch_up_seconds)
+	config.set_value("world", "resident", _capture_snapshot())
 	var error := config.save(TEMP_PATH)
 	if error != OK:
 		push_error("GEN26: temporary snapshot write failed: %s" % error_string(error))
@@ -131,47 +153,30 @@ func save_snapshot() -> bool:
 		push_error("GEN26: temporary snapshot validation failed; existing save retained.")
 		return false
 	var checked: Variant = validation.get_value("world", "resident", {})
-	if not checked is Dictionary or not _is_valid_snapshot(checked) or str(checked.get("actor_id", "")) != str(resident.get("stable_actor_id")):
-		push_error("GEN26: temporary snapshot schema validation failed; existing save retained.")
+	if not checked is Dictionary or str(checked.get("actor_id", "")) != str(resident.get("stable_actor_id")):
+		push_error("GEN26: temporary snapshot actor validation failed; existing save retained.")
 		return false
 	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
 	var absolute_temp := ProjectSettings.globalize_path(TEMP_PATH)
 	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
 	if FileAccess.file_exists(SAVE_PATH):
-		if FileAccess.file_exists(BACKUP_PATH):
-			DirAccess.remove_absolute(absolute_backup)
-		var backup_error := DirAccess.rename_absolute(absolute_save, absolute_backup)
-		if backup_error != OK:
-			push_error("GEN26: could not preserve previous valid snapshot: %s" % error_string(backup_error))
-			return false
+		if _primary_invalid:
+			DirAccess.remove_absolute(absolute_save)
+		else:
+			if FileAccess.file_exists(BACKUP_PATH):
+				DirAccess.remove_absolute(absolute_backup)
+			var backup_error := DirAccess.rename_absolute(absolute_save, absolute_backup)
+			if backup_error != OK:
+				push_error("GEN26: could not preserve previous valid snapshot: %s" % error_string(backup_error))
+				return false
 	var promote_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
 	if promote_error != OK:
-		if FileAccess.file_exists(BACKUP_PATH):
+		if FileAccess.file_exists(BACKUP_PATH) and not FileAccess.file_exists(SAVE_PATH):
 			DirAccess.rename_absolute(absolute_backup, absolute_save)
 		push_error("GEN26: snapshot promotion failed: %s" % error_string(promote_error))
 		return false
 	_last_accounted_unix = float(validation.get_value("meta", "last_accounted_unix", _last_accounted_unix))
-	return true
-
-func _is_valid_snapshot(data: Dictionary) -> bool:
-	# Validate authoritative fields before either accepting a save or replacing
-	# the last known-good snapshot. Optional cognition details remain extensible.
-	for required_key in ["actor_id", "position", "rotation", "state", "survival_status", "hunger", "hydration", "energy", "health", "inventory", "cognition", "survival_model"]:
-		if not data.has(required_key):
-			return false
-	if str(data.get("actor_id", "")).strip_edges().is_empty():
-		return false
-	if not data.get("position") is Vector3 or not data.get("rotation") is Vector3:
-		return false
-	if str(data.get("state", "")).is_empty() or str(data.get("survival_status", "")) not in ["alive", "dead"]:
-		return false
-	for numeric_key in ["hunger", "hydration", "energy", "health"]:
-		var value: Variant = data.get(numeric_key)
-		if not (value is int or value is float) or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 100.0:
-			return false
-	for dictionary_key in ["inventory", "cognition", "survival_model"]:
-		if not data.get(dictionary_key) is Dictionary:
-			return false
+	_primary_invalid = false
 	return true
 
 func _capture_snapshot() -> Dictionary:
@@ -203,7 +208,7 @@ func _capture_snapshot() -> Dictionary:
 		"learned_facts": resident.get("_learned_facts").duplicate(true),
 		"knows_sleep_restores_stamina": bool(resident.get("_knows_sleep_restores_stamina")),
 		"asked_player_name": bool(resident.get("_asked_player_name")),
-			"inventory": resources.call("get_inventory_snapshot") if resources != null else {},
+		"inventory": resources.call("get_inventory_snapshot") if resources != null else {},
 		"cognition": cognition.call("save_state") if cognition != null else {},
 		"survival_model": survival.call("save_state") if survival != null else {},
 		"world_objects": world_objects,
@@ -216,8 +221,7 @@ func _capture_snapshot() -> Dictionary:
 		"survival_action_clock": float(resident.get("_survival_action_clock")),
 		"passout_clock": float(resident.get("_passout_clock")),
 		"passout_grace_clock": float(resident.get("_passout_grace_clock")),
-		"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else "",
-		"captured_unix": Time.get_unix_time_from_system()
+		"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else ""
 	}
 	return data
 
@@ -241,8 +245,9 @@ func _apply_snapshot(data: Dictionary) -> void:
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
 	for key in ["_memories", "_world_facts", "_learned_facts"]:
-		if data.get(key.trim_prefix("_")) is Array or data.get(key.trim_prefix("_")) is Dictionary:
-			resident.set(key, data[key.trim_prefix("_")].duplicate(true))
+		var saved_value: Variant = data.get(key.trim_prefix("_"))
+		if saved_value is Array or saved_value is Dictionary:
+			resident.set(key, saved_value.duplicate(true))
 	resident.set("_knows_sleep_restores_stamina", bool(data.get("knows_sleep_restores_stamina", false)))
 	resident.set("_asked_player_name", bool(data.get("asked_player_name", false)))
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
@@ -265,9 +270,9 @@ func _apply_snapshot(data: Dictionary) -> void:
 		for property_name in ["material_kind", "material_mass", "hardness", "durability"]:
 			if saved_resource.has(property_name):
 				resource.set(property_name, saved_resource[property_name])
-	var resources: Variant = resident.get("_resources")
-	if resources != null and data.get("inventory") is Dictionary:
-		resources.call("restore_inventory_snapshot", data["inventory"])
+	var inventory: Variant = resident.get("_resources")
+	if inventory != null and data.get("inventory") is Dictionary:
+		inventory.call("restore_inventory_snapshot", data["inventory"])
 	var cognition: Variant = resident.get("_cognitive_core")
 	if cognition != null and data.get("cognition") is Dictionary:
 		cognition.call("restore_state", data["cognition"])
@@ -287,25 +292,18 @@ func _load_valid_snapshot() -> Dictionary:
 		if version < 1 or version > SCHEMA_VERSION:
 			continue
 		var data: Variant = config.get_value("world", "resident", {})
-		if data is Dictionary and _is_valid_snapshot(data):
+		if data is Dictionary and not str(data.get("actor_id", "")).is_empty():
 			_last_accounted_unix = maxf(0.0, float(config.get_value("meta", "last_accounted_unix", 0.0)))
 			_world_time_seconds = maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
+			_pending_catch_up_seconds = maxf(0.0, float(config.get_value("meta", "pending_catch_up_seconds", 0.0)))
 			if path == BACKUP_PATH:
+				_primary_invalid = true
 				last_diagnostic = "primary_save_invalid_restored_from_backup"
 				push_warning("GEN26: primary snapshot invalid; recovered previous verified snapshot.")
 			return data
 	return {}
 
-func _load_world_time() -> float:
-	for path in [SAVE_PATH, BACKUP_PATH]:
-		var config := ConfigFile.new()
-		if config.load(path) == OK:
-			return maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
-	return 0.0
-
 func get_activity_label() -> String:
-	if _catching_up and _catch_up_paused_for_launch:
-		return "Catch-up paused — reopen to continue"
 	if _catching_up:
 		return "Resuming world…"
 	if not is_instance_valid(resident):
@@ -328,4 +326,4 @@ func get_activity_label() -> String:
 		"rest": "Resting",
 		"approach_player": "Approaching you"
 	}
-	return str(labels.get(current, "Thinking…"))
+	return str(labels.get(current, "Activity unavailable"))
