@@ -175,7 +175,7 @@ jobs:
             echo "Gen 26 persistence regression emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen26 snapshot round-trip, schema validation, activity, backup recovery, catch-up, force-close resume and corruption protection" /tmp/gen26-persistence.log
+          grep -q "PASS: Gen26 snapshot round-trip, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close resume and corruption protection" /tmp/gen26-persistence.log
 
       - name: Verify Gen 26 portrait mobile HUD
         run: |
