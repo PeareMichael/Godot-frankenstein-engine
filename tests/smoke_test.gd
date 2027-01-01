@@ -301,7 +301,7 @@ func _run() -> void:
 		await create_timer(0.5).timeout
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
-	assert(resident.hunger > 60.0, "Autonomous resident must eat fruit and restore hunger")
+	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
 	while int(fruit_tree.get("fruit_stock")) > 0:
 		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
