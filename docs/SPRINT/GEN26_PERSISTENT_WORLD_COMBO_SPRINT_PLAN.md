@@ -38,6 +38,17 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 
 **Verified total: 8/100 (8%).** Time guides are not completion evidence.
 
+### Implementation in progress — not yet awarded points
+
+- Added `scripts/gen26_world_persistence.gd`: schema-versioned snapshot, temp-write validation, backup rotation/recovery, resident/cognition/inventory/world-object/natural-resource snapshot, UTC accounting, five-second bounded catch-up chunks and a 300-second per-launch budget.
+- Integrated the manager into `scripts/main.gd` after Frank and the world are created.
+- Added activity labels sourced from Frank's actual `state` and an activity/needs panel in `scripts/touch_hud.gd`.
+- Set Android export metadata to `0.26.0` / code `27` and added a dedicated Gen26 APK workflow.
+- Added `tests/gen26_persistence_test.gd` for snapshot round-trip, activity mapping and backup recovery.
+- **Important policy:** offline catch-up advances only the existing passive survival model. It does not simulate autonomous movement, decisions, gathering, memories or world events. These are deferred until an authoritative safe offline step exists.
+
+These changes remain unverified until Godot validation and the exact-head Android workflow complete.
+
 ## Work allocation — 100 evidence-weighted points
 
 | Workstream | Time guide | Points | Completion evidence |
