@@ -20,10 +20,12 @@
 ### Batched ground cover
 - scripts/gen23_graphics_foundation.gd owns deterministic decorative ground-cover placement.
 - One MultiMeshInstance3D batches up to 520 repeated ground-cover meshes.
+- Decorative tree trunks remain individually addressable while all repeated canopy crowns are batched into one additional MultiMeshInstance3D; this preserves the tree population while reducing repeated canopy draw submissions.
 - Seeded placement samples the island interior and rejects coastal/water/low-ground locations.
 - Decorative shadows are disabled for this small repeated detail to avoid unnecessary shadow-map work.
 - The system logs accepted instance count and exposes a group for diagnostics.
 - A dedicated headless test verifies deterministic acceptance, allocation/visible counts, batching and absence of per-instance physics nodes.
+- The inherited world smoke test verifies the procedural terrain texture, visible ground-cover population, shadow policy and canopy-batch/tree-count consistency.
 
 ## Performance strategy
 
