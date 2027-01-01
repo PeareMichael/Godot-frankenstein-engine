@@ -74,6 +74,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var decoration_started := Time.get_ticks_msec()
 	_build_surface_life()
+	_build_gen23_ground_cover()
 	_build_pond()
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
@@ -375,6 +376,15 @@ func _add_ground_plant(point: Vector2, _rng: RandomNumberGenerator, material: Ma
 	plant.material_override = material
 	plant.position = Vector3(point.x, _terrain_height(point) + 0.25, point.y)
 	add_child(plant)
+
+func _build_gen23_ground_cover() -> void:
+	var graphics := Node3D.new()
+	graphics.name = "Gen23GraphicsFoundation"
+	graphics.set_script(load("res://scripts/gen23_graphics_foundation.gd"))
+	graphics.call("configure", Callable(self, "_terrain_height"), Callable(self, "_coast_radius"), ISLAND_RADIUS, TERRAIN_SEED + 23)
+	add_child(graphics)
+	var placed: int = graphics.call("build_ground_cover", 520)
+	print("GEN23 GRAPHICS: batched_ground_cover_instances=%d" % placed)
 
 func _build_pond() -> void:
 	var point := Vector2(-18.0, 19.0)
