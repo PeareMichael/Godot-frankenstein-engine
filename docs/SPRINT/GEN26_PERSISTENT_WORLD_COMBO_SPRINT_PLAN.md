@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Active — persistence, catch-up, portrait-HUD and full regression tests passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
+**Status:** Active — persistence, offline catch-up, Android background-resume, portrait-HUD and full regression tests passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
@@ -24,19 +24,19 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 84/100 points (84%)
+## Live evidence ledger — 85/100 points (85%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
 | Gen25 architecture reconnaissance and integration map | 8/8 | Inspected the actual resident, cognition, survival, resource, world registry, HUD, tests and workflows. |
-| Authoritative world snapshot and schema | 18/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, and merging of current Gen19 resource-depletion records over stale Gen26 fallback data. Snapshot also captures inventory, cognition, RNG, durable object registry and natural-resource state. Full physical app terminate/relaunch coverage of every world subsystem remains open. |
-| Crash-safe persistence, migration and recovery | 12/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit migration/fault-injection during promotion remains open. |
-| Offline elapsed-time accounting and catch-up | 23/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, real passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up and no replay of an already committed chunk. Real Android process-kill testing remains open. |
-| Frank live thinking/activity mechanic | 7/9 | CI verified actual action-state labels, Idle, Thinking only during active asynchronous response generation, activity/task-state round-trip and catch-up status. The synchronous autonomous decision-selection phase is not separately surfaced; the full action-transition matrix remains open. |
+| Authoritative world snapshot and schema | 18/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, and merging current Gen19 resource-depletion records over stale Gen26 fallback data. Snapshot captures inventory, cognition, RNG, durable object registry and natural-resource state. Full physical app terminate/relaunch coverage of every world subsystem remains open. |
+| Crash-safe persistence, migration and recovery | 12/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit schema-migration/fault-injection during promotion remains open. |
+| Offline elapsed-time accounting and catch-up | 24/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up without replay, and Android pause/resume elapsed-time accounting without resetting the per-launch budget. Real Android process-kill/device testing remains open. |
+| Frank live thinking/activity mechanic | 7/9 | CI verified actual action-state labels, Idle, Thinking only during active asynchronous response generation, activity/task-state round-trip and catch-up status. Synchronous autonomous decision-selection is not separately surfaced; full action-transition matrix remains open. |
 | Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking and urgent needs render. Physical-device usability remains unverified. |
 | Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and Gen26 persistence/recovery/catch-up/portrait-HUD tests. Fresh exact-head APK build and artifact verification remain outstanding. |
 
-**Verified total: 84/100 (84%).** Evidence: [successful full Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217481223), tested commit `73de8f9883c27db6bc4fd840b0fd0822682e9893`. No exact-head APK or device acceptance is claimed.
+**Verified total: 85/100 (85%).** Evidence: [successful full Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217840267), tested commit `6ee98b69a3bdbd661a772f79ba4837947b789068`. No exact-head APK or device acceptance is claimed.
 
 ### Verified implementation
 
@@ -44,7 +44,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - Snapshot includes Frank's position, needs, condition, traits, memories, world facts, learned facts, inventory, cognition, survival model, RNG state, activity/task timers and target; it also captures the existing durable world-object registry and natural-resource positions/state.
 - Gen19's immediate resource registry remains authoritative where it has newer resource-depletion entries; Gen26 snapshot values fill missing entries rather than overwriting newer values.
 - Catch-up advances only the existing passive survival model. It does not simulate autonomous movement, decisions, gathering, learning, memories, resource regrowth or world events.
-- The per-launch processing budget is 300 simulated seconds. Remaining debt is stored separately from the latest wall-clock checkpoint and is not discarded by normal autosaves. Tests cover resuming a committed checkpoint after manager recreation without applying the same chunk twice.
+- The per-launch processing budget is 300 simulated seconds. Remaining debt is stored separately from the latest wall-clock checkpoint and is not discarded by normal autosaves. Tests cover force-close/relaunch and Android background/resume without replaying committed chunks or resetting the budget.
 - `scripts/main.gd` integrates the manager after the world and Frank are created.
 - `scripts/autonomous_resident.gd` and `scripts/touch_hud.gd` expose genuine asynchronous Thinking state and activity labels from the resident's actual state. The main heading is the activity, not Frank's static name; his identity remains in the existing in-world identity and chat/details surface.
 - Mobile HUD shows live needs and urgent warnings. The 360×720 portrait layout uses compact D-pad geometry and smaller joystick bounds; the dedicated HUD test passes.
@@ -154,6 +154,7 @@ Treat the HUD as a functional observation and control surface:
 - [x] Five-second passive catch-up chunks match an uninterrupted 10-second passive step.
 - [x] Simulated manager recreation after a committed chunk restores the saved actor state without replaying that chunk.
 - [x] Simulated force-close during catch-up resumes from the committed checkpoint with remaining debt intact.
+- [x] Android background/resume accounts the elapsed interval and does not reset the per-launch processing budget.
 - [x] Large catch-up debt is bounded to 300 simulated seconds per launch and the remaining debt persists.
 
 ### Activity and HUD
