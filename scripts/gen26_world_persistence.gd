@@ -104,9 +104,6 @@ func _advance_one_chunk() -> void:
 func save_snapshot() -> bool:
 	if not is_instance_valid(resident):
 		return false
-	if resident.has_method("_save_memory") and not bool(resident.call("_save_memory")):
-		push_error("GEN26: existing Frank cognition/memory save failed; snapshot not promoted.")
-		return false
 	if not _catching_up:
 		_last_accounted_unix = Time.get_unix_time_from_system()
 	var snapshot := _capture_snapshot()
@@ -150,6 +147,12 @@ func _capture_snapshot() -> Dictionary:
 	var survival: Variant = resident.get("_survival_model")
 	var resources: Variant = resident.get("_resources")
 	var rng: Variant = resident.get("_rng")
+	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
+	var world_objects: Dictionary = world_manager.get("_object_states").duplicate(true) if world_manager != null and world_manager.get("_object_states") is Dictionary else {}
+	var natural_resources: Array[Dictionary] = []
+	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
+		if item is Node3D and is_instance_valid(item):
+			natural_resources.append({"id": str(item.get("stable_resource_id")), "position": item.global_position, "rotation": item.global_rotation, "material_kind": str(item.get("material_kind")), "material_mass": float(item.get("material_mass")), "hardness": float(item.get("hardness")), "durability": float(item.get("durability"))})
 	var data := {
 		"actor_id": str(resident.get("stable_actor_id")),
 		"position": resident.global_position,
@@ -163,9 +166,16 @@ func _capture_snapshot() -> Dictionary:
 		"curiosity": float(resident.get("curiosity")),
 		"traits": resident.get("traits").duplicate(true),
 		"player_name": str(resident.get("player_name")),
-		"inventory": resources.call("get_inventory_snapshot") if resources != null else {},
+		"memories": resident.get("_memories").duplicate(true),
+		"world_facts": resident.get("_world_facts").duplicate(true),
+		"learned_facts": resident.get("_learned_facts").duplicate(true),
+		"knows_sleep_restores_stamina": bool(resident.get("_knows_sleep_restores_stamina")),
+		"asked_player_name": bool(resident.get("_asked_player_name")),
+			"inventory": resources.call("get_inventory_snapshot") if resources != null else {},
 		"cognition": cognition.call("save_state") if cognition != null else {},
 		"survival_model": survival.call("save_state") if survival != null else {},
+		"world_objects": world_objects,
+		"natural_resources": natural_resources,
 		"rng_state": int(rng.get("state")) if rng != null else 0,
 		"captured_unix": Time.get_unix_time_from_system()
 	}
@@ -181,6 +191,31 @@ func _apply_snapshot(data: Dictionary) -> void:
 		resident.global_rotation = data["rotation"]
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
+	for key in ["_memories", "_world_facts", "_learned_facts"]:
+		if data.get(key.trim_prefix("_")) is Array or data.get(key.trim_prefix("_")) is Dictionary:
+			resident.set(key, data[key.trim_prefix("_")].duplicate(true))
+	resident.set("_knows_sleep_restores_stamina", bool(data.get("knows_sleep_restores_stamina", false)))
+	resident.set("_asked_player_name", bool(data.get("asked_player_name", false)))
+	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
+	if world_manager != null and data.get("world_objects") is Dictionary:
+		world_manager.set("_object_states", data["world_objects"].duplicate(true))
+	var resources_by_id: Dictionary = {}
+	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
+		if item is Node3D:
+			resources_by_id[str(item.get("stable_resource_id"))] = item
+	for saved_resource in data.get("natural_resources", []):
+		if not saved_resource is Dictionary:
+			continue
+		var resource: Variant = resources_by_id.get(str(saved_resource.get("id", "")))
+		if resource == null:
+			continue
+		if saved_resource.get("position") is Vector3:
+			resource.global_position = saved_resource["position"]
+		if saved_resource.get("rotation") is Vector3:
+			resource.global_rotation = saved_resource["rotation"]
+		for property_name in ["material_kind", "material_mass", "hardness", "durability"]:
+			if saved_resource.has(property_name):
+				resource.set(property_name, saved_resource[property_name])
 	var resources: Variant = resident.get("_resources")
 	if resources != null and data.get("inventory") is Dictionary:
 		resources.call("restore_inventory_snapshot", data["inventory"])
