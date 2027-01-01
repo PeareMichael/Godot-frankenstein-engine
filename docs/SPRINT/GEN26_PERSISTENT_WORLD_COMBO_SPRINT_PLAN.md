@@ -11,7 +11,7 @@
 
 Make Frank's world persist as a coherent, evolving simulation across app closure and reopening. The app does not need to run continuously or depend on a hosted simulation. On resume, it calculates elapsed real time and advances the authoritative simulation using the same rules as normal play, within bounded mobile-device work.
 
-Add a truthful, live activity mechanic so the player can readily see what Frank is currently doing. In the main HUD, replace the prominent static `Frank` / `Frankenstein` name label with his current activity when one is available. His identity remains available in a secondary profile/details view; the activity display must not rename or alter his identity.
+Add a truthful, live activity mechanic so the player can readily see what Frank is currently doing. Replace the prominent static `Frank` / `Frankenstein` name heading in the main HUD with a dynamic activity/thinking heading. Show `Thinking…` while Frank is genuinely considering or selecting an action; once an action starts, replace it with that action (for example, `Gathering wood`, `Exploring` or `Resting`). When genuinely idle, show `Idle`. His identity remains available in a secondary profile/details view; this display must not rename or alter his identity.
 
 This is a simulation and persistence generation, not merely a save-menu feature or cosmetic status-text update.
 
@@ -45,8 +45,8 @@ Do **not** serialize presentation-only foliage, MultiMesh decoration instances, 
 
 - Identify the authoritative source of truth for what Frank is doing (current action, behaviour/task, decision state or equivalent) before implementing the HUD.
 - Provide a compact activity state contract, preferably structured rather than free-form: stable activity ID, display label, phase/status, optional target ID, and simulation-time update marker.
-- Derive labels from actual state, e.g. `Gathering wood`, `Exploring`, `Inspecting a resource`, `Eating`, `Resting`, `Experimenting`, `Thinking / deciding`, or `Idle`. These are examples, not permission to claim an action that is not underway.
-- Replace the static main-HUD name text with the current activity label while Frank is active. When no action is underway, show a truthful state such as `Thinking` or `Idle`, based on the actual simulation.
+- Derive labels from actual state, e.g. `Thinking…` while deliberating, `Gathering wood`, `Exploring`, `Inspecting a resource`, `Eating`, `Resting`, `Experimenting`, or `Idle`. `Thinking…` is the visible fallback only when the decision system is genuinely thinking/selecting; do not use it to disguise unknown or failed state. These are examples, not permission to claim an action that is not underway.
+- Replace the static main-HUD name text with the dynamic activity/thinking heading. Show `Thinking…` during genuine deliberation, the active task label once an action begins, and `Idle` only when genuinely idle.
 - Update the label on meaningful activity transitions, not every frame. Avoid flicker and rapid status churn; retain a stable label while the underlying action remains the same.
 - If useful and feasible within the existing UI, allow tapping the activity label to open a small detail view showing what he is doing, target, and current phase/progress. Do not invent progress percentages if the simulation cannot measure them.
 - Keep Frank's name and identity accessible in a profile/details area, and use the identity consistently in saved data, logs and diagnostics.
@@ -118,7 +118,7 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 - Save, terminate, reopen: Frank, resources, world edits, cognition, current activity and simulation clock are restored.
 - Resource depletion/collection and durable world changes survive restart.
 - Frank's identity, personality, memories and learned knowledge remain continuous.
-- Main HUD shows the actual current activity instead of a static Frank/Frankenstein name label; identity remains accessible elsewhere.
+- Main HUD replaces the static Frank/Frankenstein name heading with `Thinking…` during genuine deliberation and the actual task label during action; `Idle` is used only for genuine idleness, while identity remains accessible elsewhere.
 - Practical HUD hierarchy makes current activity and urgent needs/condition clear at a glance, with secondary information grouped compactly.
 - HUD controls are usable on a small portrait phone, adapt to narrow layouts, do not overlap/clip, and have no inert or misleading controls.
 - Activity label changes on genuine action transitions, remains stable during an action, and never claims a merely considered or completed action is underway.
