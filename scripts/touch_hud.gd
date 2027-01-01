@@ -68,6 +68,7 @@ func setup(player: Node) -> void:
 	activity_panel.offset_bottom = 82.0
 	root.add_child(activity_panel)
 	var activity_column := VBoxContainer.new()
+	activity_column.name = "ActivityColumn"
 	activity_panel.add_child(activity_column)
 	activity_label = Label.new()
 	activity_label.name = "FrankActivityLabel"
