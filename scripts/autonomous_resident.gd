@@ -809,7 +809,6 @@ func receive_teaching(topic: String, explanation: String) -> String:
 		return "Could you explain that again? I want to learn it properly."
 	_learned_facts[clean_topic] = clean_explanation
 	_cognitive_core.call("teach_fact", clean_topic, clean_explanation)
-	_cognitive_core.call("learn_word", clean_topic, clean_explanation, "taught")
 	while _learned_facts.size() > 32:
 		_learned_facts.erase(_learned_facts.keys()[0])
 	_remember("The player taught me about %s: %s" % [clean_topic, clean_explanation])
