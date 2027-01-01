@@ -891,6 +891,14 @@ func _make_contextual_reply(message: String) -> String:
 		var follow_up_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", _last_dialogue_topic, 3)
 		if not follow_up_evidence.is_empty():
 			return _compose_evidence_reply(follow_up_evidence, _last_dialogue_topic)
+	var interpreted_topic := str(interpretation.get("topic", ""))
+	if str(interpretation.get("intent", "")) == "information_question" and not interpreted_topic.is_empty():
+		var interpreted_evidence: Array = _cognitive_core.call("retrieve_relevant_evidence", interpreted_topic, 3)
+		if not interpreted_evidence.is_empty():
+			return _compose_evidence_reply(interpreted_evidence, interpreted_topic)
+		var known_topic_reply := str(_cognitive_core.call("answer_knowledge_question", interpreted_topic))
+		if not known_topic_reply.to_lower().contains("don't know enough"):
+			return known_topic_reply
 	if lower in ["what did you learn", "what have you learned", "what did you discover", "what have you discovered", "what happened", "what did you do"]:
 		if _memories.is_empty():
 			return "I haven't experienced enough yet to give you a useful account. I'm still observing this place."
