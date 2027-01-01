@@ -3,7 +3,7 @@ name: Gen 22 Android APK
 on:
   push:
     branches:
-      - feature/gen22-embodied-intelligence-avatar-rebuild
+      - feature/gen22-advanced-intelligence-communication
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
