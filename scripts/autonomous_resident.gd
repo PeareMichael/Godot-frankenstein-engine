@@ -279,7 +279,9 @@ func _scan_world() -> void:
 		if not is_instance_valid(candidate) or not candidate is Node3D:
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
-		if distance > 24.0:
+		# The island spans roughly 39 metres from its centre; scan the full
+		# playable landmass so distant natural water sources are not invisible.
+		if distance > 42.0:
 			continue
 		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
 		var fact_id := str(observation.get("id", candidate.name))
