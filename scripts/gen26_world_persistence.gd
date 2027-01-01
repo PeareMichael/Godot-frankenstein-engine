@@ -279,7 +279,15 @@ func _apply_snapshot(data: Dictionary) -> void:
 	resident.set("_asked_player_name", bool(data.get("asked_player_name", false)))
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_manager != null and data.get("world_objects") is Dictionary:
-		world_manager.set("_object_states", data["world_objects"].duplicate(true))
+		# Gen19's registry writes each resource depletion immediately. Prefer
+		# its freshly loaded entries, using the Gen26 snapshot only as fallback.
+		var merged_world_objects: Dictionary = data["world_objects"].duplicate(true)
+		var already_loaded: Variant = world_manager.get("_object_states")
+		if already_loaded is Dictionary:
+			for object_key in already_loaded:
+				var latest_value: Variant = already_loaded[object_key]
+				merged_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
+		world_manager.set("_object_states", merged_world_objects)
 	var resources_by_id: Dictionary = {}
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D:
