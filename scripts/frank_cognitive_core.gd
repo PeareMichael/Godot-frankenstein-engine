@@ -8,6 +8,7 @@ var experiences: Array[Dictionary] = []
 var action_outcomes: Dictionary = {}
 var working_context: Dictionary = {}
 var dialogue_context: Dictionary = {}
+var decision_history: Array[Dictionary] = []
 
 func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed", confidence: float = 1.0) -> void:
 	if fact_id.strip_edges().is_empty():
@@ -85,7 +86,7 @@ func answer_follow_up(message: String) -> String:
 	return answer_knowledge_question(topic)
 
 func save_state() -> Dictionary:
-	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true)}
+	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true)}
 
 func restore_state(data: Dictionary) -> void:
 	var saved_knowledge: Variant = data.get("knowledge", {})
@@ -102,6 +103,14 @@ func restore_state(data: Dictionary) -> void:
 	var saved_outcomes: Variant = data.get("action_outcomes", {})
 	if saved_outcomes is Dictionary:
 		action_outcomes = saved_outcomes.duplicate(true)
+	var saved_decisions: Variant = data.get("decision_history", [])
+	if saved_decisions is Array:
+		decision_history.clear()
+		for item in saved_decisions:
+			if item is Dictionary:
+				decision_history.append(item.duplicate(true))
+	while decision_history.size() > 24:
+		decision_history.pop_front()
 	var saved_dialogue: Variant = data.get("dialogue_context", {})
 	if saved_dialogue is Dictionary:
 		dialogue_context = saved_dialogue.duplicate(true)
@@ -110,3 +119,48 @@ func restore_state(data: Dictionary) -> void:
 func _trim_knowledge() -> void:
 	while knowledge.size() > MAX_KNOWLEDGE:
 		knowledge.erase(knowledge.keys()[0])
+
+
+func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
+	if candidates.is_empty():
+		return {}
+	var ranked: Array[Dictionary] = []
+	for value in candidates:
+		if not value is Dictionary:
+			continue
+		var candidate: Dictionary = value.duplicate(true)
+		var action := str(candidate.get("action", candidate.get("need", ""))).strip_edges()
+		if action.is_empty():
+			continue
+		var totals: Dictionary = action_outcomes.get(action, {})
+		var successes := float(totals.get("success", 0))
+		var failures := float(totals.get("failure", 0))
+		var attempts := successes + failures
+		var reliability := (successes + 1.0) / (attempts + 2.0)
+		var learned := clampf((reliability - 0.5) * minf(attempts, 6.0) * 2.0, -6.0, 6.0)
+		var feasibility := clampf(float(candidate.get("feasibility", 1.0)), 0.0, 1.0)
+		var urgency := clampf(float(candidate.get("urgency", 0.0)), 0.0, 25.0)
+		var risk := clampf(float(candidate.get("risk", 0.0)), 0.0, 1.0)
+		var novelty := clampf(float(candidate.get("novelty", 0.0)), 0.0, 1.0)
+		var curiosity := clampf(float(context.get("curiosity", 0.5)), 0.0, 1.0)
+		candidate["action"] = action
+		candidate["reliability"] = reliability
+		candidate["decision_score"] = float(candidate.get("score", 0.0)) + urgency + feasibility * 5.0 + learned + novelty * (2.0 + curiosity * 4.0) - risk * 8.0
+		candidate["reason"] = "urgency %.1f; feasibility %.2f; learned reliability %.2f; risk %.2f" % [urgency, feasibility, reliability, risk]
+		ranked.append(candidate)
+	if ranked.is_empty():
+		return {}
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("decision_score", 0.0)) > float(b.get("decision_score", 0.0)))
+	var chosen: Dictionary = ranked[0].duplicate(true)
+	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time": Time.get_ticks_msec()})
+	while decision_history.size() > 24:
+		decision_history.pop_front()
+	return chosen
+
+func get_learning_summary(action: String = "") -> Dictionary:
+	if not action.is_empty():
+		var totals: Dictionary = action_outcomes.get(action, {})
+		var successes := int(totals.get("success", 0))
+		var failures := int(totals.get("failure", 0))
+		return {"action": action, "successes": successes, "failures": failures, "attempts": successes + failures, "reliability": float(successes + 1) / float(successes + failures + 2)}
+	return {"known_facts": knowledge.size(), "experiences": experiences.size(), "learned_actions": action_outcomes.size(), "recent_decisions": decision_history.size()}
