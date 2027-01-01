@@ -71,4 +71,5 @@ func _extract_topic(normalized: String) -> String:
 	var about_index := normalized.find(" about ")
 	if about_index >= 0:
 		return normalized.substr(about_index + 7).strip_edges()
-	return " ".join(tokenize(normalized)).strip_edges()
+	var words := tokenize(normalized)
+	return " ".join(PackedStringArray(words)).strip_edges()
