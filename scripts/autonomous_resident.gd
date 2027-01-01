@@ -1004,3 +1004,5 @@ func _load_memory() -> void:
 				_memories.append(episode)
 	while _memories.size() > MAX_MEMORIES:
 		_memories.pop_front()
+
+# [build-gen21-apk] Package the final Gen21 cognitive goal integration.
