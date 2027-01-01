@@ -998,25 +998,26 @@ func _is_grounded_language_response(response: String) -> bool:
 	var candidate := response.strip_edges()
 	if candidate.is_empty() or candidate.length() > 420:
 		return false
-	var evidence := (_last_player_message + " " + str(_cognitive_core.call("answer_knowledge_question", _last_dialogue_topic)) + " ")
-	for memory in _memories:
-		evidence += str(memory.get("event", "")) + " "
-	for fact_id in _cognitive_core.knowledge:
-		evidence += str(_cognitive_core.knowledge[fact_id]) + " "
-	var evidence_words := {}
-	for token in evidence.to_lower().split(" ", false):
-		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?")
-		if word.length() >= 4:
-			evidence_words[word] = true
+	var interpretation: Dictionary = _language_understanding.call("interpret", _last_player_message)
+	if str(interpretation.get("intent", "")) == "greeting":
+		return true
+	# The player's question is deliberately excluded from evidence: repeating a
+	# claim from the prompt does not make that claim true for Frank.
+	var retrieved: Array = _cognitive_core.call("retrieve_relevant_evidence", _last_player_message, 6)
+	if retrieved.is_empty():
+		return false
+	var evidence_text := JSON.stringify(build_local_ai_context())
+	var evidence_tokens: Array[String] = _language_understanding.call("tokenize", evidence_text)
+	var response_tokens: Array[String] = _language_understanding.call("tokenize", candidate)
+	if response_tokens.size() < 2:
+		return false
 	var supported := 0
-	var claims := 0
-	for token in candidate.to_lower().split(" ", false):
-		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?").trim_suffix("!")
-		if word.length() >= 5 and word not in ["therefore", "because", "would", "could", "should", "about", "which", "their", "there", "hello", "think", "maybe", "learned"]:
-			claims += 1
-			if evidence_words.has(word):
-				supported += 1
-	return claims == 0 or float(supported) / float(claims) >= 0.25
+	for token in response_tokens:
+		if token in evidence_tokens:
+			supported += 1
+	# This is a conservative lexical evidence gate, not a semantic truth proof.
+	# Deterministic offline replies remain the authority when support is weak.
+	return float(supported) / float(response_tokens.size()) >= 0.55
 
 func say(words: String) -> void:
 	if _speech_bubble == null:
