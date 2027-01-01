@@ -884,6 +884,14 @@ func _make_contextual_reply(message: String) -> String:
 	var cleaned := message.strip_edges()
 	var lower := cleaned.to_lower().trim_suffix("?").trim_suffix("!").trim_suffix(".").strip_edges()
 	var interpretation: Dictionary = _language_understanding.call("interpret", cleaned, _last_dialogue_topic)
+	var question_parts: Array = interpretation.get("parts", [])
+	if question_parts.size() > 1:
+		var part_replies: Array[String] = []
+		for part in question_parts:
+			var part_reply := _make_contextual_reply(str(part))
+			if not part_reply.strip_edges().is_empty():
+				part_replies.append(part_reply)
+		return " ".join(PackedStringArray(part_replies))
 	var follow_up := str(_cognitive_core.call("answer_follow_up", cleaned))
 	if not follow_up.is_empty():
 		return follow_up
