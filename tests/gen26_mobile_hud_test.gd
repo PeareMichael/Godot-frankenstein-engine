@@ -53,14 +53,14 @@ func _run() -> void:
 		var rect := (button as Control).get_global_rect()
 		assert(rect.position.x >= 0.0 and rect.end.x <= 360.0 and rect.position.y >= 0.0 and rect.end.y <= 720.0, "Every touch target must remain inside the portrait viewport")
 	hud.call("_update_frank_status")
-	assert(str(ui_root.get_node("FrankActivityPanel/VBoxContainer/FrankActivityLabel").text) == "Exploring", "Main heading must display Frank's actual activity, not his static name")
-	assert(str(ui_root.get_node("FrankActivityPanel/VBoxContainer/FrankNeedsLabel").text).contains("URGENT"), "Urgent survival needs must be visible without opening a panel")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Exploring", "Main heading must display Frank's actual activity, not his static name")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankNeedsLabel").text).contains("URGENT"), "Urgent survival needs must be visible without opening a panel")
 	frank.is_thinking = true
 	hud.call("_update_frank_status")
-	assert(str(ui_root.get_node("FrankActivityPanel/VBoxContainer/FrankActivityLabel").text) == "Thinking…", "Thinking heading must follow the actual asynchronous thinking flag")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Thinking…", "Thinking heading must follow the actual asynchronous thinking flag")
 	frank.is_thinking = false
 	frank.state = "eat"
 	hud.call("_update_frank_status")
-	assert(str(ui_root.get_node("FrankActivityPanel/VBoxContainer/FrankActivityLabel").text) == "Eating", "Activity heading must update when Frank changes actions")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Eating", "Activity heading must update when Frank changes actions")
 	print("PASS: Gen26 portrait HUD fit, non-overlapping touch targets, live activity and urgent needs")
 	quit()
