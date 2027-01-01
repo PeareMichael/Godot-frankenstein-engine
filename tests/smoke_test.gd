@@ -30,7 +30,7 @@ func _run() -> void:
 	assert(ocean.mesh.get_aabb().size.x >= 790.0, "Ocean must extend well beyond the island")
 	assert(world.call("_coast_radius", 0.0) != world.call("_coast_radius", PI * 0.5), "Coastline must vary by direction")
 	assert(absf(float(world.call("_coast_radius", 0.0)) - float(world.call("_coast_radius", PI * 0.5))) > 1.0, "Coastline variation must be visible")
-	assert(float(world.call("_terrain_height", Vector2.ZERO)) > 0.8, "Central camp clearing must be above sea level")
+	assert(float(world.call("_terrain_height", Vector2.ZERO)) > 0.8, "Natural island interior must remain above sea level")
 	assert(float(world.call("_terrain_height", Vector2(0.0, -40.0))) < 0.5, "Coastal terrain must slope toward sea level")
 
 	var player := world.get_node("Player") as CharacterBody3D
@@ -38,8 +38,8 @@ func _run() -> void:
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
 	assert(player.camera.fov >= 60.0 and player.camera.fov <= 80.0, "Perspective FOV must remain natural")
-	assert(player.camera_pivot.rotation.x < -0.1, "Opening camera must look down enough to frame the island and camp")
-	assert(absf(absf(player.rotation.y) - PI) < 0.01, "Player must initially face the central camp")
+	assert(player.camera_pivot.rotation.x < -0.1, "Opening camera must look down enough to frame the natural island")
+	assert(absf(absf(player.rotation.y) - PI) < 0.01, "Player must retain a deterministic initial heading")
 	var spring_arm := player.get_node("CameraPivot/SpringArm3D") as SpringArm3D
 	assert(player.interaction_ray.target_position.length() >= 3.5, "Interaction ray must cover the configured forward interaction reach from the player head")
 	assert(spring_arm.spring_length >= 5.5 and spring_arm.spring_length <= 7.0, "Camera framing must show more of the expanded island while retaining third-person control")
@@ -54,7 +54,7 @@ func _run() -> void:
 	var upper_arm_attachment := skeleton.get_node("Attach_upper_arm_L") as BoneAttachment3D
 	var upper_arm_mesh := upper_arm_attachment.get_child(0) as MeshInstance3D
 	assert(absf((upper_arm_mesh.quaternion * Vector3.DOWN).x) > 0.85, "Upper-arm capsule must align along the arm bone instead of pointing vertically")
-	assert(get_nodes_in_group("grabbable").size() == 6, "All six grabbable props must remain")
+	assert(get_nodes_in_group("gen19_natural_resources").size() == 18, "New starts must distribute 18 natural resources")
 	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
 
 	var decorative_trees := get_nodes_in_group("decorative_tree")
@@ -68,33 +68,22 @@ func _run() -> void:
 	var harvest_trunk := harvest_tree.get_node("HarvestTrunk") as MeshInstance3D
 	assert((harvest_trunk.mesh as CylinderMesh).height >= 3.0, "Harvestable trees must use world scale")
 
-	var camp := world.get_node_or_null("CentralBaseCamp") as Node3D
-	assert(camp != null and camp.is_in_group("central_base_camp"), "Central base camp must exist")
-	assert(camp.get_node_or_null("CampShelter") != null, "Camp must have a shelter")
-	var shelter := camp.get_node("CampShelter")
-	var shelter_collisions := shelter.find_children("*", "CollisionShape3D", true, false)
-	assert(shelter_collisions.size() >= 7, "Shelter posts, roof panels and back wall must all have collision")
-	assert(camp.get_node("CampBedroll") is StaticBody3D, "Bedroll must have matching physical collision")
-	assert(camp.get_node("CampLogSeat") is StaticBody3D, "Camp seating must have matching physical collision")
-	var clearing_height := float(world.call("_terrain_height", Vector2.ZERO))
-	assert(absf(float(world.call("_terrain_height", Vector2(3.0, 3.0))) - clearing_height) < 0.05, "Central camp clearing must remain level and walkable")
-	assert(camp.get_node_or_null("campfire_start") != null, "Campfire must remain interactive")
-	assert(camp.get_node("campfire_start").get_child_count() >= 13, "Campfire must have a visible fire ring")
-	assert(camp.get_node_or_null("CampBedroll") != null, "Camp must have a bedroll")
-	assert(camp.get_node_or_null("CampStorage") != null, "Camp must have storage")
-	assert(camp.get_node_or_null("CampWoodStack") != null, "Camp must have a wood supply stack")
-	assert(get_nodes_in_group("grabbable").size() == 6, "Camp additions must not remove physics props")
-	assert(get_nodes_in_group("interaction_reticle").size() == 1, "Interaction reticle must remain")
-	assert(get_nodes_in_group("island").size() == 1, "There must be one island terrain body")
-	assert(get_nodes_in_group("ocean").size() == 1, "There must be one surrounding ocean")
-	assert(get_nodes_in_group("camp_trail_segment").size() >= 32, "Base camp must have four terrain-following paths leading toward the coast")
-	for trail in get_nodes_in_group("camp_trail_segment"):
-		assert(trail.has_meta("ground_start_height") and trail.has_meta("ground_end_height"), "Every trail segment must record its terrain-following endpoints")
+	assert(world.get_node_or_null("CentralBaseCamp") == null, "New worlds must not create a central base camp")
+	assert(get_nodes_in_group("central_base_camp").is_empty(), "No central camp group may be present")
+	assert(get_nodes_in_group("frank_rest_spot").is_empty(), "New worlds must not contain a prebuilt bedroll")
+	assert(get_nodes_in_group("camp_trail_segment").is_empty(), "New worlds must not contain camp paths")
+	assert(get_nodes_in_group("grabbable").size() == 18, "Only the 18 natural resource objects should be physically grabbable")
+	for natural_object in get_nodes_in_group("grabbable"):
+		assert(natural_object.is_in_group("gen19_natural_resources"), "Grabbable starting objects must all be natural resources")
+	assert(world.get_node_or_null("campfire_start") == null, "New worlds must not contain a prebuilt campfire")
+	assert(world.get_node_or_null("CampStorage") == null, "New worlds must not contain starter storage")
 
 	var resources := player.get_node_or_null("ActorResources")
 	assert(resources != null, "Actor-owned resource ledger must be attached")
-	assert(resources.call("has_tool", "fishing_rod"), "Player must start with a fishing rod")
-	assert(resources.call("get_count", "fishing_rod") == 1, "Player must start with exactly one fishing rod")
+	assert(not resources.call("has_tool", "fishing_rod"), "Player must not start with a fishing rod")
+	assert(resources.call("get_count", "fishing_rod") == 0, "Player must start with no fishing equipment")
+	# Add equipment only inside this isolated interaction test, never in the new-start inventory.
+	resources.call("add", "fishing_rod", 1)
 	assert(resources.call("get_definition", "fruit").get("edible", false), "Fruit must be defined as edible")
 	resources.call("add", "fruit", 2)
 	assert(resources.call("get_count", "fruit") == 2, "Inventory must add and count fruit")
@@ -121,7 +110,7 @@ func _run() -> void:
 	assert(resident.get("hunger") >= 0.0 and resident.get("hunger") <= 100.0, "Frank hunger must be bounded")
 	assert(resident.get("energy") >= 0.0 and resident.get("energy") <= 100.0, "Frank stamina must be bounded")
 	assert(resident.get("survival_status") == "alive", "Frank must begin alive")
-	assert(world.get_node("CentralBaseCamp/CampBedroll").is_in_group("frank_rest_spot"), "Frank must be able to discover the camp bedroll as a rest location")
+	assert(get_nodes_in_group("frank_rest_spot").is_empty(), "Frank must not start with a prebuilt rest spot")
 	assert(world.get_node("InlandPond").is_in_group("inland_pond"), "Frank must be able to discover the inland freshwater pond")
 	assert(resident.has_method("_pass_out") and resident.has_method("_die_from_deprivation") and resident.has_method("_best_food_item"), "Frank must expose testable survival state transitions and inventory selection")
 	assert(resident.get_node_or_null("CharacterVisual") != null, "AI must reuse the shared character visual")
@@ -145,9 +134,9 @@ func _run() -> void:
 	assert(resident.call("receive_player_message", "hello").to_lower().contains("hello"), "Frank must reply contextually to player text")
 	assert(resident.call("receive_player_message", "what is in your inventory").contains("fruit"), "Frank must be able to describe his carried resources")
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
-	assert(FileAccess.file_exists("user://frankenstein_memory.cfg"), "Frank's episodic memory must persist to local storage")
+	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=19") and export_config.contains("version/name=\"0.18.1\""), "Gen 18B Android package metadata must match the new installable build")
+	assert(export_config.contains("version/code=20") and export_config.contains("version/name=\"0.19.0\""), "Gen 18B Android package metadata must match the new installable build")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
@@ -155,17 +144,21 @@ func _run() -> void:
 	assert(resources.call("consume", "fruit"), "Collected fruit must be consumable")
 	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).size() >= 4, "Pond must display visible fish")
 	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "AI must expose a readable in-world status label")
-	var fishing := world.get_node("shore_fishing_spot")
-	var fishing_point := Vector2(fishing.global_position.x, fishing.global_position.z)
+	var fishing_coast := float(world.call("_coast_radius", -PI * 0.5))
+	var fishing_point := Vector2(0.0, -fishing_coast * 0.90)
+	var fishing := world.call("_new_interactable", "fishing_spot", "test_shore_fishing_spot", fishing_point) as StaticBody3D
 	var fishing_ratio := float(world.call("_normalized_coast_distance", fishing_point))
-	assert(fishing_ratio >= 0.88 and fishing_ratio <= 0.92, "Fishing interaction must sit on accessible shore, not underwater")
-	assert(float(world.call("_terrain_height", fishing_point)) > 0.0, "Fishing interaction point must remain above sea level")
-	var ripple := fishing.get_node("FishingRipple") as MeshInstance3D
-	assert(absf(ripple.global_position.y - 0.025) < 0.08, "Fishing ripple must sit at the water surface")
-	assert(float(world.call("_normalized_coast_distance", Vector2(ripple.global_position.x, ripple.global_position.z))) > 1.0, "Fishing ripple must be placed just offshore")
+	assert(fishing_ratio >= 0.88 and fishing_ratio <= 0.92, "Test fishing fixture must sit on accessible shore")
+	assert(float(world.call("_terrain_height", fishing_point)) > 0.0, "Test fishing fixture must remain above sea level")
 	var tree := world.get_node("harvest_tree_oak_01")
-	var campfire := camp.get_node("campfire_start")
-	assert(fishing.has_method("get_observation") and tree.has_method("interact") and campfire.has_method("can_interact"), "World objects must expose shared actor interaction contract")
+	# Cooking capability is tested with an isolated fixture; no campfire is spawned in the actual world.
+	var campfire := StaticBody3D.new()
+	campfire.name = "TestOnlyCampfire"
+	campfire.set_script(load("res://scripts/survival_interactable.gd"))
+	campfire.set("stable_id", "test_only_campfire")
+	campfire.set("interaction_kind", "campfire")
+	root.add_child(campfire)
+	assert(fishing.has_method("get_observation") and tree.has_method("interact") and campfire.has_method("can_interact"), "World resources and isolated interaction fixtures must expose the shared actor contract")
 	assert(fishing.call("interact", player), "Fishing spot must yield raw fish")
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
@@ -178,14 +171,22 @@ func _run() -> void:
 	assert(player.interaction_ray.is_colliding(), "Camera interaction ray must reach the shoreline object from normal player range")
 	assert(player.interaction_ray.get_collider() == fishing, "Camera interaction ray must identify the fishing spot")
 	# Verify that a physical prop can also be selected through the camera ray.
-	var prop := get_nodes_in_group("grabbable")[0] as RigidBody3D
+	var prop: RigidBody3D = null
+	for candidate in get_nodes_in_group("natural_resources"):
+		if candidate.name in ["gen19_natural_wood_001", "gen19_natural_stone_002"]:
+			continue
+		if candidate is RigidBody3D:
+			prop = candidate
+			break
+	assert(prop != null, "Player pickup regression must use a natural resource outside Frank's early experiment cluster")
 	var prop_ground := float(world.call("_terrain_height", Vector2(prop.global_position.x, prop.global_position.z)))
-	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 3.0)
+	player.global_position = Vector3(prop.global_position.x, prop_ground + 0.06, prop.global_position.z - 2.0)
 	player.rotation.y = PI
-	player.camera_pivot.rotation.x = deg_to_rad(-20.0)
+	var resource_ray_origin_y: float = float(player.global_position.y + player.camera_pivot.position.y)
+	player.camera_pivot.rotation.x = -atan((resource_ray_origin_y - prop.global_position.y) / 2.0)
 	await physics_frame
 	player.interaction_ray.force_raycast_update()
-	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real grabbable prop")
+	assert(player.interaction_ray.is_colliding() and player.interaction_ray.get_collider() == prop, "Camera ray must target a real natural resource")
 	player.touch_interact()
 	assert(player.held_body == prop, "Player must be able to grab a prop through the camera ray")
 	player.touch_throw()
@@ -264,7 +265,7 @@ func _run() -> void:
 	assert((hud.get("chat_history_label") as Label).text.contains("YOU: what is your name"), "Player chat must retain the submitted message")
 	assert((hud.get("chat_history_label") as Label).text.contains("FRANK:"), "Player chat must show Frank's reply")
 	var frank_save := ConfigFile.new()
-	assert(frank_save.load("user://frankenstein_memory.cfg") == OK, "Frank's memory save must be readable")
+	assert(frank_save.load("user://frankenstein_memory_gen19.cfg") == OK, "Frank's Gen19 memory save must be readable")
 	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 5, "Frank's unified cognitive, survival and social-learning save must use schema version 5")
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
@@ -349,7 +350,7 @@ func _run() -> void:
 	legacy_save.set_value("state", "energy", 83.0)
 	legacy_save.set_value("persona", "traits", {"curiosity": 0.9, "caution": 0.4, "sociability": 0.7})
 	legacy_save.set_value("memory", "episodes", [{"event": "Gen 11 legacy memory"}])
-	assert(legacy_save.save("user://frankenstein_memory.cfg") == OK, "Test must create a genuine Gen 11 schema-v1 save")
+	assert(legacy_save.save("user://frankenstein_memory_gen19.cfg") == OK, "Test must create a genuine Gen 11 schema-v1 save")
 	resident.call("_load_memory")
 	assert(resident.get("stable_actor_id") == "legacy_frank_test", "Gen 11 migration must preserve the stable actor identity")
 	assert(is_equal_approx(float(resident.get("hunger")), 61.0) and is_equal_approx(float(resident.get("hydration")), 72.0), "Gen 11 migration must preserve existing needs")
@@ -359,7 +360,7 @@ func _run() -> void:
 	assert(frank_resources.call("get_count", "fruit") == 99 and frank_resources.call("get_count", "fishing_rod") == 1, "Restored inventory data must be clamped to valid stack limits")
 	assert(resident.call("_save_memory"), "Migrated Gen 11 memory must save in the current schema")
 	var migrated_save := ConfigFile.new()
-	assert(migrated_save.load("user://frankenstein_memory.cfg") == OK and int(migrated_save.get_value("meta", "schema_version", 0)) == 5, "Legacy saves must be upgraded to schema version 5 on save")
+	assert(migrated_save.load("user://frankenstein_memory_gen19.cfg") == OK and int(migrated_save.get_value("meta", "schema_version", 0)) == 5, "Legacy saves must be upgraded to schema version 5 on save")
 	resident.set("state", "seek_water")
 	resident.set("_last_travel_position", resident.global_position)
 	resident.set("_travel_watch_clock", 0.0)
@@ -433,9 +434,20 @@ func _run() -> void:
 	# Gen 15: reusable physical affordances and autonomous object manipulation.
 	var manipulable_objects: Array = world.get_tree().get_nodes_in_group("world_manipulable")
 	assert(not manipulable_objects.is_empty(), "World must expose physical objects through the reusable manipulation group")
-	var test_object := manipulable_objects[0] as RigidBody3D
+	var test_object: RigidBody3D = null
+	var nearest_resource_distance := INF
+	for candidate in manipulable_objects:
+		if candidate is RigidBody3D and candidate.is_in_group("natural_resources"):
+			if candidate.name in ["gen19_natural_wood_001", "gen19_natural_stone_002"]:
+				continue
+			var candidate_distance := resident.global_position.distance_to(candidate.global_position)
+			if candidate_distance < nearest_resource_distance:
+				nearest_resource_distance = candidate_distance
+				test_object = candidate
+	assert(test_object != null and nearest_resource_distance <= 24.0, "Frank must have a natural resource within his observation range")
+	resident.call("_scan_world")
 	var object_affordances: Dictionary = test_object.call("get_world_affordances", resident)
-	assert(bool(object_affordances.get("can_pick_up", false)) and object_affordances.get("actions", []).has("move"), "Loose world objects must describe their material and supported physical actions")
+	assert(bool(object_affordances.get("can_pick_up", false)) and object_affordances.get("actions", []).has("move"), "Natural resources must describe their material and supported physical actions")
 	resident.global_position = test_object.global_position + Vector3(0.0, 0.0, 5.0)
 	resident.set("state", "idle")
 	assert(resident.call("find_nearest_manipulable_object", 8.0) == test_object, "Frank must be able to perceive and select a manipulatable object before he reaches it")
@@ -463,7 +475,15 @@ func _run() -> void:
 	assert(natural_materials.size() >= 4, "The world must provide natural sticks and stones")
 	resident.global_position = Vector3(-4.0, 1.05, 3.3)
 	resident.call("_scan_world")
-	assert(resident.call("_try_autonomous_material_experiment"), "Frank must independently experiment when observed wood and stone are within reach")
+	for material_candidate in world.get_tree().get_nodes_in_group("natural_resources"):
+		var candidate_observation: Dictionary = material_candidate.call("get_observation", resident)
+		var candidate_id := str(candidate_observation.get("id", ""))
+		var candidate_distance: float = float(resident.global_position.distance_to(material_candidate.global_position))
+		var candidate_observed := bool(resident.call("_has_observed_available_resource", material_candidate))
+		print("GEN19 experiment candidate: id=%s kind=%s distance=%.2f observed_available=%s" % [candidate_id, str(candidate_observation.get("material_kind", "")), candidate_distance, candidate_observed])
+	var material_experiment_succeeded := bool(resident.call("_try_autonomous_material_experiment"))
+	print("GEN19 material experiment result: %s" % str(material_experiment_succeeded))
+	assert(material_experiment_succeeded, "Frank must independently experiment when observed wood and stone are within reach")
 	assert(frank_resources.call("has_tool", "sharpened_stick"), "Frank's successful experiment must create a usable inventory tool")
 	var condition_reply := str(resident.call("receive_player_message", "How do you feel?"))
 	assert(condition_reply.to_lower().contains("feel"), "Frank must communicate his current physical condition")

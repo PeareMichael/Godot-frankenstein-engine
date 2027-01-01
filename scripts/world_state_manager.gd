@@ -1,7 +1,7 @@
 extends Node
 ## Small persistent registry for physical world objects that have been deliberately moved.
 
-const SAVE_PATH := "user://frankenstein_world.cfg"
+const SAVE_PATH := "user://frankenstein_world_gen19.cfg"
 const SCHEMA_VERSION := 1
 var _object_states: Dictionary = {}
 

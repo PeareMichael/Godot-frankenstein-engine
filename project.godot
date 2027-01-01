@@ -50,3 +50,6 @@ throw_object={
 "deadzone": 0.2,
 "events": [Object(InputEventMouseButton,"button_index":1), Object(InputEventKey,"physical_keycode":81)]
 }
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/FrankensteinLocalAI/plugin.cfg")
