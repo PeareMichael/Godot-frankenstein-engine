@@ -1,7 +1,7 @@
 # Gen25 — Frank's Autonomous Intelligence Foundation
 **Advanced combo sprint: conversation repair + grounded intelligence architecture**
 
-**Status:** Implementation in progress; latest validation and fresh APK build are running.
+**Status:** Core implementation and full Godot regression validation passed; fresh Android APK packaging is in progress.
 **Duration:** 70 minutes.
 **Target workload:** 120 evidence-backed work points (planning target, not completed progress).
 **Branch:** `feature/gen25-frank-conversation-repair`
@@ -102,12 +102,13 @@ Exercise the real player-facing entry point and, where applicable, the real simu
 ### Validation evidence
 - Godot 4.8 validation passed on commit `3287448f7b134e0006cb206ca1281d312716454e` (workflow run `53211360875`), including all existing Gen16–Gen24 regression steps and the Gen25 test as it stood at that commit.
 - A separate earlier run passed the real conversation path after fixing the broad-keyword priority defect (commit `b963769bf1fb7a781b279d7b65d0f01964e6bf96`, run `53211143575`).
-- Subsequent compound-question, memory retrieval and response-framing changes are being checked by the current Godot validation run; do not treat them as passed until that run completes.
+- Latest full Godot 4.8 validation passed on commit `ff496d5efd07fbf77c02963c9a3ff8493e6b493d` (workflow run `53212141610`). All existing Gen16–Gen24 checks and the complete Gen25 test passed, including compound-question response construction, working/dialogue memory retrieval and conservative model grounding.
+- Updated the shared smoke test to expect Gen25 Android metadata (version code 26, version name 0.25.0 and the Gen25 APK output path).
 
 ### Android packaging evidence
 - The first Gen25 packaging attempt completed Godot's export stage but failed the workflow because two artifact-verification paths still referenced the Gen24 APK filename.
-- Corrected all stale Gen24 artifact paths in `.github/workflows/gen25-android-apk.yml`.
-- A fresh Gen25 APK build is now running from the updated sprint branch. It is not yet a verified deliverable; report the artifact only after export, signature/content verification and upload all pass.
+- Corrected all stale Gen24 artifact paths in `.github/workflows/gen25-android-apk.yml` and updated `export_presets.cfg` to version code 26, version name 0.25.0 and the Gen25 output path.
+- Fresh Gen25 Android build run `53211949130` is in progress from commit `2b90921765337f547b3b3e16db2b2e41edcdf686`; Gradle plugin AAR built successfully and Godot Android export-template download is underway. It is not yet a verified deliverable; report the artifact only after export, signature/content verification and upload all pass.
 
 ### Still not claimed
 - No claim of human-level or general intelligence.
