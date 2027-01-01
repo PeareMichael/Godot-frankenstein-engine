@@ -53,6 +53,21 @@ Do **not** serialize presentation-only foliage, MultiMesh decoration instances, 
 - Activity changes and their timestamps must survive save/load and be reconciled correctly after offline catch-up. If catch-up cannot determine an activity, display a truthful `Resuming` / `Thinking` state until the simulation selects the next action.
 - Add tests proving the HUD label follows real action transitions and never reports a completed, cancelled or merely considered action as currently active.
 
+## Practical HUD improvement
+
+Treat the HUD as a functional control and observation surface, not decoration. Improve the existing layout based on the actual gameplay systems and available screen space:
+
+- Establish a clear hierarchy: Frank's current activity first; immediately relevant survival/condition information next; essential world/time context and controls kept accessible without crowding the play area.
+- Replace the static name heading with the live activity label described above. Keep Frank's identity reachable through a compact profile/details affordance rather than spending the main heading on his name.
+- Surface only actionable, meaningful information that the simulation currently knows (for example needs/condition warnings, current target or task phase, world time/day state if implemented). Do not add placeholder meters, invented values or decorative statistics.
+- Make important states glanceable with concise labels and restrained visual cues; use text/accessibility cues as well as colour so meaning is not colour-only.
+- Keep touch targets comfortable, controls reachable on a small portrait phone, text legible, and the play view unobstructed. Avoid tiny icons without labels/tooltips or controls placed where they are easy to hit accidentally.
+- Group secondary information into compact expandable/detail surfaces so the default HUD stays uncluttered. Do not hide urgent survival warnings behind extra taps.
+- Ensure the HUD adapts to narrow screens and different aspect ratios, and remains usable during pause, catch-up/resume, active play and idle states.
+- Make controls clearly communicate their action and current state; avoid adding controls that do not yet have working behaviour.
+- Preserve the established visual identity where practical; this is a usability and information-hierarchy improvement, not an unrelated art-style redesign.
+- Add UI tests or automated scene/layout checks where feasible, plus a documented manual small-screen review. Verify that the activity display and critical information do not overlap or clip.
+
 ## Offline progression design
 
 - Store a wall-clock UTC timestamp alongside the committed snapshot; do not use frame delta or process uptime as elapsed real time across app termination.
@@ -93,7 +108,7 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 | Crash-safe commit, backup/recovery, validation and migration | 14 | Corrupt/truncated/interrupted-save regression tests |
 | UTC timestamp and offline elapsed-time accounting | 10 | Clock-forward/backward and duplicate-catch-up tests |
 | Bounded deterministic catch-up integrated with real simulation systems | 23 | Equivalence, chunking, force-close/resume and no-fabricated-action tests |
-| Live activity state, HUD replacement, identity access and transition tests | 15 | HUD reflects real action state; persistence and no-false-status tests |
+| Live activity state, practical HUD hierarchy/layout, identity access and transition tests | 15 | HUD reflects real action state; critical information remains readable/reachable; persistence and no-false-status tests |
 | Lifecycle/autosave, diagnostics, full regression, Android metadata and fresh APK | 10 | Lifecycle tests, exact-head CI and verified fresh APK artifact |
 | **Total** | **100** | |
 
@@ -104,6 +119,8 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 - Resource depletion/collection and durable world changes survive restart.
 - Frank's identity, personality, memories and learned knowledge remain continuous.
 - Main HUD shows the actual current activity instead of a static Frank/Frankenstein name label; identity remains accessible elsewhere.
+- Practical HUD hierarchy makes current activity and urgent needs/condition clear at a glance, with secondary information grouped compactly.
+- HUD controls are usable on a small portrait phone, adapt to narrow layouts, do not overlap/clip, and have no inert or misleading controls.
 - Activity label changes on genuine action transitions, remains stable during an action, and never claims a merely considered or completed action is underway.
 - Activity target/phase are shown only where the simulation provides reliable data; no fabricated progress bars or percentages.
 - Offline elapsed time advances only systems that are genuinely implemented and safe to simulate; needs and environmental changes use authoritative rules.
@@ -121,7 +138,7 @@ First inspect and extend the actual Gen25 persistence implementation; do not cre
 - No always-on server or mandatory cloud service.
 - No fabricated agent activities, resource changes or causal memories.
 - No unbounded full-speed simulation loop at launch.
-- No visual redesign, renderer replacement or unrelated intelligence rewrite.
+- No unrelated art-style redesign, renderer replacement or unrelated intelligence rewrite; the explicitly requested practical HUD usability improvement is in scope.
 - No claims of real-device performance without owner-device measurement.
 
 ## Verification and delivery gates
