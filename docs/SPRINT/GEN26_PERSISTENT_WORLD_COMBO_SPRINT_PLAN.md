@@ -29,14 +29,14 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 | Workstream | Verified points | Evidence |
 |---|---:|---|
 | Gen25 architecture reconnaissance and integration map | 8/8 | Inspected `main.gd`, `autonomous_resident.gd`, `world_state_manager.gd`, `actor_resources.gd`, `survival_capability_model.gd`, `touch_hud.gd`, Gen25 tests and Android/validation workflows. Existing persistence is split between Frank's ConfigFile memory, object registry and interactable state; survival is deterministic through `survival_capability_model.advance`; resident action state is `state`; HUD currently shows inventory only. Existing object save is direct/non-atomic. |
-| Authoritative world snapshot and schema | 0/20 | Not yet implemented. |
-| Crash-safe persistence, migration and recovery | 0/14 | Not yet implemented. |
-| Offline elapsed-time accounting and catch-up | 0/25 | Not yet implemented. |
-| Frank live thinking/activity mechanic | 0/9 | Not yet implemented. |
-| Practical mobile HUD improvement | 0/14 | Not yet implemented. |
-| Integration, regression, Android build and evidence | 0/10 | Not yet implemented. |
+| Authoritative world snapshot and schema | 0/20 | Snapshot implementation exists and captures Frank, inventory, cognition, survival state, world-object registry, natural resources and RNG; schema validation was strengthened. Round-trip and integration tests still require execution. |
+| Crash-safe persistence, migration and recovery | 0/14 | Temporary-write/validate/promote and backup recovery are implemented; interruption/corruption tests exist but have not yet run in CI. |
+| Offline elapsed-time accounting and catch-up | 0/25 | UTC accounting and bounded five-second passive-survival chunks exist. Fixed a launch-budget edge case that could discard remaining offline debt; added a regression assertion. Runtime/determinism verification remains pending. |
+| Frank live thinking/activity mechanic | 0/9 | Activity labels are derived from Frank's actual state; added an explicit paused-catch-up label. Transition and save/load tests remain unverified. |
+| Practical mobile HUD improvement | 0/14 | Existing activity/needs panel is connected to the persistence manager; responsive portrait usability and clipping checks remain pending. |
+| Integration, regression, Android build and evidence | 0/10 | Added Gen26 persistence test to the Godot validation workflow. CI has not yet reported a run for the latest commits; fresh exact-head APK remains outstanding. |
 
-**Verified total: 8/100 (8%).** Time guides are not completion evidence.
+**Verified total: 8/100 (8%).** Time guides are not completion evidence. Code now exists in several previously unverified workstreams, but no additional points are awarded until the corresponding tests/workflows pass.
 
 ### Implementation in progress — not yet awarded points
 
