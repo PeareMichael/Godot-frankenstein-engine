@@ -146,7 +146,8 @@ func _update_frank_status() -> void:
 	var energy := int(round(float(frank.get("energy"))))
 	var health := int(round(float(frank.get("health"))))
 	var warning := "  ! NEEDS URGENT" if minf(float(hunger), minf(float(thirst), float(energy))) <= 20.0 or health <= 30 else ""
-	needs_label.text = "Food %d  Water %d  Energy %d  Health %d%s" % [hunger, thirst, energy, health, warning]
+	activity_label.text = "Frank • " + activity + ("  !" if not warning.is_empty() else "")
+	needs_label.text = "Food %d  Water %d\nEnergy %d  Health %d" % [hunger, thirst, energy, health]
 
 func _on_mode_selected(index: int) -> void:
 	var mode: String = ["joystick", "dpad", "swipe"][index]
@@ -284,6 +285,8 @@ func _send_chat() -> void:
 			_language_provider.call("cancel", _active_chat_request)
 		_chat_request_id += 1
 		_active_chat_request = _chat_request_id
+		if resident != null and resident.get("is_thinking") != null:
+			resident.set("is_thinking", true)
 		var context: Dictionary = resident.call("build_local_ai_context") if resident.has_method("build_local_ai_context") else {}
 		_append_chat("YOU: %s\nFRANK: Thinking..." % message)
 		_language_provider.call("generate_async", _active_chat_request, message, context, resident)
@@ -294,12 +297,18 @@ func _on_provider_response(request_id: int, response: String, provider_id: Strin
 	if request_id != _active_chat_request:
 		return
 	_active_chat_request = -1
+	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
+	if resident != null and resident.get("is_thinking") != null:
+		resident.set("is_thinking", false)
 	_append_chat("FRANK (%s): %s" % [provider_id, response])
 
 func _on_provider_error(request_id: int, reason: String) -> void:
 	if request_id != _active_chat_request:
 		return
 	_active_chat_request = -1
+	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
+	if resident != null and resident.get("is_thinking") != null:
+		resident.set("is_thinking", false)
 	_append_chat("FRANK: I couldn't respond: %s" % reason)
 
 func _append_chat(entry: String) -> void:
