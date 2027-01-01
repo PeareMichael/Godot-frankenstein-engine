@@ -164,3 +164,5 @@ func get_learning_summary(action: String = "") -> Dictionary:
 		var failures := int(totals.get("failure", 0))
 		return {"action": action, "successes": successes, "failures": failures, "attempts": successes + failures, "reliability": float(successes + 1) / float(successes + failures + 2)}
 	return {"known_facts": knowledge.size(), "experiences": experiences.size(), "learned_actions": action_outcomes.size(), "recent_decisions": decision_history.size()}
+
+# [build-gen21-apk] Include the validated Gen21 cognitive and avatar runtime in a fresh package.
