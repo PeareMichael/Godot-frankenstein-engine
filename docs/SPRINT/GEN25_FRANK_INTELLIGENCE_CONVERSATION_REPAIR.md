@@ -1,60 +1,87 @@
-# Gen25 — Frank Intelligence & Conversation Repair Sprint
+# Gen25 — Frank's Autonomous Intelligence Foundation
+**Advanced combo sprint: conversation repair + grounded intelligence architecture**
 
 **Status:** Prepared; implementation not started.
-**Duration:** 30 minutes / 50 work points.
+**Duration:** 70 minutes.
+**Target workload:** 120 evidence-backed work points (planning target, not completed progress).
 **Branch:** `feature/gen25-frank-conversation-repair`
+**Pull request:** #30 (draft, open, unmerged).
 **Parent:** Gen24 `feature/gen24-mobile-world-quality` at `fddaff5bca497a1ffa64f0b9ac70e8979f048cc4`.
 **Accepted baseline:** Gen16 remains the accepted baseline.
-**Android deliverable:** Fresh `Gen25-Godot-Frankenstein-Engine.apk` CI artifact, if the 30-minute sprint can complete the export and verification gates.
+**Android deliverable:** A fresh Gen25 Android APK/CI artifact, if export, install-package integrity and artifact-upload gates complete. An older APK does not count.
 
-## Objective
+## Mission
+Build the first practical slice of **Frank's Autonomous Intelligence Foundation**. Improve how Frank understands and answers the player, and establish a clean, extensible architecture for grounded reasoning, memory retrieval, learning, curiosity and autonomous decision-making.
 
-Make Frank answer ordinary player questions more accurately, relevantly and coherently by repairing the complete message-to-answer path. Prioritise real comprehension and grounded use of Frank's existing world state, memories, teaching, working context and dialogue history. Do not mistake extra scripted keyword branches for general conversation intelligence.
+This is a foundation sprint, not a claim to deliver human-level intelligence or every long-term capability in 70 minutes. Prefer a small working vertical slice with tests over broad but empty scaffolding.
 
-## Evidence motivating the sprint
+## Required intelligence principles
+1. **Continuous identity:** preserve Frank's identity, personality state, preferences and accumulated experiences across sessions and future updates. Do not reset or silently discard them.
+2. **Real understanding:** resolve intent, topic, entities, references, paraphrases and multi-turn context rather than relying on exact phrases.
+3. **Evidence-grounded reasoning:** distinguish direct observation, stored memory, player-taught information, inference and unknowns. Keep provenance and confidence visible internally.
+4. **Memory with purpose:** separate recent conversation context from durable experiences/knowledge; retrieve relevant memories instead of dumping all history into prompts.
+5. **Causal learning:** support hypotheses, expected outcomes, observed outcomes and belief revision where existing systems allow. Do not invent successful experiments.
+6. **Curiosity:** represent unanswered questions or useful unknowns as candidates for future investigation. Do not let curiosity bypass survival priorities or physical constraints.
+7. **Goals and planning:** make plans from actual needs, abilities, knowledge and available resources. Break goals into achievable steps and re-evaluate when conditions change.
+8. **Personality and social continuity:** keep preferences, relationship impressions and conversational style consistent and experience-shaped, not random or reset each turn.
+9. **Truthfulness:** Frank must not claim to have seen, done, learned or obtained something without supporting evidence. Admit uncertainty and correct outdated beliefs.
+10. **Action authority boundary:** intelligence may propose actions; the authoritative simulation validates feasibility and executes them. No fabricated inventory, teleported resources or direct bypass of survival/world rules.
+11. **Progressive development:** early Frank remains limited; capabilities grow through actual experience and teaching. Do not simply inject advanced knowledge into his starting state.
+12. **Android practicality:** bounded memory/context, deterministic offline fallback, asynchronous optional inference, no mandatory internet or large model. Architecture remains model-independent.
 
-The inherited Gen22 dialogue path in `scripts/autonomous_resident.gd` uses a long ordered series of exact phrases, substring checks and prefix checks in `_make_contextual_reply()`. Many `why` and `how` questions fall through to a generic clarification. Follow-up handling is a small fixed phrase list in `frank_cognitive_core.gd`. Optional local-model output is gated by a simple word-overlap ratio, which is not a reliable semantic grounding test. Gen22 added valuable memory and reasoning structures, but those structures do not yet provide a robust general question-understanding layer.
+## 70-minute work allocation — 120 target points
 
-## 30-minute work allocation
-
-| Work | Minutes | Points |
+| Work package | Minutes | Points |
 |---|---:|---:|
-| Trace current UI → resident → context → provider → displayed reply; identify exact failure path | 3 | 5 |
-| Implement a compact intent/question parser with normalisation, entity/topic extraction and follow-up resolution; avoid adding brittle one-off phrases | 7 | 12 |
-| Build a grounded answer planner that retrieves relevant facts, recent experiences, teaching, current needs/activity and conversation context; rank evidence and expose uncertainty | 7 | 12 |
-| Improve response construction for direct answers, concise explanations, multi-part questions and useful clarification when information is missing | 5 | 8 |
-| Add focused dialogue regression tests and fix discovered defects | 5 | 8 |
-| Run Godot validation; trigger fresh Android APK build, signature/integrity checks and artifact upload; record results | 3 | 5 |
-| **Total** | **30** | **50** |
+| A. Inspect current Gen24/Gen25 branch, trace message-to-action architecture and identify safe extension points | 6 | 10 |
+| B. Repair language understanding: normalisation, intent/topic/entity extraction, references, paraphrases and follow-up resolution | 10 | 17 |
+| C. Build evidence retrieval and grounded answer planning across current world state, needs, inventory, taught facts, experiences and dialogue context; track provenance/uncertainty | 10 | 17 |
+| D. Establish intelligence pipeline boundaries: understand → retrieve → reason/plan → communicate/propose action → validate through simulation; add typed interfaces or minimal modular components | 10 | 17 |
+| E. Improve memory continuity: working conversation context vs durable knowledge/experience; relevance ranking, bounded retrieval and safe persistence/migration checks | 9 | 15 |
+| F. Add a practical reasoning/learning slice: represent a hypothesis or plan, compare expected and observed outcomes where supported, and revise rather than fabricate conclusions | 8 | 14 |
+| G. Add curiosity/personality/goal foundations only where they can be made persistent, grounded and behaviourally safe; do not add decorative fake autonomy | 8 | 14 |
+| H. Regression suite, Godot validation, fresh Android APK build, integrity/artifact checks and evidence report | 9 | 16 |
+| **Total** | **70** | **120** |
 
-## Required acceptance tests
+## Implementation priority and fallback
+- First deliver the complete player-message → understanding → evidence retrieval → grounded answer path.
+- Then add the smallest reusable interfaces needed for reasoning, memory and goal/curiosity extensions.
+- Reuse existing Gen22–Gen24 cognition, causal learning, memory, dialogue and world systems where sound; do not duplicate them.
+- If an advanced capability cannot be completed and tested in this sprint, document its interface/design and mark it as not implemented. Do not count a placeholder as a working feature.
+- Keep changes modular and backward-compatible with existing saves. Add versioned migration only if a persisted schema actually changes.
+- Do not make optional local LLM availability a prerequisite. Never claim model inference or semantic understanding beyond what tests demonstrate.
 
-Test the real player-message entry point, not only isolated helper functions:
+## Acceptance and regression checks
+Exercise the real player-facing entry point and, where applicable, the real simulation action boundary:
+- Direct questions, paraphrases, why/how questions, multi-part questions and topic-linked follow-ups.
+- Questions about current activity, needs, inventory, world observations, taught facts and remembered experiences.
+- Distinguish what Frank observed, remembers, was told, inferred and does not know.
+- Clarify ambiguity; admit uncertainty; do not fabricate events, knowledge or resources.
+- Multi-turn topic continuity and save/reload continuity.
+- Stable identity/personality state across save/reload; no accidental reset on load or migration.
+- Relevant memory retrieval without unbounded context growth.
+- If hypothesis/plan logic is added: expected vs observed outcome, failed attempt retention and belief/plan revision.
+- If curiosity/goals are added: candidates must be grounded in known unknowns/needs, subordinate to survival and pass simulation feasibility checks.
+- Proposed actions are rejected when Frank lacks the ability, access, resources or physical opportunity.
+- Stale/cancelled async replies cannot overwrite newer dialogue.
+- Run existing project tests plus new focused regressions; record exact commands/results and any skipped checks.
 
-- Direct factual questions about Frank, his identity, current activity, needs, inventory and known world.
-- Rephrased questions with the same meaning (not only exact scripted wording).
-- Open questions and genuine `why` / `how` questions.
-- Multi-part questions: answer each supported part and explicitly identify unknown parts.
-- Follow-ups such as “why?”, “how did you learn that?” and “tell me more”, correctly tied to the preceding topic.
-- Recall of player-taught facts and relevant personal experiences.
-- Conversation context retained across several turns and after save/reload.
-- Unknown or ambiguous questions produce a relevant clarification or honest uncertainty, not fabricated facts or an unrelated stock reply.
-- Stale/cancelled local-model responses cannot overwrite a newer answer; unsupported model claims must not be displayed.
+## Protected project requirements
+- Preserve existing survival, cognition, world interaction, resource-only fresh starting world, graphics and mobile foundations from Gen17–Gen24.
+- Do not introduce a starter house, shelter, camp or settlement.
+- No mandatory cloud service or large local model.
+- Keep Android memory/performance bounded; do not regress startup or frame performance knowingly.
+- Preserve save data and the accepted Gen16 baseline.
 
-## Engineering approach
+## Deliverables and reporting
+1. Committed source changes on the existing Gen25 feature branch.
+2. Updated tests and exact validation evidence.
+3. Fresh Gen25 Android APK artifact if CI/export gates pass; clearly state if not produced and why.
+4. Short completion report: implemented vs deferred, test outcomes, APK link/status, known risks and next best step.
+5. Update the weighted progress score from actual evidence only; do not award points for plans or placeholders.
 
-- Preserve the Gen17–Gen24 cognitive, survival, world, graphics and mobile foundations.
-- Keep deterministic offline behaviour available and reliable.
-- Use existing optional local inference only where its runtime is genuinely available; do not claim local LLM inference works unless a real response is demonstrated.
-- Prefer a small, testable parser/retrieval/answer pipeline over a large collection of keyword special cases.
-- Keep context bounded for the Android target; do not increase model size or require a network service.
-- Add tests for semantic paraphrases and conversation sequences, not just implementation-specific helper outputs.
-
-## Protected boundaries
-
-- Gen16 remains the accepted baseline; Gen22–Gen24 remain draft/unmerged.
-- This branch is based on the latest Gen24 head and must not merge or rewrite prior branches.
+## Approval boundaries
+- PR #30 remains draft and unmerged.
 - No merge, production signing, release, publication, deployment or owner-device installation.
-- A CI APK is a fresh test artifact, not owner-device acceptance.
-- Do not claim human-level general intelligence. Report exactly what the tests demonstrate.
-- Preserve the resource-only starting world and all existing gameplay systems.
+- CI/test APK generation and artifact upload are permitted within the sprint plan; owner-device installation still requires explicit approval.
+- Gen16 remains the accepted baseline unless the user explicitly promotes a newer baseline.
