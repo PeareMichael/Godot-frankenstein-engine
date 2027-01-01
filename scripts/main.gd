@@ -311,6 +311,15 @@ func _build_surface_life() -> void:
 	var bush_material := _make_material(Color(0.26, 0.49, 0.22))
 	var rock_material := _make_material(Color(0.48, 0.50, 0.48))
 	var grass_material := _make_material(Color(0.45, 0.64, 0.31))
+	# Keep tree trunks addressable, but batch all repeated canopy crowns into one draw.
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.0
+	crown_mesh.height = 1.85
+	var crown_batch := MultiMesh.new()
+	crown_batch.transform_format = MultiMesh.TRANSFORM_3D
+	crown_batch.mesh = crown_mesh
+	crown_batch.instance_count = 82
+	var tree_count := 0
 	var placed := 0
 	var attempts := 0
 	while placed < 82 and attempts < 260:
@@ -324,7 +333,8 @@ func _build_surface_life() -> void:
 			continue
 		var choice := rng.randi_range(0, 9)
 		if choice <= 4:
-			_add_decorative_tree(point, rng, trunk_material, leaf_material)
+			_add_decorative_tree(point, rng, trunk_material, crown_batch, tree_count)
+			tree_count += 1
 		elif choice <= 6:
 			_add_decorative_bush(point, rng, bush_material)
 		elif choice <= 8:
@@ -332,8 +342,17 @@ func _build_surface_life() -> void:
 		else:
 			_add_ground_plant(point, rng, grass_material)
 		placed += 1
+	crown_batch.visible_instance_count = tree_count
+	var canopies := MultiMeshInstance3D.new()
+	canopies.name = "Gen23BatchedTreeCanopies"
+	canopies.multimesh = crown_batch
+	canopies.material_override = leaf_material
+	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	canopies.add_to_group("gen23_decorative_canopies")
+	add_child(canopies)
+	print("GEN23 GRAPHICS: decorative_tree_canopies_batched=%d" % tree_count)
 
-func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_material: Material, leaf_material: Material) -> void:
+func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_material: Material, crown_batch: MultiMesh, crown_index: int) -> void:
 	var tree := Node3D.new()
 	tree.name = "IslandTree"
 	tree.add_to_group("decorative_tree")
@@ -349,15 +368,11 @@ func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_mate
 	trunk.position.y = trunk_height * 0.5
 	trunk.material_override = trunk_material
 	tree.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = rng.randf_range(1.65, 2.15)
-	crown_mesh.height = crown_mesh.radius * 1.85
-	crown.mesh = crown_mesh
-	crown.position.y = trunk_height + crown_mesh.radius * 0.48
-	crown.material_override = leaf_material
-	tree.add_child(crown)
 	add_child(tree)
+	var crown_radius := rng.randf_range(1.65, 2.15)
+	var crown_position := Vector3(point.x, _terrain_height(point) + trunk_height + crown_radius * 0.48, point.y)
+	var crown_transform := Transform3D(Basis().scaled(Vector3.ONE * crown_radius), crown_position)
+	crown_batch.set_instance_transform(crown_index, crown_transform)
 
 func _add_decorative_bush(point: Vector2, rng: RandomNumberGenerator, material: Material) -> void:
 	var bush := MeshInstance3D.new()
