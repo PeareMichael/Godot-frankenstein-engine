@@ -1,27 +1,40 @@
 # Godot Frankenstein Engine
 
-A modular, reusable Godot 4.8 foundation for assembling a playable 3D simulation from proven open-source systems.
+A mobile-first, persistent 3D world simulation built with Godot 4.8. Frank is an autonomous inhabitant who discovers, learns about and interacts with a natural world.
 
-## Gen 2 — Small Planet Playable Prototype
+## Current working foundation — Gen 25 consolidation
 
-This branch advances the first playable Android prototype into a small spherical world.
+The current integration candidate combines the cumulative work from Gen 23, Gen 24 and Gen 25:
 
-- Small low-cost spherical planet with a walkable collision surface.
-- Planet-relative first-person movement and radial gravity.
-- Swipe movement on the left side and swipe camera-look on the right.
-- Settings menu to switch between swipe and D-pad movement; selection is saved locally.
-- Jump and physics-object grab, carry, drop and throw retained.
-- Godot 4.8 Compatibility renderer; landscape; 60 FPS cap.
-- Xperia L3 / Android 8.1 (API 27) remains the minimum physical-device target.
+- **Natural-world presentation (Gen 23):** deterministic terrain surface variation, seeded ground cover and batched tree canopies using MultiMesh, with presentation kept separate from interactive simulation objects.
+- **Mobile rendering hardening (Gen 24):** non-interactive decorative geometry avoids individual real-time shadow casting and is tagged for diagnostics; Godot 4.8 GL Compatibility is retained.
+- **Frank's intelligence and conversation (Gen 25):** deterministic offline intent/topic understanding, follow-up and compound-question handling, provenance-aware evidence retrieval, bounded context for optional local inference and conservative response grounding.
+- **Preserved simulation:** survival needs, resource discovery and interaction, learning, memory, persistence, embodied behaviour and the resource-only fresh starting world.
 
-## Android build
+This is a **working integration candidate**, not yet the owner-accepted production baseline. Gen16 remains the last explicitly accepted baseline until owner-device review and explicit promotion.
 
-The tracked debug export preset named `Android` includes armeabi-v7a and arm64-v8a. See [Android Build and Run](docs/BUILDING.md). A successful CI APK export is not the same as physical-device acceptance.
+See [Gen 25 Consolidated Working Baseline](docs/BASELINES/GEN25_CONSOLIDATED_WORKING_BASELINE.md) for the architecture, verification gates, known limitations and continuation rules.
 
-## Development status
+## Engine and mobile target
 
-Gen 2 is a small first step, not a finished planet/world generator. Terrain detail, weather, larger space, AI/autonomy, navigation, survival, inventory/crafting and save/load remain future progressive integrations.
+- Godot 4.8; GL Compatibility renderer.
+- Android package: `com.pearemichael.godotfrankensteinengine`.
+- Gen25 package metadata: version `0.25.0`, version code `26`.
+- Android ABIs: `arm64-v8a` and `armeabi-v7a`; minimum SDK 24.
+- Xperia L3 / Android 8.1 remains the physical-device compatibility target.
+- CI debug APKs are test artifacts, not production releases or proof of device acceptance.
 
-See [Architecture](docs/ARCHITECTURE.md), [Development Standard](docs/DEVELOPMENT_STANDARD.md), [Milestone 1](docs/MILESTONE_1.md), [Milestone 2](docs/MILESTONE_2.md), [Upstream Candidates](docs/UPSTREAM_CANDIDATES.md) and [Sprint Status](docs/SPRINT/SPRINT_STATUS.md).
+## Development and validation
 
-This repository is separate from Unity-Ai-Sim, World Lab: AI Sim and The Void. No merge, production signing, release, publication, deployment or device installation is authorised by this sprint.
+- Run the complete Godot 4.8 regression workflow before accepting changes.
+- Build a fresh Android APK for each generation; an earlier generation's APK never substitutes for the current build.
+- Treat CI timing as a regression signal only. FPS, memory, thermals and visual quality require real-device testing.
+- Keep simulation authority, persistent state and gameplay objects independent from decorative rendering and optional language-model providers.
+
+## Protected boundaries
+
+- Do not add a starter house, shelter, camp, settlement or starter equipment to a fresh world.
+- Optional local inference must not be required for offline core behaviour.
+- Intelligence can propose actions; the simulation validates and executes them.
+- Preserve existing save data and identity/personality continuity.
+- No merge, production signing, release, publication, deployment or owner-device installation without explicit approval.
