@@ -379,6 +379,23 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		ranked.append(candidate)
 	if ranked.is_empty():
 		return {}
+	for rule_key in causal_rules:
+		var rule: Dictionary = causal_rules[rule_key]
+		var causal_detail := str(rule.get("cause", "")) + " leads to " + str(rule.get("effect", ""))
+		var causal_score := _retrieval_score(query_tokens, _retrieval_tokens(causal_detail))
+		if causal_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "causal:" + str(rule_key),
+			"detail": causal_detail.left(240),
+			"source": "causal_learning",
+			"confidence": clampf(float(rule.get("confidence", 0.0)), 0.0, 1.0),
+			"status": "supported" if int(rule.get("contradictions", 0)) == 0 else "mixed_evidence",
+			"relevance": causal_score,
+			"evidence_type": "causal_relation",
+			"support_count": int(rule.get("support", 0)),
+			"contradiction_count": int(rule.get("contradictions", 0))
+		})
 	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("decision_score", 0.0)) > float(b.get("decision_score", 0.0)))
 	var chosen: Dictionary = ranked[0].duplicate(true)
 	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time": Time.get_ticks_msec()})
