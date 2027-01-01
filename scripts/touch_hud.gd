@@ -143,18 +143,24 @@ func _update_frank_status() -> void:
 		return
 	var frank := get_tree().get_first_node_in_group("frankenstein_resident")
 	if frank == null:
-		activity_label.text = "Frank • Loading…"
+		activity_label.text = "Loading…"
 		needs_label.text = "Needs: unavailable"
 		return
 	var manager := get_tree().get_first_node_in_group("gen26_world_persistence")
-	var activity := str(manager.call("get_activity_label")) if manager != null and manager.has_method("get_activity_label") else str(frank.get("state")).replace("_", " ").capitalize()
+	var activity := ""
+	if bool(frank.get("is_thinking")):
+		activity = "Thinking…"
+	elif manager != null and manager.has_method("get_activity_label"):
+		activity = str(manager.call("get_activity_label"))
+	else:
+		var fallback_labels := {"explore": "Exploring", "eat": "Eating", "drink": "Drinking", "sleep": "Sleeping", "rest": "Resting", "collect_food": "Gathering food", "collect_water": "Collecting water", "approach_object": "Inspecting a resource"}
+		activity = str(fallback_labels.get(str(frank.get("state")), "Activity unavailable"))
 	activity_label.text = activity
 	var hunger := int(round(float(frank.get("hunger"))))
 	var thirst := int(round(float(frank.get("hydration"))))
 	var energy := int(round(float(frank.get("energy"))))
 	var health := int(round(float(frank.get("health"))))
 	var warning := "  ! NEEDS URGENT" if minf(float(hunger), minf(float(thirst), float(energy))) <= 20.0 or health <= 30 else ""
-	activity_label.text = "Frank • " + activity
 	needs_label.text = "Food %d Water %d\nEnergy %d Health %d%s" % [hunger, thirst, energy, health, " ! URGENT" if not warning.is_empty() else ""]
 
 func _on_mode_selected(index: int) -> void:
