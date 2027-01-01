@@ -1,5 +1,5 @@
 extends SceneTree
-## Gen26 persistence contract: versioned snapshot, backup recovery and truthful activity.
+## Gen26 snapshot round-trip, validation, recovery, pending-debt and activity tests.
 
 class FakeResident extends Node3D:
 	var stable_actor_id := "gen26_test_frank"
@@ -12,6 +12,7 @@ class FakeResident extends Node3D:
 	var curiosity := 42.0
 	var traits := {"curiosity": 0.7, "caution": 0.6}
 	var player_name := "Tester"
+	var is_thinking := false
 	var _memories: Array[Dictionary] = [{"event": "test memory"}]
 	var _world_facts: Dictionary = {"pond": {"kind": "water"}}
 	var _learned_facts: Dictionary = {"water": "fresh"}
@@ -29,17 +30,14 @@ class FakeResident extends Node3D:
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
 	var target: Node3D = null
-	func _save_memory() -> bool:
-		return true
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
 	for path in ["user://gen26_world_snapshot.cfg", "user://gen26_world_snapshot.tmp", "user://gen26_world_snapshot.bak"]:
-		var absolute := ProjectSettings.globalize_path(path)
 		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(absolute)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var manager_script = load("res://scripts/gen26_world_persistence.gd")
 	assert(manager_script != null, "Gen26 persistence manager must load")
 	var frank := FakeResident.new()
@@ -63,6 +61,9 @@ func _run() -> void:
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
 	assert(frank._memories.size() == 1 and frank._world_facts.has("pond"), "Snapshot must retain episodic memory and observed world facts")
 	assert(is_equal_approx(frank._explore_clock, 2.0), "Snapshot must retain active task timing")
+	frank.is_thinking = true
+	assert(manager.call("get_activity_label") == "Thinking…", "Thinking label must only appear during a real active response")
+	frank.is_thinking = false
 	var primary := FileAccess.open("user://gen26_world_snapshot.cfg", FileAccess.WRITE)
 	assert(primary != null, "Primary snapshot must be writable for corruption test")
 	primary.store_string("deliberately truncated")
@@ -70,20 +71,25 @@ func _run() -> void:
 	var backup_recovery: Dictionary = manager.call("_load_valid_snapshot")
 	assert(not backup_recovery.is_empty(), "A corrupt primary must recover the previous valid backup")
 	assert(is_equal_approx(float(backup_recovery.get("hunger", 0.0)), 76.0), "Backup recovery must return the last known-good snapshot")
-
-	# Exhausting the per-launch catch-up budget must preserve the unaccounted
-	# timestamp and keep the manager in a paused catch-up state until relaunch.
-	manager.set("_last_accounted_unix", 1234.0)
-	manager.set("_catch_up_target_unix", 2000.0)
+	manager.call("_apply_snapshot", backup_recovery)
+	manager.set("_pending_catch_up_seconds", 20.0)
 	manager.set("_catch_up_seconds_this_launch", 300.0)
+	manager.set("_last_catch_up_wall_unix", Time.get_unix_time_from_system())
 	manager.set("_catching_up", true)
-	manager.set("_catch_up_paused_for_launch", false)
-	manager.call("_advance_one_chunk")
-	assert(bool(manager.get("_catching_up")), "Catch-up must remain active while offline debt remains")
-	assert(bool(manager.get("_catch_up_paused_for_launch")), "Budget exhaustion must pause catch-up for this launch")
-	assert(manager.call("get_activity_label") == "Catch-up paused — reopen to continue", "HUD must explain why catch-up is paused")
-	assert(manager.call("save_snapshot"), "Paused catch-up state must remain safely saveable")
-	assert(is_equal_approx(float(manager.get("_last_accounted_unix")), 1234.0), "Autosave must not discard remaining offline debt")
-
-	print("PASS: Gen26 snapshot round-trip, activity mapping, task state, memory, backup recovery and catch-up debt preservation")
+	manager.call("_finish_catch_up_budget")
+	assert(not bool(manager.get("_catching_up")), "Budget exhaustion must release Frank for normal play")
+	assert(is_equal_approx(float(manager.get("_pending_catch_up_seconds")), 20.0), "Unprocessed offline debt must survive the per-launch budget")
+	var debt_config := ConfigFile.new()
+	assert(debt_config.load("user://gen26_world_snapshot.cfg") == OK, "Budget checkpoint must remain loadable")
+	assert(is_equal_approx(float(debt_config.get_value("meta", "pending_catch_up_seconds", 0.0)), 20.0), "Pending catch-up debt must be written with the snapshot")
+	for path in ["user://gen26_world_snapshot.cfg", "user://gen26_world_snapshot.bak"]:
+		var corrupt := FileAccess.open(path, FileAccess.WRITE)
+		assert(corrupt != null, "Existing save files must remain accessible for recovery test")
+		corrupt.store_string("corrupt")
+		corrupt.close()
+	var no_recovery: Dictionary = manager.call("_load_valid_snapshot")
+	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
+	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
+	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
+	print("PASS: Gen26 snapshot round-trip, schema validation, activity, backup recovery, catch-up debt and corruption protection")
 	quit()
