@@ -67,7 +67,7 @@ func setup(player: Node) -> void:
 	activity_panel.add_child(activity_column)
 	activity_label = Label.new()
 	activity_label.text = "Frank • Loading…"
-	activity_label.add_theme_font_size_override("font_size", 16)
+	activity_label.add_theme_font_size_override("font_size", 14)
 	activity_column.add_child(activity_label)
 	needs_label = Label.new()
 	needs_label.text = "Needs: loading"
@@ -81,9 +81,9 @@ func setup(player: Node) -> void:
 	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	survival_status.offset_left = 12.0
 	survival_status.offset_top = 88.0
-	survival_status.offset_right = 320.0
+	survival_status.offset_right = 222.0
 	survival_status.offset_bottom = 114.0
-	survival_status.add_theme_font_size_override("font_size", 14)
+	survival_status.add_theme_font_size_override("font_size", 12)
 	root.add_child(survival_status)
 	var settings_button := Button.new()
 	settings_button.text = "SETTINGS"
@@ -146,8 +146,8 @@ func _update_frank_status() -> void:
 	var energy := int(round(float(frank.get("energy"))))
 	var health := int(round(float(frank.get("health"))))
 	var warning := "  ! NEEDS URGENT" if minf(float(hunger), minf(float(thirst), float(energy))) <= 20.0 or health <= 30 else ""
-	activity_label.text = "Frank • " + activity + ("  !" if not warning.is_empty() else "")
-	needs_label.text = "Food %d  Water %d\nEnergy %d  Health %d" % [hunger, thirst, energy, health]
+	activity_label.text = "Frank • " + activity
+	needs_label.text = "Food %d Water %d\nEnergy %d Health %d%s" % [hunger, thirst, energy, health, " ! URGENT" if not warning.is_empty() else ""]
 
 func _on_mode_selected(index: int) -> void:
 	var mode: String = ["joystick", "dpad", "swipe"][index]
