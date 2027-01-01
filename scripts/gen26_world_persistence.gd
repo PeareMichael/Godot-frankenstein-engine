@@ -45,9 +45,9 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		# Background time is another offline interval; reload the committed
 		# snapshot and resume bounded catch-up before Frank acts again.
-		_restore_and_resume()
+		_restore_and_resume(false)
 
-func _restore_and_resume() -> void:
+func _restore_and_resume(reset_launch_budget: bool = true) -> void:
 	if not is_instance_valid(resident):
 		return
 	var loaded := _load_valid_snapshot()
@@ -74,7 +74,8 @@ func _restore_and_resume() -> void:
 	_pending_catch_up_seconds += elapsed
 	_last_accounted_unix = now
 	_last_catch_up_wall_unix = now
-	_catch_up_seconds_this_launch = 0.0
+	if reset_launch_budget:
+		_catch_up_seconds_this_launch = 0.0
 	_catching_up = _pending_catch_up_seconds > 0.5
 	if not _catching_up:
 		last_diagnostic = "world_resumed_no_offline_interval"
