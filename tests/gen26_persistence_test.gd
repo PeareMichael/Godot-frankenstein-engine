@@ -69,5 +69,19 @@ func _run() -> void:
 	var backup_recovery: Dictionary = manager.call("_load_valid_snapshot")
 	assert(not backup_recovery.is_empty(), "A corrupt primary must recover the previous valid backup")
 	assert(is_equal_approx(float(backup_recovery.get("hunger", 0.0)), 76.0), "Backup recovery must return the last known-good snapshot")
-	print("PASS: Gen26 snapshot round-trip, activity mapping, task state, memory and backup recovery")
+
+	# Exhausting the per-launch catch-up budget must preserve the unaccounted
+	# timestamp and keep the manager in a paused catch-up state until relaunch.
+	manager.set("_last_accounted_unix", 1234.0)
+	manager.set("_catch_up_target_unix", 2000.0)
+	manager.set("_catch_up_seconds_this_launch", 300.0)
+	manager.set("_catching_up", true)
+	manager.set("_catch_up_paused_for_launch", false)
+	manager.call("_advance_one_chunk")
+	assert(bool(manager.get("_catching_up")), "Catch-up must remain active while offline debt remains")
+	assert(bool(manager.get("_catch_up_paused_for_launch")), "Budget exhaustion must pause catch-up for this launch")
+	assert(manager.call("save_snapshot"), "Paused catch-up state must remain safely saveable")
+	assert(is_equal_approx(float(manager.get("_last_accounted_unix")), 1234.0), "Autosave must not discard remaining offline debt")
+
+	print("PASS: Gen26 snapshot round-trip, activity mapping, task state, memory, backup recovery and catch-up debt preservation")
 	quit()
