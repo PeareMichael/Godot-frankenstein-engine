@@ -44,6 +44,9 @@ func _run() -> void:
 	var manager_script = load("res://scripts/gen26_world_persistence.gd")
 	assert(manager_script != null, "Gen26 persistence manager must load")
 	var frank := FakeResident.new()
+	frank._memories = [{"event": "legacy_gen25_memory", "summary": "Loaded before Gen26 manager startup"}]
+	frank._world_facts = {"legacy_river": {"kind": "water"}}
+	frank._learned_facts = {"legacy_tool": "known"}
 	root.add_child(frank)
 	var world_registry := FakeWorldStateManager.new()
 	world_registry._object_states = {"pond": {"fresh_water_stock": 18}}
@@ -55,6 +58,10 @@ func _run() -> void:
 	manager.call("attach_resident", frank)
 	await process_frame
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
+	var imported_legacy := ConfigFile.new()
+	assert(imported_legacy.load("user://gen26_world_snapshot.cfg") == OK, "First Gen26 snapshot must be readable")
+	var imported_resident: Dictionary = imported_legacy.get_value("world", "resident", {})
+	assert(imported_resident.get("memories", []).size() == 1 and imported_resident.get("world_facts", {}).has("legacy_river") and imported_resident.get("learned_facts", {}).has("legacy_tool"), "First Gen26 snapshot must import already-loaded Gen25 memories, world facts and learning")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
 	var activity_labels := {
 		"idle": "Idle",
