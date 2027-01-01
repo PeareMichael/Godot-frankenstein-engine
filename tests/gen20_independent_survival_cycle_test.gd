@@ -90,6 +90,12 @@ func _run() -> void:
 	assert(int(reloaded_pond.get("fresh_water_stock")) == saved_water_stock, "Freshwater depletion must persist across world reload")
 	assert(int(reloaded_fruit_tree.get("fruit_stock")) == saved_fruit_stock, "Fruit depletion must persist across world reload")
 
+	var player: Node3D = get_nodes_in_group("player")[0] as Node3D
+	player.global_position = reloaded_pond.global_position
+	assert(str(reloaded_pond.call("get_interaction_prompt", player)) == "COLLECT FRESH WATER", "The shared player interaction must explain the freshwater action")
+	assert(bool(reloaded_pond.call("interact", player)), "The player must collect freshwater through the shared interaction contract")
+	assert(int(player.get_node("ActorResources").call("get_count", "water")) == 1, "Player-collected freshwater must enter player inventory")
+
 	print("PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption, recovery and resource persistence")
 	reloaded_world.queue_free()
 	await process_frame
