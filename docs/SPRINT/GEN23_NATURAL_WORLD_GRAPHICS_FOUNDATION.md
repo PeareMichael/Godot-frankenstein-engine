@@ -2,7 +2,7 @@
 **Sprint:** 70-minute Advanced Combo Sprint  
 **Branch:** `feature/gen23-natural-world-graphics-foundation`  
 **Parent:** Gen22 development branch; Gen16 remains the accepted baseline.  
-**Status:** In progress.
+**Status:** CI delivery complete; owner-device acceptance pending.
 
 ## Mission
 Replace the simple geometric presentation with a richer natural environment while establishing a graphics foundation that can scale into future terrain, vegetation, weather, ecosystems, structures and character presentation. Preserve the existing simulation and all established gameplay.
@@ -33,3 +33,14 @@ Replace the simple geometric presentation with a richer natural environment whil
 
 ## Boundaries
 No merge, production signing, release, publication, deployment or owner-device installation. Keep Gen16 as accepted baseline. Do not remove or weaken tests to obtain a green result. CI export does not imply physical-device acceptance.
+
+
+## Gen 23 closeout evidence
+
+- Godot 4.8 regression: PR run 53206768313 — success; push run 53206762888 — success.
+- Android export, signature, package metadata, model contents and artifact upload: run 53206603607 — success.
+- Package version 0.23.0 / code 24; APK size 301,757,337 bytes.
+- APK SHA-256: `87899bf9db851f30e1f0cbf75081ce7e573c02904bdc4708051d0b19298c462d`.
+- Artifact ID 18428981000: https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53206603607/artifacts/18428981000
+- Headless startup observations: playable core ~113–114 ms, decoration ~13 ms, total ~140–141 ms; 323 scene nodes, 47 batched tree canopies, 520 ground-cover instances. These do not establish device FPS or thermal performance.
+- Physical-device visual inspection, frame-rate/thermal testing and owner acceptance remain outstanding. Gen16 remains accepted baseline.
