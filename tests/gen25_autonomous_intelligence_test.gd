@@ -22,6 +22,8 @@ func _run() -> void:
 	var follow_up: Dictionary = language.interpret("Tell me more", "fresh water")
 	assert(follow_up.get("is_follow_up", false), "Short follow-ups should be detected")
 	assert(follow_up.get("topic") == "fresh water", "Follow-ups should inherit the previous topic")
+	var compound: Dictionary = language.interpret("What are you doing and how are you feeling?")
+	assert(compound.get("parts", []).size() == 2, "Compound questions should be separated into independently answerable parts")
 
 	var brain_script = load("res://scripts/frank_cognitive_core.gd")
 	assert(brain_script != null, "Cognitive core must load")
