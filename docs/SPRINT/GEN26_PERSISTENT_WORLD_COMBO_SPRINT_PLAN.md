@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Active — implementation and regression phase; fresh exact-head APK build is the next delivery gate. Sprint started 2027-01-01 23:07 UTC.  
+**Status:** Active — implementation and regression phase passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
@@ -24,7 +24,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 70/100 points (70%)
+## Live evidence ledger — 75/100 points (75%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
@@ -33,22 +33,22 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 | Crash-safe persistence, migration and recovery | 10/14 | CI verified temp snapshot promotion, previous-valid backup recovery, rejection of incomplete snapshots, and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit migration testing and interrupted-promotion fault injection remain open. |
 | Offline elapsed-time accounting and catch-up | 18/25 | CI verified UTC elapsed-time calculation, clock-rollback rejection, real passive survival-model advancement, equivalent 5-second versus uninterrupted passive steps, persisted remaining debt and the 300-second per-launch budget. Force-close/relaunch and no-double-application integration tests remain open. |
 | Frank live thinking/activity mechanic | 7/9 | CI verified real action-state labels, Idle, and Thinking only during active asynchronous response generation; state and task timers round-trip. The synchronous autonomous decision-selection phase is not separately surfaced, and the full action-transition matrix remains open. |
-| Practical mobile HUD improvement | 5/14 | Activity-first heading, live Food/Water/Energy/Health values and visible urgent warning are connected to actual simulation state. Godot import/main-scene regression passes; narrow portrait viewport/clipping and touch-usability acceptance still need a dedicated UI test and device check. |
-| Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and dedicated Gen26 persistence/recovery/catch-up tests. Fresh exact-head APK build and artifact verification remain outstanding. |
+| Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel stays clear of top controls; all D-pad/action touch targets stay within viewport; D-pad does not overlap GRAB; actual activity, Thinking and urgent needs render. Physical-device usability remains unverified. |
+| Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and both Gen26 persistence and portrait-HUD tests. Fresh exact-head APK build and artifact verification remain outstanding. |
 
-**Verified total: 70/100 (70%).** Evidence: [successful Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53216025973), tested commit `ac45131b39be105b98041e7e9de7106101ec40ca`. No APK or device acceptance is claimed.
+**Verified total: 75/100 (75%).** Evidence: [successful Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53216935328), tested implementation commit `f4caaf0dac86d7184de53f5b66b5b3fb38a1031f`. No exact-head APK or device acceptance is claimed.
 
 ### Verified implementation
 
-- `scripts/gen26_world_persistence.gd` implements schema validation, atomic-style temporary write/validate/promote, previous-save backup, fail-closed corruption handling, UTC timestamp and world-time accounting, bounded 5-second passive-survival catch-up, persistent debt and clock rollback protection.
+- `scripts/gen26_world_persistence.gd` implements schema validation, temporary write/validate/promote, previous-save backup, fail-closed corruption handling, UTC timestamp and world-time accounting, bounded 5-second passive-survival catch-up, persistent debt and clock rollback protection.
 - Snapshot includes Frank's position, needs, condition, traits, memories, world facts, learned facts, inventory, cognition, survival model, RNG state, activity/task timers and target; it also captures the existing durable world-object registry and natural-resource positions/state.
 - Gen19's immediate resource registry remains authoritative where it has newer resource-depletion entries; Gen26 snapshot values fill missing entries rather than overwriting newer values.
-- Catch-up is deliberately conservative: it advances only the existing passive survival model. It does not simulate autonomous movement, decisions, gathering, learning, memories, resource regrowth or world events.
+- Catch-up advances only the existing passive survival model. It does not simulate autonomous movement, decisions, gathering, learning, memories, resource regrowth or world events.
 - The per-launch processing budget is 300 simulated seconds. Remaining debt is stored separately from the latest wall-clock checkpoint and is not discarded by normal autosaves.
 - `scripts/main.gd` integrates the manager after the world and Frank are created.
-- `scripts/autonomous_resident.gd` and `scripts/touch_hud.gd` expose genuine asynchronous Thinking state and activity labels from the resident's actual state. The main heading is now the activity, not Frank's static name; his identity remains in the existing in-world identity and chat/details surface.
-- Mobile HUD shows live needs and a visible urgent warning. Portrait-layout/device acceptance remains unverified.
-- Android export metadata is `0.26.0` / version code `27`; the dedicated Gen26 APK workflow exists but the latest-head build has not yet been run.
+- `scripts/autonomous_resident.gd` and `scripts/touch_hud.gd` expose genuine asynchronous Thinking state and activity labels from the resident's actual state. The main heading is the activity, not Frank's static name; his identity remains in the existing in-world identity and chat/details surface.
+- Mobile HUD shows live needs and urgent warnings. The 360×720 portrait layout uses compact D-pad geometry and smaller joystick bounds; the dedicated HUD test passes.
+- Android export metadata is `0.26.0` / version code `27`; the dedicated Gen26 APK workflow exists. An earlier APK pipeline run passed on an older sprint commit; the exact-head build is still outstanding.
 
 ## Work allocation — 100 evidence-weighted points
 
@@ -162,7 +162,8 @@ Treat the HUD as a functional observation and control surface:
 - [ ] Activity labels follow real action transitions and remain stable during each action.
 - [ ] Activity survives save/load and is reconciled after offline catch-up.
 - [ ] Urgent needs/condition are glanceable; secondary information is compact.
-- [ ] Touch controls are usable on a small portrait screen; no overlap, clipping or inert controls.
+- [x] Automated 360×720 portrait geometry: touch targets remain in bounds and D-pad/action controls do not overlap.
+- [ ] Physical-device touch usability and clipping acceptance.
 - [ ] No invented metrics, task progress or false action claims.
 
 ### Regression and APK
