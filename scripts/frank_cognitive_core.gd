@@ -411,32 +411,32 @@ func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULT
 		if not raw is Dictionary:
 			continue
 		var record: Dictionary = raw
-		var searchable := str(fact_id) + " " + str(record.get("topic", "")) + " " + str(record.get("kind", "")) + " " + str(record.get("explanation", "")) + " " + str(record.get("name", ""))
-		var score := _retrieval_score(query_tokens, _retrieval_tokens(searchable))
-		if score <= 0.0:
+		var fact_searchable := str(fact_id) + " " + str(record.get("topic", "")) + " " + str(record.get("kind", "")) + " " + str(record.get("explanation", "")) + " " + str(record.get("name", ""))
+		var fact_score := _retrieval_score(query_tokens, _retrieval_tokens(fact_searchable))
+		if fact_score <= 0.0:
 			continue
 		ranked.append({
 			"id": str(fact_id),
-			"detail": searchable.strip_edges().left(240),
+			"detail": fact_searchable.strip_edges().left(240),
 			"source": str(record.get("source", "unknown")),
 			"confidence": clampf(float(record.get("confidence", 0.0)), 0.0, 1.0),
 			"status": str(record.get("status", "unknown")),
-			"relevance": score,
+			"relevance": fact_score,
 			"evidence_type": "knowledge"
 		})
 	for index in range(experiences.size()):
 		var experience: Dictionary = experiences[index]
-		var searchable := str(experience.get("action", "")) + " " + str(experience.get("expected", "")) + " " + str(experience.get("actual", ""))
-		var score := _retrieval_score(query_tokens, _retrieval_tokens(searchable))
-		if score <= 0.0:
+		var experience_searchable := str(experience.get("action", "")) + " " + str(experience.get("expected", "")) + " " + str(experience.get("actual", ""))
+		var experience_score := _retrieval_score(query_tokens, _retrieval_tokens(experience_searchable))
+		if experience_score <= 0.0:
 			continue
 		ranked.append({
 			"id": "experience:%d" % index,
-			"detail": searchable.strip_edges().left(240),
+			"detail": experience_searchable.strip_edges().left(240),
 			"source": "personal_experience",
 			"confidence": 0.9 if str(experience.get("outcome", "")) == "success" else 0.65,
 			"status": str(experience.get("outcome", "inconclusive")),
-			"relevance": score,
+			"relevance": experience_score,
 			"evidence_type": "experience"
 		})
 	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
