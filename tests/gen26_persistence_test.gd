@@ -1,6 +1,9 @@
 extends SceneTree
 ## Gen26 snapshot round-trip, validation, recovery, pending-debt and activity tests.
 
+class FakeWorldStateManager extends Node:
+	var _object_states: Dictionary = {}
+
 class FakeResident extends Node3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
@@ -42,6 +45,10 @@ func _run() -> void:
 	assert(manager_script != null, "Gen26 persistence manager must load")
 	var frank := FakeResident.new()
 	root.add_child(frank)
+	var world_registry := FakeWorldStateManager.new()
+	world_registry._object_states = {"pond": {"fresh_water_stock": 18}}
+	world_registry.add_to_group("world_state_manager")
+	root.add_child(world_registry)
 	var manager := Node.new()
 	manager.set_script(manager_script)
 	root.add_child(manager)
@@ -66,7 +73,9 @@ func _run() -> void:
 	frank.hunger = 1.0
 	frank.state = "sleep"
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
+	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
 	manager.call("_apply_snapshot", restored)
+	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
 	assert(frank._memories.size() == 1 and frank._world_facts.has("pond"), "Snapshot must retain episodic memory and observed world facts")
