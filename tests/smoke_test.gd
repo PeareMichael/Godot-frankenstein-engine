@@ -23,6 +23,14 @@ func _run() -> void:
 	assert(collision_mesh != null and collision_mesh.get_faces().size() >= 20000, "Walkable collision must contain the generated island surface")
 	var terrain_mesh := island.get_node("ProceduralIslandMesh") as MeshInstance3D
 	assert(terrain_mesh != null and terrain_mesh.mesh != null, "Procedural island mesh must exist")
+	var terrain_material := terrain_mesh.material_override as StandardMaterial3D
+	assert(terrain_material != null and terrain_material.albedo_texture is NoiseTexture2D, "Gen23 terrain must use procedural surface variation without external assets")
+	var terrain_noise_texture := terrain_material.albedo_texture as NoiseTexture2D
+	assert(terrain_noise_texture.noise is FastNoiseLite, "Gen23 terrain surface variation must use a seeded FastNoiseLite source")
+	var gen23_cover := world.get_node_or_null("Gen23GraphicsFoundation/Gen23BatchedGroundCover") as MultiMeshInstance3D
+	assert(gen23_cover != null and gen23_cover.multimesh != null, "Gen23 natural ground cover must be batched")
+	assert(gen23_cover.multimesh.visible_instance_count >= 400, "Gen23 ground cover must populate the playable interior")
+	assert(gen23_cover.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Decorative ground cover must not add shadow-map cost")
 	assert(terrain_mesh.mesh.get_aabb().size.x >= 80.0 and terrain_mesh.mesh.get_aabb().size.x <= 88.0 and terrain_mesh.mesh.get_aabb().size.z >= 76.0 and terrain_mesh.mesh.get_aabb().size.z <= 86.0, "Irregular island bounds must measure approximately 84 m across")
 	assert(world.get_node_or_null("SurroundingOcean") != null, "Surrounding ocean must exist")
 	assert(world.get_node_or_null("DeepWaterRecovery") is Area3D, "Deep water must have a player recovery boundary")
