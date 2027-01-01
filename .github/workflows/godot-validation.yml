@@ -17,6 +17,7 @@ on:
       - feature/gen21-embodied-intelligence-avatar-rebuild
       - feature/gen22-advanced-intelligence-communication
       - feature/gen23-natural-world-graphics-foundation
+      - feature/gen24-mobile-world-quality
   pull_request:
     paths:
       - "project.godot"

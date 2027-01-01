@@ -69,6 +69,10 @@ func _run() -> void:
 	assert(decorative_trees.size() >= 12, "Island must have a meaningful population of correctly scaled trees")
 	var batched_canopies := world.get_node_or_null("Gen23BatchedTreeCanopies") as MultiMeshInstance3D
 	assert(batched_canopies != null and batched_canopies.multimesh.visible_instance_count == decorative_trees.size(), "Decorative tree canopies must be batched without losing tree population")
+	var gen24_mobile_decorations := world.find_children("*", "MeshInstance3D", true, false).filter(func(item): return item.is_in_group("gen24_mobile_decorations"))
+	assert(gen24_mobile_decorations.size() >= 70, "Gen24 must apply the mobile decoration policy to the natural-world decorative meshes")
+	for decorative_mesh in gen24_mobile_decorations:
+		assert((decorative_mesh as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Gen24 decorative meshes must not each submit real-time shadows")
 	var first_tree := decorative_trees[0] as Node3D
 	assert(first_tree.get_child_count() == 1, "Tree trunk remains addressable while the canopy is shared in a separate batch")
 	var tree_trunk_mesh := first_tree.get_child(0) as MeshInstance3D
@@ -147,7 +151,7 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=24") and export_config.contains("version/name=\"0.23.0\""), "Gen 23 Android package metadata must match the new installable build")
+	assert(export_config.contains("version/code=25") and export_config.contains("version/name=\"0.24.0\""), "Gen 24 Android package metadata must match the new installable build")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")

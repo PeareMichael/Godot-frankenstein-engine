@@ -352,6 +352,12 @@ func _build_surface_life() -> void:
 	add_child(canopies)
 	print("GEN23 GRAPHICS: decorative_tree_canopies_batched=%d" % tree_count)
 
+func _configure_gen24_mobile_decoration(mesh_instance: MeshInstance3D) -> void:
+	# Small decorative meshes do not cast individual real-time shadows on the mobile path.
+	# This keeps the sun shadow map focused on gameplay-relevant geometry.
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.add_to_group("gen24_mobile_decorations")
+
 func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_material: Material, crown_batch: MultiMesh, crown_index: int) -> void:
 	var tree := Node3D.new()
 	tree.name = "IslandTree"
@@ -367,6 +373,7 @@ func _add_decorative_tree(point: Vector2, rng: RandomNumberGenerator, trunk_mate
 	trunk.mesh = trunk_mesh
 	trunk.position.y = trunk_height * 0.5
 	trunk.material_override = trunk_material
+	_configure_gen24_mobile_decoration(trunk)
 	tree.add_child(trunk)
 	add_child(tree)
 	var crown_radius := rng.randf_range(1.65, 2.15)
@@ -382,6 +389,7 @@ func _add_decorative_bush(point: Vector2, rng: RandomNumberGenerator, material: 
 	mesh.height = mesh.radius * 1.55
 	bush.mesh = mesh
 	bush.material_override = material
+	_configure_gen24_mobile_decoration(bush)
 	bush.position = Vector3(point.x, _terrain_height(point) + mesh.height * 0.42, point.y)
 	add_child(bush)
 
@@ -393,6 +401,7 @@ func _add_decorative_rock(point: Vector2, rng: RandomNumberGenerator, material: 
 	mesh.height = mesh.radius * 1.25
 	rock.mesh = mesh
 	rock.material_override = material
+	_configure_gen24_mobile_decoration(rock)
 	rock.position = Vector3(point.x, _terrain_height(point) + mesh.height * 0.32, point.y)
 	rock.scale = Vector3(rng.randf_range(1.0, 1.7), rng.randf_range(0.7, 1.0), rng.randf_range(0.8, 1.4))
 	add_child(rock)
@@ -404,6 +413,7 @@ func _add_ground_plant(point: Vector2, _rng: RandomNumberGenerator, material: Ma
 	mesh.size = Vector3(0.48, 0.62, 0.38)
 	plant.mesh = mesh
 	plant.material_override = material
+	_configure_gen24_mobile_decoration(plant)
 	plant.position = Vector3(point.x, _terrain_height(point) + 0.25, point.y)
 	add_child(plant)
 

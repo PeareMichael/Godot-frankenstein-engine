@@ -1,9 +1,9 @@
-name: Gen 23 Android APK
+name: Gen 24 Android APK
 
 on:
   push:
     branches:
-      - feature/gen23-natural-world-graphics-foundation
+      - feature/gen24-mobile-world-quality
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
@@ -22,7 +22,7 @@ on:
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/android-apk.yml"
-      - "docs/SPRINT/GEN23_ANDROID_APK_BUILD_REQUEST.md"
+      - "docs/SPRINT/GEN24_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
 permissions:
@@ -30,11 +30,11 @@ permissions:
 
 jobs:
   android-apk:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen23-apk]'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen24-apk]'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Check out Gen 23
+      - name: Check out Gen 24
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -109,27 +109,27 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
 
-      - name: Export signed Gen 23 APK
+      - name: Export signed Gen 24 APK
         run: |
           mkdir -p build/android
           set +e
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen23-Godot-Frankenstein-Engine.apk > build/android/godot-export.log 2>&1
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen24-Godot-Frankenstein-Engine.apk > build/android/godot-export.log 2>&1
           export_status=$?
           set -e
           cat build/android/godot-export.log
-          test -s build/android/Gen23-Godot-Frankenstein-Engine.apk
+          test -s build/android/Gen24-Godot-Frankenstein-Engine.apk
           if [ "$export_status" -ne 0 ]; then
             grep -q "Build complete." build/android/godot-export.log
             echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
           fi
 
-      - name: Verify Gen 23 APK contents, model integrity and signature
+      - name: Verify Gen 24 APK contents, model integrity and signature
         run: |
           set -euo pipefail
-          APK="build/android/Gen23-Godot-Frankenstein-Engine.apk"
+          APK="build/android/Gen24-Godot-Frankenstein-Engine.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
-          grep -q "versionCode='24' versionName='0.23.0'" build/android/apk-badging.txt
+          grep -q "versionCode='25' versionName='0.24.0'" build/android/apk-badging.txt
           unzip -Z1 "$APK" > build/android/apk-contents.txt
           grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm" build/android/apk-contents.txt
           grep -Fx "lib/arm64-v8a/liblitertlm_jni.so" build/android/apk-contents.txt
@@ -137,15 +137,15 @@ jobs:
           unzip -p "$APK" assets/models/SmolLM2_135M_Instruct.litertlm | sha256sum | tee build/android/apk-model-sha256.txt
           grep -q "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37" build/android/apk-model-sha256.txt
           stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
-          sha256sum "$APK" | tee build/android/Gen23-Godot-Frankenstein-Engine.apk.sha256
+          sha256sum "$APK" | tee build/android/Gen24-Godot-Frankenstein-Engine.apk.sha256
 
-      - name: Upload installable Gen 23 Android APK
+      - name: Upload installable Gen 24 Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Gen23-Godot-Frankenstein-Engine-Android
+          name: Gen24-Godot-Frankenstein-Engine-Android
           path: |
-            build/android/Gen23-Godot-Frankenstein-Engine.apk
-            build/android/Gen23-Godot-Frankenstein-Engine.apk.sha256
+            build/android/Gen24-Godot-Frankenstein-Engine.apk
+            build/android/Gen24-Godot-Frankenstein-Engine.apk.sha256
             build/android/apk-badging.txt
             build/android/apk-contents.txt
             build/android/apk-model-sha256.txt
@@ -153,4 +153,4 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# [build-gen23-apk] Trigger the dedicated Gen23 Android packaging workflow.
+# [build-gen24-apk] Trigger the dedicated Gen24 Android packaging workflow.
