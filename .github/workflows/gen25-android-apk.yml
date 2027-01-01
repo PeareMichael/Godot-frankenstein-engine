@@ -155,4 +155,4 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# [build-gen25-apk] Trigger the dedicated Gen25 Android packaging workflow.
+# [build-gen25-apk] Trigger the dedicated Gen25 Android packaging workflow from the current sprint head.
