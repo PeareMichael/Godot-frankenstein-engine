@@ -42,6 +42,13 @@ func _run() -> void:
 	var causal_evidence: Array = brain.retrieve_relevant_evidence("Why does sleep restore stamina?", 3)
 	assert(not causal_evidence.is_empty(), "Relevant causal learning should be retrievable")
 	assert(causal_evidence[0].get("evidence_type") == "causal_relation", "Causal evidence should retain its evidence type")
+	var context_script = load("res://scripts/frank_prompt_context.gd")
+	assert(context_script != null, "Grounded provider context builder must load")
+	var context_builder = context_script.new()
+	var provider_context: Dictionary = context_builder.build_context(brain, {"hunger": 80.0, "hydration": 75.0, "stamina": 60.0, "survival_status": "alive", "current_activity": "rest"}, "Why does sleep restore stamina?")
+	assert(not provider_context.get("relevant_evidence", []).is_empty(), "Optional model context should include query-relevant evidence")
+	assert(JSON.stringify(provider_context).length() <= 1800, "Query-relevant context must remain bounded")
+
 
 	# Exercise the integrated resident message path and player-taught evidence.
 	var memory_file := ProjectSettings.globalize_path("user://frankenstein_memory_gen19.cfg")
