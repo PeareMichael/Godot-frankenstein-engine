@@ -55,7 +55,8 @@ func interpret(message: String, previous_topic: String = "") -> Dictionary:
 		"intent": intent,
 		"topic": topic,
 		"is_follow_up": is_follow_up,
-		"has_topic": not topic.is_empty()
+		"has_topic": not topic.is_empty(),
+		"parts": _extract_question_parts(normalized)
 	}
 
 func _extract_topic(normalized: String) -> String:
@@ -73,3 +74,21 @@ func _extract_topic(normalized: String) -> String:
 		return normalized.substr(about_index + 7).strip_edges()
 	var words := tokenize(normalized)
 	return " ".join(PackedStringArray(words)).strip_edges()
+
+
+func _extract_question_parts(normalized: String) -> Array[String]:
+	for conjunction in [" and ", "; "]:
+		var split_at := normalized.find(conjunction)
+		if split_at < 1:
+			continue
+		var left := normalized.substr(0, split_at).strip_edges()
+		var right := normalized.substr(split_at + conjunction.length()).strip_edges()
+		if _looks_like_question_start(right):
+			return [left, right]
+	return [normalized]
+
+func _looks_like_question_start(value: String) -> bool:
+	for prefix in ["what ", "why ", "how ", "where ", "when ", "who ", "which ", "can you ", "could you ", "tell me ", "explain "]:
+		if value.begins_with(prefix):
+			return true
+	return false
