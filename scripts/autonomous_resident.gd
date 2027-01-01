@@ -237,8 +237,8 @@ func _process(delta: float) -> void:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
 			_knows_sleep_restores_stamina = true
-				_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
-				_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
+			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
+			_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
 			_remember("I learned through experience that sleeping restores five percent of my stamina. I should seek sleep before becoming exhausted.")
