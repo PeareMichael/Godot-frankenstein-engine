@@ -178,6 +178,18 @@ func _build_island() -> void:
 	terrain_material.albedo_color = Color.WHITE
 	terrain_material.roughness = 1.0
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# World-space noise adds subtle soil/grass variation without external texture assets.
+	var terrain_noise := FastNoiseLite.new()
+	terrain_noise.seed = TERRAIN_SEED + 23
+	terrain_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	terrain_noise.frequency = 0.075
+	terrain_noise.fractal_octaves = 3
+	var terrain_texture := NoiseTexture2D.new()
+	terrain_texture.width = 256
+	terrain_texture.height = 256
+	terrain_texture.seamless = true
+	terrain_texture.noise = terrain_noise
+	terrain_material.albedo_texture = terrain_texture
 	mesh_instance.material_override = terrain_material
 	island.add_child(mesh_instance)
 	_build_coastal_cliff(island, vertices)
@@ -247,8 +259,11 @@ func _add_terrain_triangle(tool: SurfaceTool, faces: PackedVector3Array, a: Vect
 	elif centre.y > 1.75:
 		color = Color(0.34, 0.56, 0.29)
 	tool.set_color(color)
+	tool.set_uv(Vector2(a.x * 0.12, a.z * 0.12))
 	tool.add_vertex(a)
+	tool.set_uv(Vector2(b.x * 0.12, b.z * 0.12))
 	tool.add_vertex(b)
+	tool.set_uv(Vector2(c.x * 0.12, c.z * 0.12))
 	tool.add_vertex(c)
 	faces.append(a)
 	faces.append(b)
