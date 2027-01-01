@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Prepared; awaiting owner instruction to start implementation.  
+**Status:** Active — implementation sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
@@ -23,6 +23,20 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - Do not claim completion from code presence alone: every acceptance point requires a test, workflow result, artifact or clearly recorded inspection.
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
+
+## Live evidence ledger — 8/100 points (8%)
+
+| Workstream | Verified points | Evidence |
+|---|---:|---|
+| Gen25 architecture reconnaissance and integration map | 8/8 | Inspected `main.gd`, `autonomous_resident.gd`, `world_state_manager.gd`, `actor_resources.gd`, `survival_capability_model.gd`, `touch_hud.gd`, Gen25 tests and Android/validation workflows. Existing persistence is split between Frank's ConfigFile memory, object registry and interactable state; survival is deterministic through `survival_capability_model.advance`; resident action state is `state`; HUD currently shows inventory only. Existing object save is direct/non-atomic. |
+| Authoritative world snapshot and schema | 0/20 | Not yet implemented. |
+| Crash-safe persistence, migration and recovery | 0/14 | Not yet implemented. |
+| Offline elapsed-time accounting and catch-up | 0/25 | Not yet implemented. |
+| Frank live thinking/activity mechanic | 0/9 | Not yet implemented. |
+| Practical mobile HUD improvement | 0/14 | Not yet implemented. |
+| Integration, regression, Android build and evidence | 0/10 | Not yet implemented. |
+
+**Verified total: 8/100 (8%).** Time guides are not completion evidence.
 
 ## Work allocation — 100 evidence-weighted points
 
