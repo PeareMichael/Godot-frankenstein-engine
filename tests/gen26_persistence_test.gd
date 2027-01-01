@@ -50,6 +50,7 @@ func _run() -> void:
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
 	assert(not bool(manager.call("_is_valid_snapshot", {"actor_id": "incomplete"})), "Incomplete snapshots must fail schema validation")
+	frank._survival_model = load("res://scripts/survival_capability_model.gd").new()
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
@@ -64,13 +65,27 @@ func _run() -> void:
 	frank.is_thinking = true
 	assert(manager.call("get_activity_label") == "Thinking…", "Thinking label must only appear during a real active response")
 	frank.is_thinking = false
+	var initial_hunger := frank.hunger
+	manager.set("_pending_catch_up_seconds", 10.0)
+	manager.set("_last_catch_up_wall_unix", Time.get_unix_time_from_system())
+	manager.set("_catch_up_seconds_this_launch", 0.0)
+	manager.set("_catching_up", true)
+	frank.set_process(false)
+	frank.set_physics_process(false)
+	manager.call("_advance_one_chunk")
+	var first_chunk_hunger := frank.hunger
+	assert(first_chunk_hunger < initial_hunger, "Offline catch-up must advance the real passive survival model")
+	assert(float(manager.get("_pending_catch_up_seconds")) > 4.0 and float(manager.get("_pending_catch_up_seconds")) < 6.0, "Catch-up must checkpoint its remaining elapsed-time debt after a bounded chunk")
+	manager.call("_advance_one_chunk")
+	assert(not bool(manager.get("_catching_up")) and float(manager.get("_pending_catch_up_seconds")) <= 0.5, "Catch-up must complete without retaining already simulated debt")
+	assert(frank.hunger < first_chunk_hunger, "Successive deterministic chunks must advance survival needs again")
 	var primary := FileAccess.open("user://gen26_world_snapshot.cfg", FileAccess.WRITE)
 	assert(primary != null, "Primary snapshot must be writable for corruption test")
 	primary.store_string("deliberately truncated")
 	primary.close()
 	var backup_recovery: Dictionary = manager.call("_load_valid_snapshot")
 	assert(not backup_recovery.is_empty(), "A corrupt primary must recover the previous valid backup")
-	assert(is_equal_approx(float(backup_recovery.get("hunger", 0.0)), 76.0), "Backup recovery must return the last known-good snapshot")
+	assert(float(backup_recovery.get("hunger", 100.0)) < initial_hunger, "Backup recovery must return the last known-good post-catch-up snapshot")
 	manager.call("_apply_snapshot", backup_recovery)
 	manager.set("_pending_catch_up_seconds", 20.0)
 	manager.set("_catch_up_seconds_this_launch", 300.0)
