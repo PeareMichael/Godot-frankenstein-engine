@@ -5,6 +5,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	# Isolate the first world, then verify its resource snapshot survives reload.
+	for save_path in ["user://frankenstein_world_gen19.cfg", "user://frankenstein_memory_gen19.cfg"]:
+		if FileAccess.file_exists(save_path):
+			assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path)) == OK, "Gen20 test must clear stale persistence before its fresh-world check")
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	assert(packed_scene != null, "The natural starting world must load")
 	var world := packed_scene.instantiate()
@@ -36,7 +40,8 @@ func _run() -> void:
 	frank.call("_move_to_resource_target", "inland_pond", "collect_water")
 	assert(str(frank.get("state")) == "collect_water", "Frank must switch from travel to collection within reach")
 	frank.call("_process", 0.1)
-	assert(int(inventory.call("get_count", "water")) == 1, "Collected freshwater must enter Frank's inventory")
+	assert(int(inventory.call("get_count", "water")) == 1, "Collected freshwater must enter Frank inventory")
+	assert(int(pond.get("fresh_water_stock")) == 23, "Collecting water must deplete the natural freshwater source")
 	assert(str(frank.get("state")) == "drink", "Frank must choose to drink carried water")
 	frank.hydration = 20.0
 	frank.call("_process", 1.1)
@@ -70,7 +75,22 @@ func _run() -> void:
 	frank.call("_process", 2.1)
 	assert(float(frank.energy) > 10.0, "Sleeping on natural ground must restore stamina")
 
-	print("PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption and recovery")
+	var saved_fruit_stock := int(fruit_tree.get("fruit_stock"))
+	var saved_water_stock := int(pond.get("fresh_water_stock"))
 	world.queue_free()
+	await process_frame
+
+	var reloaded_world := packed_scene.instantiate()
+	root.add_child(reloaded_world)
+	await process_frame
+	await process_frame
+	await process_frame
+	var reloaded_pond := reloaded_world.get_node("InlandPond")
+	var reloaded_fruit_tree := reloaded_world.get_node("FruitTree")
+	assert(int(reloaded_pond.get("fresh_water_stock")) == saved_water_stock, "Freshwater depletion must persist across world reload")
+	assert(int(reloaded_fruit_tree.get("fruit_stock")) == saved_fruit_stock, "Fruit depletion must persist across world reload")
+
+	print("PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption, recovery and resource persistence")
+	reloaded_world.queue_free()
 	await process_frame
 	quit()
