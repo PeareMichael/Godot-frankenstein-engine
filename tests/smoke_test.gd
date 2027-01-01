@@ -474,6 +474,24 @@ func _run() -> void:
 	var natural_materials := get_nodes_in_group("natural_resources")
 	assert(natural_materials.size() >= 4, "The world must provide natural sticks and stones")
 	resident.global_position = Vector3(-4.0, 1.05, 3.3)
+	# Stabilise the first wood/stone pair so this physics-backed regression is
+	# deterministic even when earlier smoke-test actions have disturbed props.
+	var nearby_stick: RigidBody3D = null
+	var nearby_stone: RigidBody3D = null
+	for material_candidate in natural_materials:
+		if str(material_candidate.get_meta("material_kind", "")) == "wood" and nearby_stick == null:
+			nearby_stick = material_candidate as RigidBody3D
+		elif str(material_candidate.get_meta("material_kind", "")) == "stone" and nearby_stone == null:
+			nearby_stone = material_candidate as RigidBody3D
+	assert(nearby_stick != null and nearby_stone != null, "A deterministic wood and stone pair must be available")
+	nearby_stick.global_position = resident.global_position + Vector3(0.6, 0.0, 0.0)
+	nearby_stone.global_position = resident.global_position + Vector3(1.2, 0.0, 0.0)
+	nearby_stick.linear_velocity = Vector3.ZERO
+	nearby_stone.linear_velocity = Vector3.ZERO
+	nearby_stick.angular_velocity = Vector3.ZERO
+	nearby_stone.angular_velocity = Vector3.ZERO
+	nearby_stick.sleeping = true
+	nearby_stone.sleeping = true
 	resident.call("_scan_world")
 	for material_candidate in world.get_tree().get_nodes_in_group("natural_resources"):
 		var candidate_observation: Dictionary = material_candidate.call("get_observation", resident)
