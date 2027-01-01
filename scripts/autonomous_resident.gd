@@ -897,7 +897,7 @@ func _make_contextual_reply(message: String) -> String:
 		if topic.is_empty():
 			return "Which subject do you mean? I want to make sure I answer the right question."
 		return str(_cognitive_core.call("answer_knowledge_question", topic))
-	if lower.begins_with("what is ") or lower.begins_with("what does ") or lower.begins_with("define "):
+	if (lower.begins_with("what is ") and not lower.contains("inventory")) or lower.begins_with("what does ") or lower.begins_with("define "):
 		var word := lower.trim_prefix("what is ").trim_prefix("what does ").trim_prefix("define ").strip_edges()
 		var learned_meaning := str(_cognitive_core.call("explain_word", word))
 		if not learned_meaning.is_empty():
