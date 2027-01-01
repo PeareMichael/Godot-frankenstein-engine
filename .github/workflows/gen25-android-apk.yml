@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/gen25-frank-conversation-repair
+      - feature/gen25-consolidated-working-baseline
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
@@ -24,7 +25,7 @@ on:
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/gen25-android-apk.yml"
-      - "docs/SPRINT/GEN24_ANDROID_APK_BUILD_REQUEST.md"
+      - "docs/SPRINT/GEN25_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
 permissions:
