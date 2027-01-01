@@ -439,6 +439,35 @@ func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULT
 			"relevance": experience_score,
 			"evidence_type": "experience"
 		})
+	for item in working_memory:
+		var memory_detail := str(item.get("id", "")) + " " + str(item.get("detail", ""))
+		var memory_score := _retrieval_score(query_tokens, _retrieval_tokens(memory_detail))
+		if memory_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "working:" + str(item.get("id", "")),
+			"detail": memory_detail.strip_edges().left(240),
+			"source": "working_memory",
+			"confidence": clampf(float(item.get("importance", 0.5)), 0.0, 1.0),
+			"status": "remembered",
+			"relevance": memory_score,
+			"evidence_type": "working_memory"
+		})
+	for turn_index in range(dialogue_history.size()):
+		var turn: Dictionary = dialogue_history[turn_index]
+		var dialogue_detail := str(turn.get("topic", "")) + " " + str(turn.get("user_text", "")) + " " + str(turn.get("response", ""))
+		var dialogue_score := _retrieval_score(query_tokens, _retrieval_tokens(dialogue_detail))
+		if dialogue_score <= 0.0:
+			continue
+		ranked.append({
+			"id": "dialogue:%d" % turn_index,
+			"detail": dialogue_detail.strip_edges().left(240),
+			"source": "dialogue_memory",
+			"confidence": 0.7,
+			"status": "remembered",
+			"relevance": dialogue_score,
+			"evidence_type": "dialogue_memory"
+		})
 	for rule_key in causal_rules:
 		var rule: Dictionary = causal_rules[rule_key]
 		var causal_detail := str(rule.get("cause", "")) + " leads to " + str(rule.get("effect", ""))
