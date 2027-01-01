@@ -26,18 +26,22 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	root.size = Vector2i(360, 720)
+	var test_viewport := SubViewport.new()
+	test_viewport.size = Vector2i(360, 720)
+	test_viewport.disable_3d = true
+	test_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(test_viewport)
 	var settings := ConfigFile.new()
 	settings.set_value("controls", "movement_mode", "dpad")
 	assert(settings.save("user://settings.cfg") == OK, "Portrait HUD test must configure D-pad controls")
 	var frank := FakeResident.new()
 	frank.add_to_group("frankenstein_resident")
-	root.add_child(frank)
+	test_viewport.add_child(frank)
 	var player := FakePlayer.new()
-	root.add_child(player)
+	test_viewport.add_child(player)
 	var hud_script = load("res://scripts/touch_hud.gd")
 	var hud: CanvasLayer = hud_script.new()
-	root.add_child(hud)
+	test_viewport.add_child(hud)
 	hud.call("setup", player)
 	await process_frame
 	var ui_root: Control = hud.get_node("TouchRoot")
@@ -49,7 +53,7 @@ func _run() -> void:
 	var dpad_right: Control = ui_root.get_node("Movement_move_right")
 	var grab_button: Control = ui_root.get_node("Action_GRAB")
 	assert(dpad_right.get_global_rect().end.x <= grab_button.get_global_rect().position.x, "Right D-pad must not overlap the GRAB action target")
-	print("HUD_TEST root=", root.size, " viewport=", get_root().get_viewport().get_visible_rect())
+	print("HUD_TEST viewport=", test_viewport.get_visible_rect())
 	for button in get_nodes_in_group("touch_movement_button") + get_nodes_in_group("touch_action_button"):
 		var rect := (button as Control).get_global_rect()
 		print("HUD_TEST button=", button.name, " rect=", rect)
