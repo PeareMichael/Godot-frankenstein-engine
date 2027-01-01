@@ -44,8 +44,8 @@ func _run() -> void:
 	var manager_script = load("res://scripts/gen26_world_persistence.gd")
 	assert(manager_script != null, "Gen26 persistence manager must load")
 	var frank := FakeResident.new()
-	frank._memories = [{"event": "legacy_gen25_memory", "summary": "Loaded before Gen26 manager startup"}]
-	frank._world_facts = {"legacy_river": {"kind": "water"}}
+	frank._memories = [{"event": "test memory"}, {"event": "legacy_gen25_memory", "summary": "Loaded before Gen26 manager startup"}]
+	frank._world_facts = {"pond": {"kind": "water"}, "legacy_river": {"kind": "water"}}
 	frank._learned_facts = {"legacy_tool": "known"}
 	root.add_child(frank)
 	var world_registry := FakeWorldStateManager.new()
@@ -61,7 +61,7 @@ func _run() -> void:
 	var imported_legacy := ConfigFile.new()
 	assert(imported_legacy.load("user://gen26_world_snapshot.cfg") == OK, "First Gen26 snapshot must be readable")
 	var imported_resident: Dictionary = imported_legacy.get_value("world", "resident", {})
-	assert(imported_resident.get("memories", []).size() == 1 and imported_resident.get("world_facts", {}).has("legacy_river") and imported_resident.get("learned_facts", {}).has("legacy_tool"), "First Gen26 snapshot must import already-loaded Gen25 memories, world facts and learning")
+	assert(imported_resident.get("memories", []).size() == 2 and imported_resident.get("world_facts", {}).has("legacy_river") and imported_resident.get("learned_facts", {}).has("legacy_tool"), "First Gen26 snapshot must import already-loaded Gen25 memories, world facts and learning")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
 	var activity_labels := {
 		"idle": "Idle",
@@ -113,7 +113,7 @@ func _run() -> void:
 	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
-	assert(frank._memories.size() == 1 and frank._world_facts.has("pond"), "Snapshot must retain episodic memory and observed world facts")
+	assert(frank._memories.size() == 2 and frank._world_facts.has("pond") and frank._world_facts.has("legacy_river"), "Snapshot must retain episodic memory and observed world facts")
 	assert(is_equal_approx(frank._explore_clock, 2.0), "Snapshot must retain active task timing")
 	frank.is_thinking = true
 	assert(manager.call("get_activity_label") == "Thinking…", "Thinking label must only appear during a real active response")
