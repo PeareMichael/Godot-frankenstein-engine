@@ -68,5 +68,12 @@ func _run() -> void:
 	frank.state = "eat"
 	hud.call("_update_frank_status")
 	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Eating", "Activity heading must update when Frank changes actions")
+	frank.is_thinking = true
+	frank.state = "dead"
+	hud.call("_update_frank_status")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Dead", "A terminal death state must not be hidden by a transient Thinking flag")
+	frank.state = "unconscious"
+	hud.call("_update_frank_status")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Unconscious", "An unconscious state must remain visible while dialogue is pending")
 	print("PASS: Gen26 portrait HUD fit, non-overlapping touch targets, live activity and urgent needs")
 	quit()
