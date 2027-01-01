@@ -86,6 +86,31 @@ func predict_effect(cause: String, minimum_confidence: float = 0.55) -> Dictiona
 				best = rule.duplicate(true)
 	return best
 
+func generalize_causal_effect(new_cause: String, minimum_confidence: float = 0.5) -> Dictionary:
+	var new_tokens := new_cause.strip_edges().to_lower().split(" ", false)
+	var best: Dictionary = {}
+	var best_overlap := 0
+	for key in causal_rules:
+		var rule: Dictionary = causal_rules[key]
+		var confidence := float(rule.get("confidence", 0.0))
+		if confidence < minimum_confidence:
+			continue
+		var known_tokens := str(rule.get("cause", "")).split(" ", false)
+		var overlap := 0
+		for token in new_tokens:
+			if token.length() >= 4 and token in known_tokens:
+				overlap += 1
+		if overlap > best_overlap or (overlap == best_overlap and overlap > 0 and confidence > float(best.get("confidence", 0.0))):
+			best_overlap = overlap
+			best = rule.duplicate(true)
+	if best.is_empty():
+		return {}
+	best["confidence"] = clampf(float(best.get("confidence", 0.0)) * 0.8, 0.0, 1.0)
+	best["generalized_from"] = str(best.get("cause", ""))
+	best["applied_to"] = new_cause.strip_edges()
+	best["is_generalization"] = true
+	return best if float(best["confidence"]) >= minimum_confidence else {}
+
 func create_goal_plan(goal: String, steps: Array) -> bool:
 	var clean_goal := goal.strip_edges().left(100)
 	if clean_goal.is_empty() or steps.is_empty():
