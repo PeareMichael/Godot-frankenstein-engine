@@ -16,6 +16,7 @@ on:
       - feature/gen20-independent-survival-cycle
       - feature/gen21-embodied-intelligence-avatar-rebuild
       - feature/gen22-advanced-intelligence-communication
+      - feature/gen23-natural-world-graphics-foundation
   pull_request:
     paths:
       - "project.godot"
@@ -151,3 +152,13 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility plus grounded Frank dialogue" /tmp/gen22-intelligence.log
+
+      - name: Verify Gen 23 deterministic graphics foundation
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen23_graphics_foundation_test.gd --quit-after 120 2>&1 | tee /tmp/gen23-graphics.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen23-graphics.log; then
+            echo "Gen 23 graphics foundation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen23 deterministic ground-cover placement, MultiMesh batching and presentation-only isolation" /tmp/gen23-graphics.log
