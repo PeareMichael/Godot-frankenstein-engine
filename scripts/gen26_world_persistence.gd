@@ -42,6 +42,10 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_snapshot()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		# Background time is another offline interval; reload the committed
+		# snapshot and resume bounded catch-up before Frank acts again.
+		_restore_and_resume()
 
 func _restore_and_resume() -> void:
 	if not is_instance_valid(resident):
