@@ -120,7 +120,7 @@ func collect_fresh_water(actor: Node) -> bool:
 	return true
 
 func interact(actor: Node) -> bool:
-	if interaction_kind == "pond_fishing" and can_collect_fresh_water(actor):
+	if interaction_kind == "pond_fishing" and not can_interact(actor) and can_collect_fresh_water(actor):
 		return collect_fresh_water(actor)
 	if not can_interact(actor):
 		return false
