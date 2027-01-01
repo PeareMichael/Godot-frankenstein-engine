@@ -27,6 +27,7 @@ var _language_provider: Variant
 var _language_understanding: Variant
 var _language_request_id := 0
 var _active_language_request_id := 0
+var is_thinking := false
 var _last_player_message := ""
 var _last_dialogue_topic := ""
 signal local_language_response_ready(request_id: int, response: String)
@@ -852,11 +853,15 @@ func receive_player_message(message: String) -> String:
 		_language_request_id += 1
 		_active_language_request_id = _language_request_id
 		_last_player_message = cleaned
+		is_thinking = true
 		_language_provider.call("generate_async", _active_language_request_id, cleaned, build_local_ai_context(), self)
 	return reply
 
 func _on_local_language_response(request_id: int, response: String, provider_id: String) -> void:
-	if request_id != _active_language_request_id or not _is_grounded_language_response(response):
+	if request_id != _active_language_request_id:
+		return
+	is_thinking = false
+	if not _is_grounded_language_response(response):
 		return
 	_cognitive_core.call("remember_dialogue", _last_player_message, _last_dialogue_topic, response)
 	# The optional model may enrich wording only when its content overlaps Frank's evidence.
@@ -866,6 +871,7 @@ func _on_local_language_response(request_id: int, response: String, provider_id:
 func _on_local_language_failure(request_id: int, reason: String) -> void:
 	if request_id != _active_language_request_id:
 		return
+	is_thinking = false
 	local_language_generation_failed.emit(request_id, reason)
 
 func build_local_ai_context() -> Dictionary:
