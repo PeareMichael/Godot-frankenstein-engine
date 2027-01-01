@@ -6,7 +6,15 @@ func _initialize() -> void:
 
 func _run() -> void:
 	# Isolate the first world, then verify its resource snapshot survives reload.
-	for save_path in ["user://frankenstein_world_gen19.cfg", "user://frankenstein_memory_gen19.cfg"]:
+	# Gen26 owns an additional world snapshot; clear all related files so this
+	# Gen20-only regression starts from a genuinely fresh Gen19 resource registry.
+	for save_path in [
+		"user://frankenstein_world_gen19.cfg",
+		"user://frankenstein_memory_gen19.cfg",
+		"user://gen26_world_snapshot.cfg",
+		"user://gen26_world_snapshot.tmp",
+		"user://gen26_world_snapshot.bak"
+	]:
 		if FileAccess.file_exists(save_path):
 			assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path)) == OK, "Gen20 test must clear stale persistence before its fresh-world check")
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
