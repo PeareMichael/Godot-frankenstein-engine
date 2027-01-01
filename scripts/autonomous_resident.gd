@@ -59,6 +59,7 @@ var _speech_bubble: Label3D
 var _speech_time := 0.0
 var _scan_clock := 1.25
 var _think_clock := 0.0
+var _reflection_clock := 0.0
 var _eat_clock := 0.0
 var _save_clock := 0.0
 var _explore_clock := 0.0
@@ -181,6 +182,11 @@ func _process(delta: float) -> void:
 	if _think_clock >= 0.5:
 		_think_clock = 0.0
 		_choose_goal()
+	_reflection_clock += delta
+	if _reflection_clock >= 15.0:
+		_reflection_clock = 0.0
+		var reflection: Dictionary = _cognitive_core.call("reflect")
+		_cognitive_core.call("remember_working_item", "self_reflection", "I have " + str(reflection.get("known_facts", 0)) + " grounded facts and " + str(reflection.get("uncertain_facts", 0)) + " uncertain facts. Next I should " + str(reflection.get("next_step", "observe more")), 0.45)
 	if state == "approach_object":
 		_move_to_manipulable_object()
 	elif state == "carry_object":
@@ -210,6 +216,7 @@ func _process(delta: float) -> void:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
 				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
+				_cognitive_core.call("learn_causal_relation", "drink fresh water", "hydration restoration", "observed", 0.9)
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
 				hydration = minf(100.0, hydration + float(water_definition.get("hydration_restore", WATER_RESTORE)))
 				state = "idle"
@@ -230,7 +237,8 @@ func _process(delta: float) -> void:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
 			_knows_sleep_restores_stamina = true
-			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
+				_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
+				_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
 			_remember("I learned through experience that sleeping restores five percent of my stamina. I should seek sleep before becoming exhausted.")
@@ -243,6 +251,7 @@ func _process(delta: float) -> void:
 			var food_item := _best_food_item()
 			if not food_item.is_empty() and bool(_resources.call("consume", food_item)):
 				_cognitive_core.call("record_experience", "seek_food", "restore hunger", "ate " + food_item, "success")
+				_cognitive_core.call("learn_causal_relation", "eat " + food_item, "hunger restoration", "observed", 0.9)
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
@@ -289,6 +298,7 @@ func _scan_world() -> void:
 		var fact := {"kind": str(observation.get("kind", "unknown")), "position": candidate.global_position, "distance": distance, "available": bool(observation.get("available", false)), "observed_at": Time.get_ticks_msec()}
 		_world_facts[fact_id] = fact
 		_cognitive_core.call("observe_fact", fact_id, fact, "observed", 0.9)
+		_cognitive_core.call("remember_working_item", fact_id, str(fact.get("kind", "unknown")) + " observed nearby", 0.55 if bool(fact.get("available", false)) else 0.35)
 		seen += 1
 	var now := Time.get_ticks_msec()
 	for fact_id in _world_facts.keys():
@@ -313,7 +323,9 @@ func _choose_goal() -> void:
 	for priority in priorities:
 		var action_name := "seek_" + str(priority["need"])
 		priority["score"] = _cognitive_core.call("evaluate_action", action_name, 100.0 - float(priority["seconds"]))
-	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": str(priorities[0]["need"]) if not priorities.is_empty() else state, "observed_facts": _world_facts.size()})
+	var current_goal := str(priorities[0]["need"]) if not priorities.is_empty() else state
+	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()})
+	_cognitive_core.call("remember_working_item", "active_goal", current_goal.replace("_", " "), 0.95)
 	for priority in priorities:
 		priority["action"] = "seek_" + str(priority.get("need", ""))
 	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5))})
