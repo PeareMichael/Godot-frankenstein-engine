@@ -119,7 +119,7 @@ jobs:
           export_status=$?
           set -e
           cat build/android/godot-export.log
-          test -s build/android/Gen24-Godot-Frankenstein-Engine.apk
+          test -s build/android/Gen25-Godot-Frankenstein-Engine.apk
           if [ "$export_status" -ne 0 ]; then
             grep -q "Build complete." build/android/godot-export.log
             echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
@@ -128,7 +128,7 @@ jobs:
       - name: Verify Gen 25 APK contents, model integrity and signature
         run: |
           set -euo pipefail
-          APK="build/android/Gen24-Godot-Frankenstein-Engine.apk"
+          APK="build/android/Gen25-Godot-Frankenstein-Engine.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
           grep -q "versionCode='26' versionName='0.25.0'" build/android/apk-badging.txt
@@ -139,15 +139,15 @@ jobs:
           unzip -p "$APK" assets/models/SmolLM2_135M_Instruct.litertlm | sha256sum | tee build/android/apk-model-sha256.txt
           grep -q "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37" build/android/apk-model-sha256.txt
           stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
-          sha256sum "$APK" | tee build/android/Gen24-Godot-Frankenstein-Engine.apk.sha256
+          sha256sum "$APK" | tee build/android/Gen25-Godot-Frankenstein-Engine.apk.sha256
 
       - name: Upload installable Gen 25 Android APK
         uses: actions/upload-artifact@v4
         with:
           name: Gen25-Godot-Frankenstein-Engine-Android
           path: |
-            build/android/Gen24-Godot-Frankenstein-Engine.apk
-            build/android/Gen24-Godot-Frankenstein-Engine.apk.sha256
+            build/android/Gen25-Godot-Frankenstein-Engine.apk
+            build/android/Gen25-Godot-Frankenstein-Engine.apk.sha256
             build/android/apk-badging.txt
             build/android/apk-contents.txt
             build/android/apk-model-sha256.txt
