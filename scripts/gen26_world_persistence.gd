@@ -60,13 +60,14 @@ func _restore_and_resume() -> void:
 	if resident.get("is_thinking") != null:
 		resident.set("is_thinking", false)
 	var now := Time.get_unix_time_from_system()
-	if now < _last_accounted_unix:
+	var elapsed := _safe_elapsed_seconds(now, _last_accounted_unix)
+	if elapsed < 0.0:
 		last_diagnostic = "clock_rollback_detected_no_negative_progression"
 		_pending_catch_up_seconds = 0.0
 		_last_accounted_unix = now
 		save_snapshot()
 		return
-	_pending_catch_up_seconds += now - _last_accounted_unix
+	_pending_catch_up_seconds += elapsed
 	_last_accounted_unix = now
 	_last_catch_up_wall_unix = now
 	_catch_up_seconds_this_launch = 0.0
@@ -318,6 +319,11 @@ func _apply_snapshot(data: Dictionary) -> void:
 	if rng != null and int(data.get("rng_state", 0)) != 0:
 		rng.set("state", int(data["rng_state"]))
 
+func _safe_elapsed_seconds(now_unix: float, saved_unix: float) -> float:
+	if not is_finite(now_unix) or not is_finite(saved_unix) or saved_unix <= 0.0 or now_unix < saved_unix:
+		return -1.0
+	return maxf(0.0, now_unix - saved_unix)
+
 func _load_valid_snapshot() -> Dictionary:
 	_primary_invalid = false
 	_recovery_blocked = false
@@ -329,10 +335,13 @@ func _load_valid_snapshot() -> Dictionary:
 		if version < 1 or version > SCHEMA_VERSION:
 			continue
 		var data: Variant = config.get_value("world", "resident", {})
-		if data is Dictionary and _is_valid_snapshot(data):
-			_last_accounted_unix = maxf(0.0, float(config.get_value("meta", "last_accounted_unix", 0.0)))
-			_world_time_seconds = maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
-			_pending_catch_up_seconds = maxf(0.0, float(config.get_value("meta", "pending_catch_up_seconds", 0.0)))
+		var saved_unix := float(config.get_value("meta", "last_accounted_unix", 0.0))
+		var saved_world_time := float(config.get_value("meta", "world_time_seconds", 0.0))
+		var saved_pending := float(config.get_value("meta", "pending_catch_up_seconds", 0.0))
+		if data is Dictionary and _is_valid_snapshot(data) and is_finite(saved_unix) and saved_unix > 0.0 and is_finite(saved_world_time) and saved_world_time >= 0.0 and is_finite(saved_pending) and saved_pending >= 0.0 and saved_pending <= 315360000.0:
+			_last_accounted_unix = saved_unix
+			_world_time_seconds = saved_world_time
+			_pending_catch_up_seconds = saved_pending
 			if path == BACKUP_PATH:
 				_primary_invalid = true
 				last_diagnostic = "primary_save_invalid_restored_from_backup"
