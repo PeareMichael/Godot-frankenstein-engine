@@ -70,6 +70,12 @@ func _run() -> void:
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
+	var interrupted_temp := FileAccess.open("user://gen26_world_snapshot.tmp", FileAccess.WRITE)
+	assert(interrupted_temp != null, "Interrupted temporary-write simulation must be writable")
+	interrupted_temp.store_string("partially written snapshot")
+	interrupted_temp.close()
+	var primary_after_interruption: Dictionary = manager.call("_load_valid_snapshot")
+	assert(is_equal_approx(float(primary_after_interruption.get("hunger", 0.0)), 18.0), "An interrupted temporary write must never replace the previous valid primary snapshot")
 	frank.hunger = 1.0
 	frank.state = "sleep"
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
@@ -162,5 +168,5 @@ func _run() -> void:
 	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
 	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
-	print("PASS: Gen26 snapshot round-trip, schema validation, activity, backup recovery, catch-up, force-close resume and corruption protection")
+	print("PASS: Gen26 snapshot round-trip, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close resume and corruption protection")
 	quit()
