@@ -1,3 +1,4 @@
+# Gen25 final regression checkpoint: compound dialogue, memory retrieval and conservative grounding.
 extends SceneTree
 
 func _initialize() -> void:
