@@ -1,5 +1,5 @@
 name: Godot 4.8 validation
-# Gen 14 social-learning validation plus Gen 13/12/11/10/9/8/7 regression validation.
+# Full inherited Godot 4.8 regression suite for the active Gen13–Gen25 development line.
 
 on:
   workflow_dispatch:
@@ -18,6 +18,8 @@ on:
       - feature/gen22-advanced-intelligence-communication
       - feature/gen23-natural-world-graphics-foundation
       - feature/gen24-mobile-world-quality
+      - feature/gen25-frank-conversation-repair
+      - feature/gen25-consolidated-working-baseline
   pull_request:
     paths:
       - "project.godot"
