@@ -52,7 +52,7 @@ func build_ground_cover(instance_count: int = DEFAULT_INSTANCE_COUNT) -> int:
 		var transform := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale_factor, scale_factor, scale_factor)), Vector3(point.x, height + 0.13, point.y))
 		multimesh.set_instance_transform(accepted, transform)
 		accepted += 1
-	multimesh.instance_count = accepted
+	multimesh.visible_instance_count = accepted
 	var cover := MultiMeshInstance3D.new()
 	cover.name = "Gen23BatchedGroundCover"
 	cover.multimesh = multimesh
