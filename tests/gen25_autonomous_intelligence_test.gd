@@ -1,0 +1,42 @@
+extends SceneTree
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var language_script = load("res://scripts/frank_language_understanding.gd")
+	assert(language_script != null, "Gen25 language understanding layer must load")
+	var language = language_script.new()
+
+	var direct: Dictionary = language.interpret("What do you know about fresh water?")
+	var paraphrase: Dictionary = language.interpret("Tell me about fresh water")
+	assert(direct.get("intent") == "information_question", "Question intent should be identified")
+	assert(str(direct.get("topic", "")).contains("fresh water"), "Topic extraction should preserve meaningful subject")
+	assert(str(paraphrase.get("topic", "")).contains("fresh water"), "Paraphrased questions should resolve to the same topic")
+
+	var why: Dictionary = language.interpret("Why does sleeping restore stamina?")
+	assert(why.get("intent") == "causal_explanation", "Why questions should be classified as causal explanations")
+	var how: Dictionary = language.interpret("How can I make a tool?")
+	assert(how.get("intent") == "procedural_explanation", "How questions should be classified as procedural explanations")
+
+	var follow_up: Dictionary = language.interpret("Tell me more", "fresh water")
+	assert(follow_up.get("is_follow_up", false), "Short follow-ups should be detected")
+	assert(follow_up.get("topic") == "fresh water", "Follow-ups should inherit the previous topic")
+
+	var brain_script = load("res://scripts/frank_cognitive_core.gd")
+	assert(brain_script != null, "Cognitive core must load")
+	var brain = brain_script.new()
+	brain.observe_fact("water:pond", {"topic": "fresh water", "kind": "pond", "explanation": "Fresh water was observed at the inland pond."}, "observed", 0.92)
+	brain.record_experience("collect water", "obtain fresh water", "collected fresh water from the pond", "success")
+	var evidence: Array = brain.retrieve_relevant_evidence("Where can I collect fresh water?", 3)
+	assert(not evidence.is_empty(), "Relevant evidence should be retrieved")
+	assert(evidence[0].has("source") and evidence[0].has("confidence") and evidence[0].has("relevance"), "Retrieved evidence must preserve provenance and confidence")
+	assert(evidence[0].get("source") == "observed" or evidence[0].get("source") == "personal_experience", "Evidence should retain its original source")
+
+	var saved: Dictionary = brain.save_state()
+	var restored = brain_script.new()
+	restored.restore_state(saved)
+	assert(not restored.retrieve_relevant_evidence("fresh water pond", 3).is_empty(), "Evidence retrieval should survive cognitive save/reload")
+
+	print("PASS: Gen25 intent parsing, paraphrase topic extraction, why/how classification, follow-up resolution, evidence provenance and persistence")
+	quit()
