@@ -19,6 +19,7 @@ func _ready() -> void:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("restore_interactable"):
 		world_state_manager.call("restore_interactable", self)
+	call_deferred("_sync_stock_visuals")
 
 func _process(delta: float) -> void:
 	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
@@ -28,6 +29,7 @@ func _process(delta: float) -> void:
 		fruit_regrow_clock = 0.0
 		fruit_stock += 1
 		_show_one_stock_visual("VisibleFruit_")
+		_save_resource_state()
 
 func _resources_for(actor: Node) -> Node:
 	return actor.get_node_or_null("ActorResources") if actor != null else null
@@ -52,12 +54,14 @@ func can_interact(actor: Node) -> bool:
 func get_interaction_prompt(actor: Node) -> String:
 	var resources := _resources_for(actor)
 	if interaction_kind in ["fishing_spot", "pond_fishing"] and resources != null and not bool(resources.call("has_tool", "fishing_rod")):
+		if interaction_kind == "pond_fishing" and fresh_water_stock > 0:
+			return "COLLECT FRESH WATER"
 		return "NEED FISHING ROD"
 	if not can_interact(actor):
 		match interaction_kind:
 			"campfire": return "COOKING..." if is_cooking else "NEED RAW FISH"
 			"fishing_spot": return "FISHING..." if Time.get_ticks_msec() < available_at_msec else "UNAVAILABLE"
-			"pond_fishing": return "POND EMPTY"
+			"pond_fishing": return "POND EMPTY" if pond_fish_stock <= 0 else "FRESH WATER DEPLETED"
 			"fruit_tree": return "NO RIPE FRUIT"
 			"harvest_tree": return "DEPLETED" if depleted else "Unavailable"
 		return "Unavailable"
@@ -75,9 +79,8 @@ func get_observation(actor: Node) -> Dictionary:
 	var actions: Array[String] = []
 	if available:
 		actions.append("interact")
-	# Report the pond's water affordance before the actor reaches it. Range is
-	# enforced by can_collect_fresh_water/collect_fresh_water at action time;
-	# discovery must not depend on already standing beside the resource.
+	# Freshwater is an independently gatherable natural resource. Discovery is
+	# advertised at range; reach and finite stock are enforced on collection.
 	var water_available := interaction_kind == "pond_fishing" and fresh_water_stock > 0 and resources != null and int(resources.call("get_count", "water")) < 99
 	if water_available:
 		available = true
@@ -90,13 +93,14 @@ func get_observation(actor: Node) -> Dictionary:
 		"within_reach": can_collect_fresh_water(actor),
 		"remaining_hits": remaining_hits if interaction_kind == "harvest_tree" else 0,
 		"fruit_stock": fruit_stock if interaction_kind == "fruit_tree" else 0,
-		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,\n\t\t"water_stock": fresh_water_stock if interaction_kind == "pond_fishing" else 0,
+		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,
+		"water_stock": fresh_water_stock if interaction_kind == "pond_fishing" else 0,
 		"is_cooking": is_cooking,
 		"resources": resources.get("counts").duplicate(true) if resources != null else {}
 	}
 
 func can_collect_fresh_water(actor: Node) -> bool:
-	if interaction_kind != "pond_fishing" or actor == null or not actor is Node3D:
+	if interaction_kind != "pond_fishing" or fresh_water_stock <= 0 or actor == null or not actor is Node3D:
 		return false
 	var resources := _resources_for(actor)
 	if resources == null or not resources.has_method("add"):
@@ -109,7 +113,11 @@ func collect_fresh_water(actor: Node) -> bool:
 	if not can_collect_fresh_water(actor):
 		return false
 	var resources := _resources_for(actor)
-	return bool(resources.call("add", "water", 1))
+	if not bool(resources.call("add", "water", 1)):
+		return false
+	fresh_water_stock -= 1
+	_save_resource_state()
+	return true
 
 func interact(actor: Node) -> bool:
 	if not can_interact(actor):
@@ -124,11 +132,13 @@ func interact(actor: Node) -> bool:
 			pond_fish_stock -= 1
 			_hide_one_stock_visual("VisiblePondFish_")
 			resources.call("add", "raw_fish", 1)
+			_save_resource_state()
 			return true
 		"fruit_tree":
 			fruit_stock -= 1
 			_hide_one_stock_visual("VisibleFruit_")
 			resources.call("add", "fruit", 1)
+			_save_resource_state()
 			return true
 		"harvest_tree":
 			remaining_hits -= 1
@@ -138,6 +148,7 @@ func interact(actor: Node) -> bool:
 				for child in get_children():
 					if child is MeshInstance3D:
 						child.visible = false
+			_save_resource_state()
 			return true
 		"campfire":
 			if not bool(resources.call("remove", "raw_fish", 1)):
@@ -164,7 +175,6 @@ func _finish_cooking() -> void:
 		if resources != null:
 			resources.call("add", "cooked_fish", 1)
 
-
 func _hide_one_stock_visual(prefix: String) -> void:
 	for child in get_children():
 		if child is MeshInstance3D and child.name.begins_with(prefix) and child.visible:
@@ -176,4 +186,23 @@ func _show_one_stock_visual(prefix: String) -> void:
 		if child is MeshInstance3D and child.name.begins_with(prefix) and not child.visible:
 			child.visible = true
 			return
-\nfunc _save_resource_state() -> void:\n\tvar world_state_manager := get_tree().get_first_node_in_group("world_state_manager")\n\tif world_state_manager != null and world_state_manager.has_method("save_interactable"):\n\t\tworld_state_manager.call("save_interactable", self)\n
+
+func _sync_stock_visuals() -> void:
+	var fruit_index := 0
+	var fish_index := 0
+	for child in get_children():
+		if not child is MeshInstance3D:
+			continue
+		if child.name.begins_with("VisibleFruit_"):
+			child.visible = fruit_index < fruit_stock
+			fruit_index += 1
+		elif child.name.begins_with("VisiblePondFish_"):
+			child.visible = fish_index < pond_fish_stock
+			fish_index += 1
+		elif interaction_kind == "harvest_tree" and depleted:
+			child.visible = false
+
+func _save_resource_state() -> void:
+	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
+	if world_state_manager != null and world_state_manager.has_method("save_interactable"):
+		world_state_manager.call("save_interactable", self)
