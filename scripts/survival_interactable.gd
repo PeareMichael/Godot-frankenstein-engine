@@ -69,7 +69,11 @@ func get_observation(actor: Node) -> Dictionary:
 	var actions: Array[String] = []
 	if available:
 		actions.append("interact")
-	if interaction_kind == "pond_fishing" and can_collect_fresh_water(actor):
+	# Report the pond's water affordance before the actor reaches it. Range is
+	# enforced by can_collect_fresh_water/collect_fresh_water at action time;
+	# discovery must not depend on already standing beside the resource.
+	var water_available := interaction_kind == "pond_fishing" and resources != null and int(resources.call("get_count", "water")) < 99
+	if water_available:
 		available = true
 		actions.append("collect_water")
 	return {
@@ -77,6 +81,7 @@ func get_observation(actor: Node) -> Dictionary:
 		"kind": interaction_kind,
 		"available": available,
 		"actions": actions,
+		"within_reach": can_collect_fresh_water(actor),
 		"remaining_hits": remaining_hits if interaction_kind == "harvest_tree" else 0,
 		"fruit_stock": fruit_stock if interaction_kind == "fruit_tree" else 0,
 		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,
