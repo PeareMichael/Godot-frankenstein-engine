@@ -66,7 +66,7 @@ func _ready() -> void:
 	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
 	add_child(gen26_persistence)
 	gen26_persistence.add_to_group("gen26_world_persistence")
-	gen26_persistence.call("attach_resident", get_first_node_in_group("frankenstein_resident"))
+	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
