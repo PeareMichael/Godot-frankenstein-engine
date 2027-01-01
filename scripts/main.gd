@@ -758,3 +758,6 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 		var rig := player.get_node("CharacterVisual/HumanoidSkeleton") as Skeleton3D
 		var camera := player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 		print("GEN10 WORLD: radius=%.1f coastline=irregular terrain=%dx%d player_height=%.1f camera_far=%.1f starting_world=resource_only trees=%d" % [ISLAND_RADIUS, TERRAIN_RINGS, TERRAIN_SEGMENTS, PLAYER_HEIGHT, camera.far, get_tree().get_nodes_in_group("decorative_tree").size()])
+		var ground_cover := get_node_or_null("Gen23GraphicsFoundation/Gen23BatchedGroundCover") as MultiMeshInstance3D
+		var ground_cover_instances := ground_cover.multimesh.visible_instance_count if ground_cover != null and ground_cover.multimesh != null else 0
+		print("GEN23 GRAPHICS: renderer=gl_compatibility scene_nodes=%d decorative_tree_nodes=%d batched_ground_cover_instances=%d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group("decorative_tree").size(), ground_cover_instances])
