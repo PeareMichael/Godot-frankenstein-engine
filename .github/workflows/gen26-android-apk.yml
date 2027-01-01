@@ -27,7 +27,7 @@ on:
       - "scripts/natural_resource.gd"
       - "export_presets.cfg"
       - "project.godot"
-      - ".github/workflows/gen25-android-apk.yml"
+      - ".github/workflows/gen26-android-apk.yml"
       - "docs/SPRINT/GEN25_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
@@ -123,7 +123,7 @@ jobs:
           export_status=$?
           set -e
           cat build/android/godot-export.log
-          test -s build/android/Gen25-Godot-Frankenstein-Engine.apk
+          test -s build/android/Gen26-Godot-Frankenstein-Engine.apk
           if [ "$export_status" -ne 0 ]; then
             grep -q "Build complete." build/android/godot-export.log
             echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
@@ -132,7 +132,7 @@ jobs:
       - name: Verify Gen 25 APK contents, model integrity and signature
         run: |
           set -euo pipefail
-          APK="build/android/Gen25-Godot-Frankenstein-Engine.apk"
+          APK="build/android/Gen26-Godot-Frankenstein-Engine.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
           grep -q "versionCode='27' versionName='0.26.0'" build/android/apk-badging.txt
@@ -150,8 +150,8 @@ jobs:
         with:
           name: Gen26-Godot-Frankenstein-Engine-Android
           path: |
-            build/android/Gen25-Godot-Frankenstein-Engine.apk
-            build/android/Gen25-Godot-Frankenstein-Engine.apk.sha256
+            build/android/Gen26-Godot-Frankenstein-Engine.apk
+            build/android/Gen26-Godot-Frankenstein-Engine.apk.sha256
             build/android/apk-badging.txt
             build/android/apk-contents.txt
             build/android/apk-model-sha256.txt
@@ -159,4 +159,4 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# [build-gen25-apk] Trigger the dedicated Gen25 Android packaging workflow from the current sprint head.
+# [build-gen26-apk] Trigger the dedicated Gen26 Android packaging workflow from the current sprint head.
