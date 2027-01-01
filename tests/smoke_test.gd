@@ -67,7 +67,10 @@ func _run() -> void:
 
 	var decorative_trees := get_nodes_in_group("decorative_tree")
 	assert(decorative_trees.size() >= 12, "Island must have a meaningful population of correctly scaled trees")
+	var batched_canopies := world.get_node_or_null("Gen23BatchedTreeCanopies") as MultiMeshInstance3D
+	assert(batched_canopies != null and batched_canopies.multimesh.visible_instance_count == decorative_trees.size(), "Decorative tree canopies must be batched without losing tree population")
 	var first_tree := decorative_trees[0] as Node3D
+	assert(first_tree.get_child_count() == 1, "Tree trunk remains addressable while the canopy is shared in a separate batch")
 	var tree_trunk_mesh := first_tree.get_child(0) as MeshInstance3D
 	var tree_trunk := tree_trunk_mesh.mesh as CylinderMesh
 	assert(tree_trunk.height >= 3.0, "Decorative trees must be substantially taller than the player torso")
