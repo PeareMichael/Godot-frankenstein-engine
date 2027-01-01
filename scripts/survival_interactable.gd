@@ -13,6 +13,12 @@ var fruit_stock := 5
 var fruit_regrow_clock := 0.0
 const FRUIT_REGROW_INTERVAL := 45.0
 var pond_fish_stock := 6
+var fresh_water_stock := 24
+
+func _ready() -> void:
+	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
+	if world_state_manager != null and world_state_manager.has_method("restore_interactable"):
+		world_state_manager.call("restore_interactable", self)
 
 func _process(delta: float) -> void:
 	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
@@ -72,7 +78,7 @@ func get_observation(actor: Node) -> Dictionary:
 	# Report the pond's water affordance before the actor reaches it. Range is
 	# enforced by can_collect_fresh_water/collect_fresh_water at action time;
 	# discovery must not depend on already standing beside the resource.
-	var water_available := interaction_kind == "pond_fishing" and resources != null and int(resources.call("get_count", "water")) < 99
+	var water_available := interaction_kind == "pond_fishing" and fresh_water_stock > 0 and resources != null and int(resources.call("get_count", "water")) < 99
 	if water_available:
 		available = true
 		actions.append("collect_water")
@@ -84,7 +90,7 @@ func get_observation(actor: Node) -> Dictionary:
 		"within_reach": can_collect_fresh_water(actor),
 		"remaining_hits": remaining_hits if interaction_kind == "harvest_tree" else 0,
 		"fruit_stock": fruit_stock if interaction_kind == "fruit_tree" else 0,
-		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,
+		"fish_stock": pond_fish_stock if interaction_kind == "pond_fishing" else 0,\n\t\t"water_stock": fresh_water_stock if interaction_kind == "pond_fishing" else 0,
 		"is_cooking": is_cooking,
 		"resources": resources.get("counts").duplicate(true) if resources != null else {}
 	}
@@ -170,3 +176,4 @@ func _show_one_stock_visual(prefix: String) -> void:
 		if child is MeshInstance3D and child.name.begins_with(prefix) and not child.visible:
 			child.visible = true
 			return
+\nfunc _save_resource_state() -> void:\n\tvar world_state_manager := get_tree().get_first_node_in_group("world_state_manager")\n\tif world_state_manager != null and world_state_manager.has_method("save_interactable"):\n\t\tworld_state_manager.call("save_interactable", self)\n
