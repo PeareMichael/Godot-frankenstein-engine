@@ -1,0 +1,235 @@
+extends Node
+## Gen26 authoritative Frank snapshot and bounded client-side offline catch-up.
+## Offline policy is intentionally conservative: only passive survival needs advance.
+## No movement, gathering, decisions, learning, memories or world events are fabricated.
+
+const SAVE_PATH := "user://gen26_world_snapshot.cfg"
+const TEMP_PATH := "user://gen26_world_snapshot.tmp"
+const BACKUP_PATH := "user://gen26_world_snapshot.bak"
+const SCHEMA_VERSION := 1
+const CATCH_UP_STEP_SECONDS := 5.0
+const MAX_CATCH_UP_SECONDS_PER_LAUNCH := 300.0
+const AUTOSAVE_INTERVAL_SECONDS := 30.0
+
+var resident: Node
+var _last_accounted_unix := 0.0
+var _catch_up_target_unix := 0.0
+var _catch_up_seconds_this_launch := 0.0
+var _save_clock := 0.0
+var _catching_up := false
+var last_diagnostic := "new_world"
+
+func attach_resident(actor: Node) -> void:
+	resident = actor
+	call_deferred("_restore_and_resume")
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(resident):
+		return
+	if _catching_up:
+		_advance_one_chunk()
+		return
+	_save_clock += delta
+	if _save_clock >= AUTOSAVE_INTERVAL_SECONDS:
+		_save_clock = 0.0
+		save_snapshot()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_snapshot()
+
+func _restore_and_resume() -> void:
+	if not is_instance_valid(resident):
+		return
+	var loaded := _load_valid_snapshot()
+	if loaded.is_empty():
+		_last_accounted_unix = Time.get_unix_time_from_system()
+		save_snapshot()
+		last_diagnostic = "new_world_snapshot_created"
+		return
+	_apply_snapshot(loaded)
+	var now := Time.get_unix_time_from_system()
+	if now < _last_accounted_unix:
+		last_diagnostic = "clock_rollback_detected_no_negative_progression"
+		_last_accounted_unix = now
+		save_snapshot()
+		return
+	_catch_up_target_unix = now
+	_catch_up_seconds_this_launch = 0.0
+	_catching_up = _catch_up_target_unix - _last_accounted_unix > 0.5
+	if not _catching_up:
+		last_diagnostic = "world_resumed_no_offline_interval"
+		return
+	last_diagnostic = "offline_catch_up_active"
+	print("GEN26: offline_catch_up_seconds=%.2f policy=passive_survival_only" % (_catch_up_target_unix - _last_accounted_unix))
+
+func _advance_one_chunk() -> void:
+	if _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
+		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
+		_catching_up = false
+		return
+	var remaining := _catch_up_target_unix - _last_accounted_unix
+	if remaining <= 0.0:
+		_catching_up = false
+		last_diagnostic = "offline_catch_up_complete"
+		save_snapshot()
+		return
+	var step := minf(CATCH_UP_STEP_SECONDS, remaining)
+	var model: Variant = resident.get("_survival_model")
+	if model != null and resident.get("survival_status") != "dead":
+		var result: Dictionary = model.call("advance", step, float(resident.get("hunger")), float(resident.get("hydration")), float(resident.get("energy")), 0.0, false, false, false)
+		resident.set("hunger", float(result.get("hunger", resident.get("hunger"))))
+		resident.set("hydration", float(result.get("hydration", resident.get("hydration"))))
+		resident.set("energy", float(result.get("stamina", resident.get("energy"))))
+		resident.set("health", float(result.get("health", resident.get("health"))))
+	_last_accounted_unix += step
+	_catch_up_seconds_this_launch += step
+	# Commit actor state and accounted time together after every small chunk.
+	if not save_snapshot():
+		_catching_up = false
+		last_diagnostic = "catch_up_paused_save_failed_debt_not_advanced"
+		push_error("GEN26: catch-up stopped because its checkpoint could not be committed.")
+		return
+	if float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0:
+		if resident.has_method("_die_from_deprivation") and resident.get("survival_status") != "dead":
+			resident.call("_die_from_deprivation")
+	if _last_accounted_unix >= _catch_up_target_unix:
+		_catching_up = false
+		last_diagnostic = "offline_catch_up_complete"
+		print("GEN26: offline_catch_up_complete_seconds=%.2f" % _catch_up_seconds_this_launch)
+	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
+		_catching_up = false
+		last_diagnostic = "catch_up_budget_reached_remaining_debt_preserved"
+
+func save_snapshot() -> bool:
+	if not is_instance_valid(resident):
+		return false
+	if resident.has_method("_save_memory") and not bool(resident.call("_save_memory")):
+		push_error("GEN26: existing Frank cognition/memory save failed; snapshot not promoted.")
+		return false
+	var snapshot := _capture_snapshot()
+	var config := ConfigFile.new()
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("meta", "last_accounted_unix", _last_accounted_unix if _last_accounted_unix > 0.0 else Time.get_unix_time_from_system())
+	config.set_value("world", "resident", snapshot)
+	var error := config.save(TEMP_PATH)
+	if error != OK:
+		push_error("GEN26: temporary snapshot write failed: %s" % error_string(error))
+		return false
+	var validation := ConfigFile.new()
+	if validation.load(TEMP_PATH) != OK or int(validation.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		push_error("GEN26: temporary snapshot validation failed; existing save retained.")
+		return false
+	var checked: Variant = validation.get_value("world", "resident", {})
+	if not checked is Dictionary or str(checked.get("actor_id", "")) != str(resident.get("stable_actor_id")):
+		push_error("GEN26: temporary snapshot actor validation failed; existing save retained.")
+		return false
+	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
+	var absolute_temp := ProjectSettings.globalize_path(TEMP_PATH)
+	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
+	if FileAccess.file_exists(SAVE_PATH):
+		if FileAccess.file_exists(BACKUP_PATH):
+			DirAccess.remove_absolute(absolute_backup)
+		var backup_error := DirAccess.rename_absolute(absolute_save, absolute_backup)
+		if backup_error != OK:
+			push_error("GEN26: could not preserve previous valid snapshot: %s" % error_string(backup_error))
+			return false
+	var promote_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
+	if promote_error != OK:
+		if FileAccess.file_exists(BACKUP_PATH):
+			DirAccess.rename_absolute(absolute_backup, absolute_save)
+		push_error("GEN26: snapshot promotion failed: %s" % error_string(promote_error))
+		return false
+	_last_accounted_unix = float(validation.get_value("meta", "last_accounted_unix", _last_accounted_unix))
+	return true
+
+func _capture_snapshot() -> Dictionary:
+	var cognition: Variant = resident.get("_cognitive_core")
+	var survival: Variant = resident.get("_survival_model")
+	var resources: Variant = resident.get("_resources")
+	var rng: Variant = resident.get("_rng")
+	var data := {
+		"actor_id": str(resident.get("stable_actor_id")),
+		"position": resident.global_position,
+		"rotation": resident.global_rotation,
+		"state": str(resident.get("state")),
+		"survival_status": str(resident.get("survival_status")),
+		"hunger": float(resident.get("hunger")),
+		"hydration": float(resident.get("hydration")),
+		"energy": float(resident.get("energy")),
+		"health": float(resident.get("health")),
+		"curiosity": float(resident.get("curiosity")),
+		"traits": resident.get("traits").duplicate(true),
+		"player_name": str(resident.get("player_name")),
+		"inventory": resources.call("get_inventory_snapshot") if resources != null else {},
+		"cognition": cognition.call("save_state") if cognition != null else {},
+		"survival_model": survival.call("save_state") if survival != null else {},
+		"rng_state": int(rng.get("state")) if rng != null else 0,
+		"captured_unix": Time.get_unix_time_from_system()
+	}
+	return data
+
+func _apply_snapshot(data: Dictionary) -> void:
+	for key in ["hunger", "hydration", "energy", "health", "curiosity", "survival_status", "state", "player_name"]:
+		if data.has(key):
+			resident.set(key, data[key])
+	if data.get("position") is Vector3:
+		resident.global_position = data["position"]
+	if data.get("rotation") is Vector3:
+		resident.global_rotation = data["rotation"]
+	if data.get("traits") is Dictionary:
+		resident.set("traits", data["traits"].duplicate(true))
+	var resources: Variant = resident.get("_resources")
+	if resources != null and data.get("inventory") is Dictionary:
+		resources.call("restore_inventory_snapshot", data["inventory"])
+	var cognition: Variant = resident.get("_cognitive_core")
+	if cognition != null and data.get("cognition") is Dictionary:
+		cognition.call("restore_state", data["cognition"])
+	var survival: Variant = resident.get("_survival_model")
+	if survival != null and data.get("survival_model") is Dictionary:
+		survival.call("restore_state", data["survival_model"])
+	var rng: Variant = resident.get("_rng")
+	if rng != null and int(data.get("rng_state", 0)) != 0:
+		rng.set("state", int(data["rng_state"]))
+
+func _load_valid_snapshot() -> Dictionary:
+	for path in [SAVE_PATH, BACKUP_PATH]:
+		var config := ConfigFile.new()
+		if config.load(path) != OK:
+			continue
+		var version := int(config.get_value("meta", "schema_version", 0))
+		if version < 1 or version > SCHEMA_VERSION:
+			continue
+		var data: Variant = config.get_value("world", "resident", {})
+		if data is Dictionary and not str(data.get("actor_id", "")).is_empty():
+			_last_accounted_unix = maxf(0.0, float(config.get_value("meta", "last_accounted_unix", 0.0)))
+			if path == BACKUP_PATH:
+				last_diagnostic = "primary_save_invalid_restored_from_backup"
+				push_warning("GEN26: primary snapshot invalid; recovered previous verified snapshot.")
+			return data
+	return {}
+
+func get_activity_label() -> String:
+	if _catching_up:
+		return "Resuming world…"
+	if not is_instance_valid(resident):
+		return "Loading…"
+	var current := str(resident.get("state"))
+	if current == "idle":
+		return "Idle"
+	var labels := {
+		"approach_object": "Inspecting a resource",
+		"carry_object": "Moving an object",
+		"seek_food": "Searching for food",
+		"seek_water": "Searching for water",
+		"collect_water": "Collecting water",
+		"drink": "Drinking",
+		"seek_rest": "Finding a place to rest",
+		"sleep": "Sleeping",
+		"collect_food": "Gathering food",
+		"eat": "Eating",
+		"explore": "Exploring",
+		"rest": "Resting",
+		"approach_player": "Approaching you"
+	}
+	return str(labels.get(current, "Thinking…"))
