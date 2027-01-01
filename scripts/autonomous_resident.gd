@@ -797,6 +797,7 @@ func receive_teaching(topic: String, explanation: String) -> String:
 		return "Could you explain that again? I want to learn it properly."
 	_learned_facts[clean_topic] = clean_explanation
 	_cognitive_core.call("teach_fact", clean_topic, clean_explanation)
+	_cognitive_core.call("learn_word", clean_topic, clean_explanation, "taught")
 	while _learned_facts.size() > 32:
 		_learned_facts.erase(_learned_facts.keys()[0])
 	_remember("The player taught me about %s: %s" % [clean_topic, clean_explanation])
@@ -828,8 +829,6 @@ func receive_player_message(message: String) -> String:
 	var dialogue_topic := cleaned.to_lower().substr(knowledge_prefix.length()).trim_suffix("?").strip_edges() if cleaned.to_lower().begins_with(knowledge_prefix) else ""
 	_last_dialogue_topic = dialogue_topic
 	_cognitive_core.call("remember_dialogue", cleaned, dialogue_topic, reply)
-	if not player_name.is_empty() and not cleaned.to_lower().contains("my name"):
-		reply = "%s, %s" % [player_name, reply]
 	say(reply)
 	if _language_provider != null and bool(_language_provider.call("is_available")):
 		if _active_language_request_id > 0:
