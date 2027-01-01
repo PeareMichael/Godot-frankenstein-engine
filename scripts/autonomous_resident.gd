@@ -841,9 +841,10 @@ func receive_player_message(message: String) -> String:
 	return reply
 
 func _on_local_language_response(request_id: int, response: String, provider_id: String) -> void:
-	if request_id != _active_language_request_id or response.strip_edges().is_empty():
+	if request_id != _active_language_request_id or not _is_grounded_language_response(response):
 		return
 	_cognitive_core.call("remember_dialogue", _last_player_message, _last_dialogue_topic, response)
+	# The optional model may enrich wording only when its content overlaps Frank's evidence.
 	say(response)
 	local_language_response_ready.emit(request_id, response)
 
@@ -865,47 +866,95 @@ func build_local_ai_context() -> Dictionary:
 	})
 
 func _make_contextual_reply(message: String) -> String:
-	var follow_up := str(_cognitive_core.call("answer_follow_up", message))
+	var cleaned := message.strip_edges()
+	var lower := cleaned.to_lower().trim_suffix("?").trim_suffix("!").trim_suffix(".").strip_edges()
+	var follow_up := str(_cognitive_core.call("answer_follow_up", cleaned))
 	if not follow_up.is_empty():
 		return follow_up
-	var lower := message.to_lower()
-	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition"):
+	if lower in ["what did you learn", "what have you learned", "what did you discover", "what have you discovered", "what happened", "what did you do"]:
+		if _memories.is_empty():
+			return "I haven't experienced enough yet to give you a useful account. I'm still observing this place."
+		var recent: Array[String] = []
+		for index in range(maxi(0, _memories.size() - 3), _memories.size()):
+			recent.append(str(_memories[index].get("event", "")))
+		return "Recently, I've experienced this: " + "; ".join(recent) + ". Those are things I actually remember."
+	if lower.contains("what is my name") or lower.contains("do you know my name") or lower.contains("remember my name"):
+		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
+	if lower.contains("how do you feel") or lower.contains("how are you feeling") or lower.contains("what is your condition") or lower == "how are you":
 		return str(_survival_model.call("condition_summary", hunger, hydration, energy))
 	if lower.begins_with("what do you know about "):
-		var topic := message.substr("what do you know about ".length()).strip_edges().trim_suffix("?").to_lower()
+		var topic := cleaned.substr("what do you know about ".length()).trim_suffix("?").strip_edges().to_lower()
+		if topic.is_empty():
+			return "Which subject do you mean? I want to make sure I answer the right question."
 		return str(_cognitive_core.call("answer_knowledge_question", topic))
-	if lower.contains("sharpened stick") or lower.contains("what have you made"):
-		return "I experimented with a stone and a wooden stick and discovered how to make a sharpened stick." if bool(_resources.call("has_tool", "sharpened_stick")) else "I have not made a sharpened stick yet. I want to experiment with the materials around me."
-	if lower.contains("what is my name") or lower.contains("do you know my name"):
-		return "Your name is %s. I remembered it." % player_name if not player_name.is_empty() else "I don't know your name yet. What should I call you?"
+	if lower.begins_with("what is ") or lower.begins_with("what does ") or lower.begins_with("define "):
+		var word := lower.trim_prefix("what is ").trim_prefix("what does ").trim_prefix("define ").strip_edges()
+		var learned_meaning := str(_cognitive_core.call("explain_word", word))
+		if not learned_meaning.is_empty():
+			return "I learned that %s means %s" % [word, learned_meaning]
+		return str(_cognitive_core.call("answer_knowledge_question", word))
 	if lower.begins_with("what did you learn about ") or lower.contains("what did i teach"):
 		if _learned_facts.is_empty():
-			return "I haven't learned any lessons from you yet."
+			return "I haven't learned a lesson from you yet. You can teach me something and I'll try to connect it to what I experience."
 		var latest_topic: String = _learned_facts.keys().back()
-		return "You taught me about %s: %s" % [latest_topic, str(_learned_facts[latest_topic])]
-	if lower.contains("hello") or lower.contains("hi") or lower.contains("hey"):
-		return "Hello. I'm Frankenstein, though you can call me Frank."
+		return "The most recent thing you taught me was about %s: %s" % [latest_topic, str(_learned_facts[latest_topic])]
+	if lower.contains("sharpened stick") or lower.contains("what have you made"):
+		return "I experimented with a stone and a wooden stick and discovered how to make a sharpened stick." if bool(_resources.call("has_tool", "sharpened_stick")) else "I haven't made a sharpened stick. I could investigate whether the materials here can be shaped into a useful tool."
+	if lower.contains("hello") or lower == "hi" or lower == "hey":
+		return "Hello%s. What would you like to explore together?" % (", " + player_name if not player_name.is_empty() else "")
 	if lower.contains("your name") or lower.contains("who are you"):
-		return "My name is Frankenstein. Frank is fine."
+		return "I'm Frankenstein, though you can call me Frank. I'm learning about this world through what I observe and try."
 	if lower.contains("what are you doing") or lower.contains("what are you up to"):
-		return "I'm %s. I'm trying to understand this island." % state.replace("_", " ")
+		return "I'm %s. My current focus is to understand more about this island." % state.replace("_", " ")
 	if lower.contains("inventory") or lower.contains("carrying"):
 		return "I'm carrying %d fruit, %d fresh water, %d raw fish and %d cooked fish." % [int(_resources.call("get_count", "fruit")), int(_resources.call("get_count", "water")), int(_resources.call("get_count", "raw_fish")), int(_resources.call("get_count", "cooked_fish"))]
 	if lower.contains("hungry") or lower.contains("food") or lower.contains("eat"):
-		return "My hunger is %d%%. I need to find food before I pass out." % roundi(hunger)
+		return "My hunger is %d%%. %s" % [roundi(hunger), "I need to find food soon." if hunger < 45.0 else "I'm managing my hunger for now."]
 	if lower.contains("thirst") or lower.contains("water") or lower.contains("drink"):
-		return "My hydration is %d%%. Fresh water is at the inland pond." % roundi(hydration)
+		return "My hydration is %d%%. %s" % [roundi(hydration), "I need to find fresh water soon." if hydration < 45.0 else "I have enough water for now."]
 	if lower.contains("tired") or lower.contains("sleep") or lower.contains("stamina"):
-		return "My stamina is %d%%. Sleeping restores five percent, so I should rest before I collapse." % roundi(energy)
+		return "My stamina is %d%%. I learned from experience that sleeping restores it." % roundi(energy) if _knows_sleep_restores_stamina else "My stamina is %d%%. I haven't fully learned the best way to recover yet." % roundi(energy)
 	if lower.contains("remember") or lower.contains("memory"):
 		if _memories.is_empty():
-			return "I'm still learning about this place."
-		return "I remember: " + str(_memories.back().get("event", "exploring this island"))
-	if lower.contains("where") or lower.contains("around"):
-		return "I've noticed %d useful things nearby. I only know what I've observed." % _world_facts.size()
-	if lower.contains("how are you"):
-		return "Hunger %d%%, hydration %d%% and stamina %d%%. I'm learning to keep myself alive." % [roundi(hunger), roundi(hydration), roundi(energy)]
-	return "I heard you say: %s. I'm still learning, so I won't pretend to know more than I do." % message.left(72)
+			return "I don't have a clear memory to share yet."
+		return "One thing I remember is: " + str(_memories.back().get("event", "exploring this island"))
+	if lower.contains("where") or lower.contains("around") or lower.contains("nearby"):
+		return "I've recorded %d observations about my surroundings. I can only describe what I've actually noticed." % _world_facts.size()
+	if lower.begins_with("why ") or lower.begins_with("how ") or lower.begins_with("can you explain"):
+		return "I want to answer accurately, but I don't yet have enough evidence about that. Could you tell me which part you mean, or show me what you're referring to?"
+	var matched_topics: Array[String] = []
+	for fact_id in _cognitive_core.knowledge:
+		var record: Dictionary = _cognitive_core.knowledge[fact_id]
+		var topic := str(record.get("topic", fact_id)).to_lower()
+		if topic.length() >= 3 and lower.contains(topic):
+			matched_topics.append(topic)
+	if not matched_topics.is_empty():
+		return str(_cognitive_core.call("answer_knowledge_question", matched_topics[0]))
+	return "I understand you're asking about '%s', but I don't know enough to answer reliably yet. Could you explain which part you mean? I don't want to invent an answer." % cleaned.left(90)
+
+func _is_grounded_language_response(response: String) -> bool:
+	var candidate := response.strip_edges()
+	if candidate.is_empty() or candidate.length() > 420:
+		return false
+	var evidence := (_last_player_message + " " + str(_cognitive_core.call("answer_knowledge_question", _last_dialogue_topic)) + " ")
+	for memory in _memories:
+		evidence += str(memory.get("event", "")) + " "
+	for fact_id in _cognitive_core.knowledge:
+		evidence += str(_cognitive_core.knowledge[fact_id]) + " "
+	var evidence_words := {}
+	for token in evidence.to_lower().split(" ", false):
+		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?")
+		if word.length() >= 4:
+			evidence_words[word] = true
+	var supported := 0
+	var claims := 0
+	for token in candidate.to_lower().split(" ", false):
+		var word := token.strip_edges().trim_prefix(",").trim_suffix(",").trim_suffix(".").trim_suffix("?").trim_suffix("!")
+		if word.length() >= 5 and word not in ["therefore", "because", "would", "could", "should", "about", "which", "their", "there", "hello", "think", "maybe", "learned"]:
+			claims += 1
+			if evidence_words.has(word):
+				supported += 1
+	return claims == 0 or float(supported) / float(claims) >= 0.25
 
 func say(words: String) -> void:
 	if _speech_bubble == null:
@@ -936,7 +985,7 @@ func _remember(event_text: String) -> void:
 
 func _save_memory() -> bool:
 	var config := ConfigFile.new()
-	config.set_value("meta", "schema_version", 5)
+	config.set_value("meta", "schema_version", 6)
 	config.set_value("identity", "actor_id", stable_actor_id)
 	config.set_value("identity", "name", "FRANKENSTEIN")
 	config.set_value("persona", "traits", traits)
@@ -966,7 +1015,7 @@ func _load_memory() -> void:
 	if config.load(MEMORY_PATH) != OK:
 		return
 	var schema_version := int(config.get_value("meta", "schema_version", 0))
-	if schema_version not in [1, 2, 3, 4, 5]:
+	if schema_version not in [1, 2, 3, 4, 5, 6]:
 		push_warning("Ignoring unsupported Frank memory schema version: %d" % schema_version)
 		return
 	stable_actor_id = str(config.get_value("identity", "actor_id", stable_actor_id))
