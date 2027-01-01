@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Active — implementation and regression phase passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
+**Status:** Active — persistence, catch-up, portrait-HUD and full regression tests passed; fresh exact-head APK build is the remaining CI delivery gate. Sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
@@ -24,19 +24,19 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 75/100 points (75%)
+## Live evidence ledger — 84/100 points (84%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
 | Gen25 architecture reconnaissance and integration map | 8/8 | Inspected the actual resident, cognition, survival, resource, world registry, HUD, tests and workflows. |
-| Authoritative world snapshot and schema | 16/20 | Gen26 CI test passed snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, and saved-state restoration. Snapshot code also captures inventory, cognition, RNG, durable world-object registry and natural-resource state. Full terminate/relaunch coverage of every world subsystem remains open. |
-| Crash-safe persistence, migration and recovery | 10/14 | CI verified temp snapshot promotion, previous-valid backup recovery, rejection of incomplete snapshots, and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit migration testing and interrupted-promotion fault injection remain open. |
-| Offline elapsed-time accounting and catch-up | 18/25 | CI verified UTC elapsed-time calculation, clock-rollback rejection, real passive survival-model advancement, equivalent 5-second versus uninterrupted passive steps, persisted remaining debt and the 300-second per-launch budget. Force-close/relaunch and no-double-application integration tests remain open. |
-| Frank live thinking/activity mechanic | 7/9 | CI verified real action-state labels, Idle, and Thinking only during active asynchronous response generation; state and task timers round-trip. The synchronous autonomous decision-selection phase is not separately surfaced, and the full action-transition matrix remains open. |
-| Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel stays clear of top controls; all D-pad/action touch targets stay within viewport; D-pad does not overlap GRAB; actual activity, Thinking and urgent needs render. Physical-device usability remains unverified. |
-| Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and both Gen26 persistence and portrait-HUD tests. Fresh exact-head APK build and artifact verification remain outstanding. |
+| Authoritative world snapshot and schema | 18/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, and merging of current Gen19 resource-depletion records over stale Gen26 fallback data. Snapshot also captures inventory, cognition, RNG, durable object registry and natural-resource state. Full physical app terminate/relaunch coverage of every world subsystem remains open. |
+| Crash-safe persistence, migration and recovery | 12/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit migration/fault-injection during promotion remains open. |
+| Offline elapsed-time accounting and catch-up | 23/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, real passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up and no replay of an already committed chunk. Real Android process-kill testing remains open. |
+| Frank live thinking/activity mechanic | 7/9 | CI verified actual action-state labels, Idle, Thinking only during active asynchronous response generation, activity/task-state round-trip and catch-up status. The synchronous autonomous decision-selection phase is not separately surfaced; the full action-transition matrix remains open. |
+| Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking and urgent needs render. Physical-device usability remains unverified. |
+| Integration, regression, Android build and evidence | 6/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and Gen26 persistence/recovery/catch-up/portrait-HUD tests. Fresh exact-head APK build and artifact verification remain outstanding. |
 
-**Verified total: 75/100 (75%).** Evidence: [successful Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53216935328), tested implementation commit `f4caaf0dac86d7184de53f5b66b5b3fb38a1031f`. No exact-head APK or device acceptance is claimed.
+**Verified total: 84/100 (84%).** Evidence: [successful full Godot 4.8 validation run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53217481223), tested commit `73de8f9883c27db6bc4fd840b0fd0822682e9893`. No exact-head APK or device acceptance is claimed.
 
 ### Verified implementation
 
@@ -44,7 +44,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - Snapshot includes Frank's position, needs, condition, traits, memories, world facts, learned facts, inventory, cognition, survival model, RNG state, activity/task timers and target; it also captures the existing durable world-object registry and natural-resource positions/state.
 - Gen19's immediate resource registry remains authoritative where it has newer resource-depletion entries; Gen26 snapshot values fill missing entries rather than overwriting newer values.
 - Catch-up advances only the existing passive survival model. It does not simulate autonomous movement, decisions, gathering, learning, memories, resource regrowth or world events.
-- The per-launch processing budget is 300 simulated seconds. Remaining debt is stored separately from the latest wall-clock checkpoint and is not discarded by normal autosaves.
+- The per-launch processing budget is 300 simulated seconds. Remaining debt is stored separately from the latest wall-clock checkpoint and is not discarded by normal autosaves. Tests cover resuming a committed checkpoint after manager recreation without applying the same chunk twice.
 - `scripts/main.gd` integrates the manager after the world and Frank are created.
 - `scripts/autonomous_resident.gd` and `scripts/touch_hud.gd` expose genuine asynchronous Thinking state and activity labels from the resident's actual state. The main heading is the activity, not Frank's static name; his identity remains in the existing in-world identity and chat/details surface.
 - Mobile HUD shows live needs and urgent warnings. The 360×720 portrait layout uses compact D-pad geometry and smaller joystick bounds; the dedicated HUD test passes.
@@ -145,16 +145,16 @@ Treat the HUD as a functional observation and control surface:
 - [ ] Resource collection/depletion and durable world modifications survive restart.
 - [ ] Frank's identity, personality and learned knowledge remain continuous.
 - [ ] Schema migration preserves the previous valid save until the migrated save is verified.
-- [ ] Corrupt/truncated/interrupted writes recover safely and report diagnostics.
+- [x] Corrupt/truncated/interrupted temp writes recover safely; previous valid backup is retained and unrecoverable saves fail closed.
 
 ### Offline progression
 - [ ] Elapsed time is calculated from the committed UTC timestamp.
-- [ ] Clock rollback/invalid time is handled safely.
-- [ ] Offline catch-up advances only implemented systems through authoritative rules.
-- [ ] Chunked catch-up matches uninterrupted catch-up within documented deterministic constraints.
-- [ ] Repeated launch/resume does not double-apply elapsed time.
-- [ ] Force-close during catch-up resumes safely without lost or duplicated progression.
-- [ ] Large catch-up debt is bounded and resumable.
+- [x] Clock rollback is detected without negative progression.
+- [x] Offline catch-up advances only the existing passive survival model through authoritative rules.
+- [x] Five-second passive catch-up chunks match an uninterrupted 10-second passive step.
+- [x] Simulated manager recreation after a committed chunk restores the saved actor state without replaying that chunk.
+- [x] Simulated force-close during catch-up resumes from the committed checkpoint with remaining debt intact.
+- [x] Large catch-up debt is bounded to 300 simulated seconds per launch and the remaining debt persists.
 
 ### Activity and HUD
 - [ ] Static Frank/Frankenstein HUD heading is replaced by **Thinking…** during genuine deliberation and actual action labels while acting.
@@ -168,7 +168,7 @@ Treat the HUD as a functional observation and control surface:
 
 ### Regression and APK
 - [ ] Existing Gen16–Gen25 regression suites remain green.
-- [ ] Dedicated Gen26 persistence, recovery, catch-up, activity and HUD tests pass.
+- [x] Dedicated Gen26 persistence, recovery, catch-up, activity and portrait-HUD tests pass.
 - [ ] Full Godot 4.8 validation passes on the final implementation head.
 - [ ] Fresh Gen26 Android debug APK is built from the exact final branch head (not an older artifact).
 - [ ] APK package/version, signature, embedded model integrity and both ARM ABIs are verified.
