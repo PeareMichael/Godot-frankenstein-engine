@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/gen25-frank-conversation-repair
+      - feature/gen25-consolidated-working-baseline
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
