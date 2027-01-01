@@ -27,20 +27,20 @@ Every generation:
 
 ## Sprint duration and 60-minute execution plans
 
-**Timebox policy:** Gen27, Gen28, Gen29, Gen30 and Gen31 are each planned as one 60-minute implementation sprint. The 60 minutes is a focused engineering window, not permission to waive acceptance criteria: if tests, exact-head APK verification or evidence are incomplete at minute 60, report the verified score and remaining work honestly, then continue in a clearly labelled follow-on session. Do not compress or skip safety, regression or artifact checks to force a 100% result.
+**Timebox policy:** Gen26 onward: every generation is planned as one 70-minute implementation sprint. The 70 minutes is a focused engineering window, not permission to waive acceptance criteria: if tests, exact-head APK verification or evidence are incomplete at minute 60, report the verified score and remaining work honestly, then continue in a clearly labelled follow-on session. Do not compress or skip safety, regression or artifact checks to force a 100% result.
 
 **Gen26 exception:** the already-running Gen26 sprint was explicitly recorded as a 70-minute sprint. Its actual record is retained; it will not be retrospectively relabelled as 60 minutes. Gen26 remains the active implementation and delivery gate before Gen27 begins.
 
-Each 60-minute generation uses this common execution cadence, adapted to its technical focus:
+Each 70-minute generation uses this common execution cadence, adapted to its technical focus:
 - **00–05 min — Orient and protect:** confirm predecessor commit, inspect existing implementation/tests, identify risks and preserve working behaviour.
-- **05–12 min — Contract and test design:** settle the smallest coherent implementation slice, define test cases and map acceptance evidence.
-- **12–38 min — Implement:** make focused code changes and add/extend automated tests; keep the project buildable.
-- **38–50 min — Verify and harden:** run focused tests, fix defects, then run the relevant inherited regression subset.
-- **50–60 min — Delivery evidence:** run full validation/build where feasible, verify the fresh exact-head APK and record commit, CI, artifact and remaining gaps. If the full build takes longer, continue verification after the timebox without claiming the sprint fully complete.
+- **05–15 min — Contract and test design:** settle the smallest coherent implementation slice, define test cases and map acceptance evidence.
+- **15–48 min — Implement:** make focused code changes and add/extend automated tests; keep the project buildable.
+- **48–60 min — Verify and harden:** run focused tests, fix defects, then run the relevant inherited regression subset.
+- **60–70 min — Delivery evidence:** run full validation/build where feasible, verify the fresh exact-head APK and record commit, CI, artifact and remaining gaps. If the full build takes longer, continue verification after the timebox without claiming the sprint fully complete.
 
 ### Per-generation 60-minute focus
 
-| Generation | 00–05 orientation | 05–12 contract | 12–38 implementation focus | 38–50 verification focus | 50–60 delivery focus |
+| Generation | 00–05 orientation | 05–15 contract | 15–48 implementation focus | 48–60 verification focus | 60–70 delivery focus |
 |---|---|---|---|---|---|
 | Gen27 | Map authoritative state owners and Gen26 interfaces | Tick order, clock and invariant contracts | Add executable invariants, stable event identity/idempotency and bounded-step fixes | Seeded repeatability, save/load, catch-up chunk/interruption and invalid-value tests | Full regression/build evidence; fresh Gen27 APK verification |
 | Gen28 | Trace one existing autonomous task end to end | Canonical action record and bounded retry/recovery rules | Connect target validation, navigation progress/stuck detection and authoritative interaction completion | Reachable/blocked/removed/depleted target scenarios; cancellation and interruption tests | Full regression/build evidence; fresh Gen28 APK verification |
