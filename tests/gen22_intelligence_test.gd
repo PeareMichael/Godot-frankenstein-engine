@@ -60,5 +60,25 @@ func _run() -> void:
 	restored.record_experience("investigate", "learn", "useful result", "failure")
 	assert(float(restored.get_learning_summary("investigate").get("reliability", 1.0)) < 0.5, "Failure must influence future reliability")
 
-	print("PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility")
+	# Exercise Frank's actual offline communication path, not just the cognitive helper.
+	var resident_script = load("res://scripts/autonomous_resident.gd")
+	assert(resident_script != null, "Frank's resident script must load")
+	var frank = resident_script.new()
+	root.add_child(frank)
+	await process_frame
+	var teaching_reply := str(frank.call("receive_teaching", "pond", "a place where fresh water collects"))
+	assert(teaching_reply.contains("remember"), "Frank should acknowledge and retain player teaching")
+	var taught_reply := str(frank.call("_make_contextual_reply", "What is pond?"))
+	assert(taught_reply.contains("fresh water"), "Frank should explain a taught word from his own vocabulary")
+	var unknown_reply := str(frank.call("_make_contextual_reply", "What is volcano?"))
+	assert(unknown_reply.to_lower().contains("don't know"), "Frank should admit when a concept is unknown")
+	frank.call("receive_player_message", "My name is Alex")
+	var name_reply := str(frank.call("_make_contextual_reply", "What is my name?"))
+	assert(name_reply.contains("Alex"), "Frank should recall the player's introduced name")
+	var discovery := str(frank.call("_make_contextual_reply", "What did you discover?"))
+	assert(discovery.contains("pond") or discovery.contains("fresh water"), "Frank should refer to an actual remembered experience")
+	frank.queue_free()
+	await process_frame
+
+	print("PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility plus grounded Frank dialogue")
 	quit()
