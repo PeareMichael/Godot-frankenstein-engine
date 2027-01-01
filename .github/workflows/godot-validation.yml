@@ -15,6 +15,7 @@ on:
       - feature/gen19-integrated-local-ai-new-world
       - feature/gen20-independent-survival-cycle
       - feature/gen21-embodied-intelligence-avatar-rebuild
+      - feature/gen22-advanced-intelligence-communication
   pull_request:
     paths:
       - "project.godot"
@@ -140,3 +141,13 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 21 cognitive action selection, risk and experience learning, decision persistence, expressive avatar and activity-linked animation" /tmp/gen21-embodied.log
+
+      - name: Verify Gen 22 advanced intelligence and communication
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen22_intelligence_test.gd --quit-after 240 2>&1 | tee /tmp/gen22-intelligence.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen22-intelligence.log; then
+            echo "Gen 22 intelligence regression emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility" /tmp/gen22-intelligence.log
