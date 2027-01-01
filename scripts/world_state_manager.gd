@@ -1,8 +1,8 @@
 extends Node
-## Small persistent registry for physical world objects that have been deliberately moved.
+## Persistent registry for deliberately moved objects and naturally depleted resources.
 
 const SAVE_PATH := "user://frankenstein_world_gen19.cfg"
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 var _object_states: Dictionary = {}
 
 func _ready() -> void:
@@ -41,6 +41,33 @@ func save_object(body: Node3D) -> bool:
 		if body.has_meta(meta_key):
 			saved_state[meta_key] = body.get_meta(meta_key)
 	_object_states[object_id] = saved_state
+	return _save_world_state()
+
+func restore_interactable(interactable: Node) -> bool:
+	if not is_instance_valid(interactable):
+		return false
+	var stable_id := str(interactable.get("stable_id"))
+	var state_key := "interactable:" + stable_id
+	if stable_id.is_empty() or not _object_states.has(state_key):
+		return false
+	var saved: Dictionary = _object_states[state_key]
+	for property_name in ["remaining_hits", "depleted", "fruit_stock", "pond_fish_stock", "fresh_water_stock"]:
+		if saved.has(property_name):
+			interactable.set(property_name, saved[property_name])
+	return true
+
+func save_interactable(interactable: Node) -> bool:
+	if not is_instance_valid(interactable):
+		return false
+	var stable_id := str(interactable.get("stable_id"))
+	if stable_id.is_empty():
+		return false
+	var saved_state: Dictionary = {}
+	for property_name in ["remaining_hits", "depleted", "fruit_stock", "pond_fish_stock", "fresh_water_stock"]:
+		var value: Variant = interactable.get(property_name)
+		if value != null:
+			saved_state[property_name] = value
+	_object_states["interactable:" + stable_id] = saved_state
 	return _save_world_state()
 
 func _load_world_state() -> void:
