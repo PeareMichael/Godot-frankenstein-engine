@@ -3,7 +3,7 @@ name: Gen 21 Android APK
 on:
   push:
     branches:
-      - feature/gen21-independent-survival-cycle
+      - feature/gen21-embodied-intelligence-avatar-rebuild
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
