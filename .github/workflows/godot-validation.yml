@@ -13,6 +13,7 @@ on:
       - feature/gen18-local-ai-runtime
       - feature/gen18b-litertlm-runtime-spike
       - feature/gen19-integrated-local-ai-new-world
+      - feature/gen20-independent-survival-cycle
   pull_request:
     paths:
       - "project.godot"
@@ -108,3 +109,23 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 19 resource-only new world" /tmp/gen19-resource-world.log
+
+      - name: Verify Gen 20 distant freshwater discovery and collection
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen20_water_discovery_test.gd --quit-after 240 2>&1 | tee /tmp/gen20-water-discovery.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen20-water-discovery.log; then
+            echo "Gen 20 freshwater discovery test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 20 distant freshwater discovery" /tmp/gen20-water-discovery.log
+
+      - name: Verify Gen 20 independent food, water and rest cycle
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen20_independent_survival_cycle_test.gd --quit-after 2400 2>&1 | tee /tmp/gen20-survival-cycle.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen20-survival-cycle.log; then
+            echo "Gen 20 independent survival cycle test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption, recovery and resource persistence" /tmp/gen20-survival-cycle.log

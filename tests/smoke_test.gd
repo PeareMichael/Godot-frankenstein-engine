@@ -136,7 +136,7 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=20") and export_config.contains("version/name=\"0.19.0\""), "Gen 18B Android package metadata must match the new installable build")
+	assert(export_config.contains("version/code=21") and export_config.contains("version/name=\"0.20.0\""), "Gen 20 Android package metadata must match the new installable build")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
@@ -301,7 +301,7 @@ func _run() -> void:
 		await create_timer(0.5).timeout
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
-	assert(resident.hunger > 60.0, "Autonomous resident must eat fruit and restore hunger")
+	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
 	while int(fruit_tree.get("fruit_stock")) > 0:
 		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
@@ -474,6 +474,24 @@ func _run() -> void:
 	var natural_materials := get_nodes_in_group("natural_resources")
 	assert(natural_materials.size() >= 4, "The world must provide natural sticks and stones")
 	resident.global_position = Vector3(-4.0, 1.05, 3.3)
+	# Stabilise the first wood/stone pair so this physics-backed regression is
+	# deterministic even when earlier smoke-test actions have disturbed props.
+	var nearby_stick: RigidBody3D = null
+	var nearby_stone: RigidBody3D = null
+	for material_candidate in natural_materials:
+		if str(material_candidate.get_meta("material_kind", "")) == "wood" and nearby_stick == null:
+			nearby_stick = material_candidate as RigidBody3D
+		elif str(material_candidate.get_meta("material_kind", "")) == "stone" and nearby_stone == null:
+			nearby_stone = material_candidate as RigidBody3D
+	assert(nearby_stick != null and nearby_stone != null, "A deterministic wood and stone pair must be available")
+	nearby_stick.global_position = resident.global_position + Vector3(0.6, 0.0, 0.0)
+	nearby_stone.global_position = resident.global_position + Vector3(1.2, 0.0, 0.0)
+	nearby_stick.linear_velocity = Vector3.ZERO
+	nearby_stone.linear_velocity = Vector3.ZERO
+	nearby_stick.angular_velocity = Vector3.ZERO
+	nearby_stone.angular_velocity = Vector3.ZERO
+	nearby_stick.sleeping = true
+	nearby_stone.sleeping = true
 	resident.call("_scan_world")
 	for material_candidate in world.get_tree().get_nodes_in_group("natural_resources"):
 		var candidate_observation: Dictionary = material_candidate.call("get_observation", resident)

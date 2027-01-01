@@ -9,6 +9,7 @@ const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_prov
 const GRAVITY := 9.8
 const MOVE_SPEED := 1.9
 const INTERACTION_DISTANCE := 2.1
+const WORLD_DISCOVERY_RANGE := 42.0
 const MEMORY_PATH := "user://frankenstein_memory_gen19.cfg"
 const MAX_MEMORIES := 24
 const MAX_WORLD_FACTS := 64
@@ -279,7 +280,9 @@ func _scan_world() -> void:
 		if not is_instance_valid(candidate) or not candidate is Node3D:
 			continue
 		var distance := global_position.distance_to(candidate.global_position)
-		if distance > 24.0:
+		# The island spans roughly 39 metres from its centre; scan the full
+		# playable landmass so distant natural water sources are not invisible.
+		if distance > WORLD_DISCOVERY_RANGE:
 			continue
 		var observation: Dictionary = candidate.call("get_observation", self) if candidate.has_method("get_observation") else {}
 		var fact_id := str(observation.get("id", candidate.name))
@@ -422,6 +425,8 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			_sleep_gain_target = energy
 			say("I am tired. I'll sleep here for a moment.")
 		return
+	# Keep the survival intent explicit while travelling; arrival changes it to the interaction action.
+	state = "seek_water" if arrival_state == "collect_water" else ("seek_rest" if arrival_state == "sleep" else arrival_state)
 	var direction := offset.normalized()
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
