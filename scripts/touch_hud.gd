@@ -40,18 +40,22 @@ func setup(player: Node) -> void:
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	joystick.offset_left = 22.0
 	joystick.offset_top = -188.0
-	joystick.offset_right = 188.0
+	var compact_mobile := get_viewport().get_visible_rect().size.x < 600.0
+	joystick.offset_right = 178.0 if compact_mobile else 188.0
 	joystick.offset_bottom = -22.0
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.set("deadzone", 0.12)
-	joystick.set("radius", 70.0)
-	joystick.set("knob_radius", 27.0)
+	joystick.set("radius", 62.0 if compact_mobile else 70.0)
+	joystick.set("knob_radius", 25.0 if compact_mobile else 27.0)
 	joystick.connect("vector_changed", Callable(target_player, "set_virtual_joystick_input"))
 	root.add_child(joystick)
-	_add_movement_button(root, "▲", "move_forward", 80.0, -194.0)
-	_add_movement_button(root, "▼", "move_back", 80.0, -50.0)
-	_add_movement_button(root, "◀", "move_left", 8.0, -122.0)
-	_add_movement_button(root, "▶", "move_right", 152.0, -122.0)
+	var dpad_size := 56.0 if compact_mobile else 64.0
+	var dpad_center_x := 68.0 if compact_mobile else 80.0
+	var dpad_right_x := 128.0 if compact_mobile else 152.0
+	_add_movement_button(root, "▲", "move_forward", dpad_center_x, -194.0, dpad_size)
+	_add_movement_button(root, "▼", "move_back", dpad_center_x, -64.0, dpad_size)
+	_add_movement_button(root, "◀", "move_left", 8.0, -122.0, dpad_size)
+	_add_movement_button(root, "▶", "move_right", dpad_right_x, -122.0, dpad_size)
 	_add_action_button(root, "JUMP", -92.0, -112.0, "touch_jump")
 	_add_action_button(root, "GRAB", -176.0, -112.0, "touch_interact")
 	_add_action_button(root, "THROW", -92.0, -192.0, "touch_throw")
@@ -66,10 +70,12 @@ func setup(player: Node) -> void:
 	var activity_column := VBoxContainer.new()
 	activity_panel.add_child(activity_column)
 	activity_label = Label.new()
+	activity_label.name = "FrankActivityLabel"
 	activity_label.text = "Loading…"
 	activity_label.add_theme_font_size_override("font_size", 14)
 	activity_column.add_child(activity_label)
 	needs_label = Label.new()
+	needs_label.name = "FrankNeedsLabel"
 	needs_label.text = "Needs: loading"
 	needs_label.add_theme_font_size_override("font_size", 13)
 	needs_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -86,6 +92,7 @@ func setup(player: Node) -> void:
 	survival_status.add_theme_font_size_override("font_size", 12)
 	root.add_child(survival_status)
 	var settings_button := Button.new()
+	settings_button.name = "SettingsButton"
 	settings_button.text = "SETTINGS"
 	settings_button.focus_mode = Control.FOCUS_NONE
 	settings_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -163,15 +170,17 @@ func _apply_movement_mode(mode: String) -> void:
 		button.visible = mode == "dpad"
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 
-func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float) -> void:
+func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float, button_size: float = 64.0) -> void:
 	var button := Button.new()
 	button.text = caption
+	button.name = "Movement_" + action
+	button.add_to_group("touch_movement_button")
 	button.focus_mode = Control.FOCUS_NONE
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.offset_left = x
 	button.offset_top = y
-	button.offset_right = x + 64.0
-	button.offset_bottom = y + 64.0
+	button.offset_right = x + button_size
+	button.offset_bottom = y + button_size
 	button.button_down.connect(func() -> void: Input.action_press(action))
 	button.button_up.connect(func() -> void: Input.action_release(action))
 	movement_buttons.append(button)
@@ -181,6 +190,8 @@ func _add_action_button(root: Control, caption: String, x: float, y: float, meth
 	var button := Button.new()
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
+	button.name = "Action_" + caption
+	button.add_to_group("touch_action_button")
 	if caption == "GRAB":
 		button.add_to_group("context_action_button")
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
