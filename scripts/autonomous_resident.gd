@@ -359,14 +359,26 @@ func _choose_goal() -> void:
 	if state == "seek_food":
 		state = "idle"
 		target = null
-	if state in ["idle", "explore"] and _object_interest_cooldown <= 0.0 and _rng.randf() < 0.14:
+	if state in ["idle", "explore"]:
 		var object_candidate := find_nearest_manipulable_object()
-		if object_candidate != null:
-			target = object_candidate
-			state = "approach_object"
-			return
-	if _rng.randf() < 0.12 and _try_autonomous_material_experiment():
-		return
+		var curiosity := float(traits.get("curiosity", 0.5))
+		var caution := float(traits.get("caution", 0.5))
+		var free_object_available := object_candidate != null and _object_interest_cooldown <= 0.0
+		var goal_candidates: Array[Dictionary] = [
+			{"action": "investigate_object", "score": 38.0, "feasibility": 1.0 if free_object_available else 0.0, "risk": 0.12 + caution * 0.08, "novelty": 0.85},
+			{"action": "experiment_material", "score": 34.0, "feasibility": 0.9, "risk": 0.18 + caution * 0.12, "novelty": 1.0},
+			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
+		]
+		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size()})
+		match str(selected_activity.get("action", "explore")):
+			"investigate_object":
+				if free_object_available:
+					target = object_candidate
+					state = "approach_object"
+					return
+			"experiment_material":
+				if _try_autonomous_material_experiment():
+					return
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
