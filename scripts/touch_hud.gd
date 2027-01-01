@@ -148,13 +148,18 @@ func _update_frank_status() -> void:
 		return
 	var manager := get_tree().get_first_node_in_group("gen26_world_persistence")
 	var activity := ""
-	if bool(frank.get("is_thinking")):
+	var current_state := str(frank.get("state"))
+	if current_state == "dead":
+		activity = "Dead"
+	elif current_state == "unconscious":
+		activity = "Unconscious"
+	elif bool(frank.get("is_thinking")):
 		activity = "Thinking…"
 	elif manager != null and manager.has_method("get_activity_label"):
 		activity = str(manager.call("get_activity_label"))
 	else:
-		var fallback_labels := {"explore": "Exploring", "eat": "Eating", "drink": "Drinking", "sleep": "Sleeping", "rest": "Resting", "collect_food": "Gathering food", "collect_water": "Collecting water", "approach_object": "Inspecting a resource"}
-		activity = str(fallback_labels.get(str(frank.get("state")), "Activity unavailable"))
+		var fallback_labels := {"explore": "Exploring", "eat": "Eating", "drink": "Drinking", "sleep": "Sleeping", "rest": "Resting", "collect_food": "Gathering food", "collect_water": "Collecting water", "approach_object": "Inspecting a resource", "approach_player": "Approaching you", "carry_object": "Moving an object", "seek_food": "Searching for food", "seek_water": "Searching for water", "seek_rest": "Finding a place to rest"}
+		activity = str(fallback_labels.get(current_state, "Activity unavailable"))
 	activity_label.text = activity
 	var hunger := int(round(float(frank.get("hunger"))))
 	var thirst := int(round(float(frank.get("hydration"))))
