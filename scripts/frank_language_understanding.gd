@@ -39,7 +39,7 @@ func interpret(message: String, previous_topic: String = "") -> Dictionary:
 		intent = "causal_explanation"
 	elif normalized.begins_with("how ") or normalized.begins_with("how do ") or normalized.begins_with("how can "):
 		intent = "procedural_explanation"
-	elif normalized.begins_with("who ") or normalized.begins_with("what ") or normalized.begins_with("which ") or normalized.begins_with("where ") or normalized.begins_with("when "):
+	elif normalized.begins_with("who ") or normalized.begins_with("what ") or normalized.begins_with("which ") or normalized.begins_with("where ") or normalized.begins_with("when ") or normalized.begins_with("tell me about ") or normalized.begins_with("what about "):
 		intent = "information_question"
 	elif normalized.begins_with("can you ") or normalized.begins_with("could you "):
 		intent = "request"
