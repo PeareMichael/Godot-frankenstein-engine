@@ -366,13 +366,13 @@ func _choose_goal() -> void:
 		var caution := float(traits.get("caution", 0.5))
 		var free_object_available := object_candidate != null and _object_interest_cooldown <= 0.0
 		var goal_candidates: Array[Dictionary] = [
-			{"action": "investigate_object", "score": 38.0, "feasibility": 1.0 if free_object_available else 0.0, "risk": 0.12 + caution * 0.08, "novelty": 0.85},
+			{"action": "move_object", "score": 38.0, "feasibility": 1.0 if free_object_available else 0.0, "risk": 0.12 + caution * 0.08, "novelty": 0.85},
 			{"action": "experiment_material", "score": 37.0, "feasibility": 1.0, "risk": 0.10 + caution * 0.08, "novelty": 1.0},
 			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
 		]
 		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size()})
 		match str(selected_activity.get("action", "explore")):
-			"investigate_object":
+			"move_object":
 				if free_object_available:
 					target = object_candidate
 					state = "approach_object"
@@ -469,7 +469,9 @@ func _try_autonomous_material_experiment() -> bool:
 			if global_position.distance_to(stick.global_position) > 2.4 or global_position.distance_to(stone.global_position) > 2.4:
 				continue
 			var result: Dictionary = _material_experiment.call("attempt_sharpen_stick", self, stick, stone)
-			if bool(result.get("success", false)):
+			var succeeded := bool(result.get("success", false))
+			_cognitive_core.call("record_experience", "experiment_material", "discover a useful transformation by combining natural materials", str(result.get("result", result.get("reason", "unknown outcome"))), "success" if succeeded else "failure")
+			if succeeded:
 				say("I worked the stone against the stick. I've made a sharpened tool!")
 				_remember("I discovered that working a hard stone against a wooden stick can make a sharpened stick.")
 				_save_memory()
