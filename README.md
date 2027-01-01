@@ -2,7 +2,7 @@
 
 A mobile-first, persistent 3D world simulation built with Godot 4.8. Frank is an autonomous inhabitant who discovers, learns about and interacts with a natural world.
 
-## Current working foundation — Gen 25 consolidation
+## Accepted baseline — Gen 25
 
 The current integration candidate combines the cumulative work from Gen 23, Gen 24 and Gen 25:
 
@@ -11,7 +11,7 @@ The current integration candidate combines the cumulative work from Gen 23, Gen 
 - **Frank's intelligence and conversation (Gen 25):** deterministic offline intent/topic understanding, follow-up and compound-question handling, provenance-aware evidence retrieval, bounded context for optional local inference and conservative response grounding.
 - **Preserved simulation:** survival needs, resource discovery and interaction, learning, memory, persistence, embodied behaviour and the resource-only fresh starting world.
 
-This is a **working integration candidate**, not yet the owner-accepted production baseline. Gen16 remains the last explicitly accepted baseline until owner-device review and explicit promotion.
+Gen25 is the **accepted forward development baseline**, as explicitly promoted by the project owner on 2027-01-01. Future generations build from this consolidated foundation. Physical-device validation remains a separate evidence gate and must not be represented as completed unless directly tested.
 
 See [Gen 25 Consolidated Working Baseline](docs/BASELINES/GEN25_CONSOLIDATED_WORKING_BASELINE.md) for the architecture, verification gates, known limitations and continuation rules.
 

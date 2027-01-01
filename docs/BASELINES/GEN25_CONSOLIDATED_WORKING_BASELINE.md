@@ -1,10 +1,10 @@
 # Gen 25 — Consolidated Working Baseline
 
-**Status:** Consolidated branch created; full Godot 4.8 regression passed on the current head. Fresh Android APK build is running; owner acceptance and baseline promotion remain pending.  
+**Status:** Accepted forward development baseline, explicitly promoted by the project owner on 2027-01-01. Full Godot 4.8 regression evidence is recorded below; physical-device acceptance remains a separate, unclaimed gate.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
 **Consolidation branch:** `feature/gen25-consolidated-working-baseline`  
 **Source integration:** Gen25 PR #30 head `ff496d5efd07fbf77c02963c9a3ff8493e6b493d`, which descends from Gen24 PR #29 and Gen23 PR #28.  
-**Last accepted baseline:** Gen16. This document does not promote Gen25 or authorise a merge.
+**Accepted baseline:** Gen25 consolidated working foundation. This owner decision promotes Gen25 as the forward development baseline; it does not authorise merging any open pull request, production signing, release, publication, deployment or owner-device installation.
 
 ## Purpose
 
@@ -49,7 +49,7 @@ The Gen25 branch already descends from Gen24, which descends from Gen23. The con
 5. **Offline operation:** deterministic core behaviour must work without cloud access or a mandatory large model.
 6. **Mobile discipline:** bounded context and memory, conservative rendering cost, GL Compatibility, and both Android ARM ABIs.
 7. **Truthfulness:** do not claim human-level intelligence, verified local model inference, physical-device performance or owner acceptance without direct evidence.
-8. **Baseline control:** Gen16 remains the accepted baseline until the owner explicitly promotes a later tested build.
+8. **Baseline control:** Gen25 is the accepted forward baseline from 2027-01-01. Physical-device review remains separate.
 
 ## Current Android build identity
 
@@ -103,7 +103,7 @@ This branch can be used as the next development starting point when:
 - no regression is found in survival, world interaction, persistence, identity, cognition, conversation or resource-only world startup;
 - unresolved owner-device gates are clearly labelled rather than assumed passed.
 
-It becomes the **accepted** baseline only after the owner has tested it on-device and explicitly promotes it.
+It is the **accepted forward development baseline** by explicit owner decision on 2027-01-01. This does not imply physical-device acceptance or production-release approval.
 
 ## Forward development rule
 
