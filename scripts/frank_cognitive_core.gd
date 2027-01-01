@@ -10,6 +10,170 @@ var working_context: Dictionary = {}
 var dialogue_context: Dictionary = {}
 var decision_history: Array[Dictionary] = []
 
+# Gen22: bounded working memory, causal learning, planning, vocabulary and reflection.
+const MAX_WORKING_ITEMS := 8
+const MAX_CAUSAL_RULES := 48
+const MAX_PLANS := 8
+const MAX_DIALOGUE_TURNS := 16
+const MAX_VOCABULARY := 64
+var working_memory: Array[Dictionary] = []
+var causal_rules: Dictionary = {}
+var goal_plans: Array[Dictionary] = []
+var dialogue_history: Array[Dictionary] = []
+var vocabulary: Dictionary = {}
+var attention_focus := ""
+var last_reflection: Dictionary = {}
+
+func attend_to(item_id: String, relevance: float, context: Dictionary = {}) -> float:
+	var score := clampf(relevance, 0.0, 1.0)
+	if not item_id.is_empty() and item_id == attention_focus:
+		score = minf(1.0, score + 0.15)
+	if bool(context.get("urgent", false)):
+		score = minf(1.0, score + 0.25)
+	if bool(context.get("known", false)) and not bool(context.get("changed", false)):
+		score *= 0.65
+	return score
+
+func remember_working_item(item_id: String, detail: String, importance: float = 0.5) -> void:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty() or detail.strip_edges().is_empty():
+		return
+	for index in range(working_memory.size()):
+		if str(working_memory[index].get("id", "")) == key:
+			working_memory[index] = {"id": key, "detail": detail.left(180), "importance": clampf(importance, 0.0, 1.0), "uses": int(working_memory[index].get("uses", 0)) + 1}
+			attention_focus = key
+			return
+	working_memory.append({"id": key, "detail": detail.left(180), "importance": clampf(importance, 0.0, 1.0), "uses": 0})
+	working_memory.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("importance", 0.0)) > float(b.get("importance", 0.0)))
+	while working_memory.size() > MAX_WORKING_ITEMS:
+		working_memory.pop_back()
+	attention_focus = key
+
+func recall_working_item(item_id: String) -> Dictionary:
+	for item in working_memory:
+		if str(item.get("id", "")) == item_id.strip_edges().to_lower():
+			return item.duplicate(true)
+	return {}
+
+func learn_causal_relation(cause: String, effect: String, outcome: String, confidence: float = 0.5) -> void:
+	var cause_key := cause.strip_edges().to_lower()
+	var effect_key := effect.strip_edges().to_lower()
+	if cause_key.is_empty() or effect_key.is_empty() or outcome not in ["observed", "supported", "contradicted"]:
+		return
+	var key := cause_key + "=>" + effect_key
+	var rule: Dictionary = causal_rules.get(key, {"cause": cause_key, "effect": effect_key, "support": 0, "contradictions": 0, "confidence": 0.5})
+	if outcome == "contradicted":
+		rule["contradictions"] = int(rule.get("contradictions", 0)) + 1
+	else:
+		rule["support"] = int(rule.get("support", 0)) + 1
+	var support := float(rule.get("support", 0))
+	var contradictions := float(rule.get("contradictions", 0))
+	rule["confidence"] = clampf((support + confidence) / (support + contradictions + 1.0), 0.05, 0.99)
+	rule["updated_at"] = Time.get_ticks_msec()
+	causal_rules[key] = rule
+	while causal_rules.size() > MAX_CAUSAL_RULES:
+		causal_rules.erase(causal_rules.keys()[0])
+
+func predict_effect(cause: String, minimum_confidence: float = 0.55) -> Dictionary:
+	var prefix := cause.strip_edges().to_lower() + "=>"
+	var best: Dictionary = {}
+	for key in causal_rules:
+		var rule: Dictionary = causal_rules[key]
+		if str(key).begins_with(prefix) and float(rule.get("confidence", 0.0)) >= minimum_confidence:
+			if best.is_empty() or float(rule.get("confidence", 0.0)) > float(best.get("confidence", 0.0)):
+				best = rule.duplicate(true)
+	return best
+
+func create_goal_plan(goal: String, steps: Array) -> bool:
+	var clean_goal := goal.strip_edges().left(100)
+	if clean_goal.is_empty() or steps.is_empty():
+		return false
+	var clean_steps: Array[Dictionary] = []
+	for step in steps:
+		var description := str(step).strip_edges().left(100)
+		if not description.is_empty():
+			clean_steps.append({"description": description, "complete": false})
+	if clean_steps.is_empty():
+		return false
+	goal_plans.append({"goal": clean_goal, "steps": clean_steps, "active": true, "created_at": Time.get_ticks_msec()})
+	while goal_plans.size() > MAX_PLANS:
+		goal_plans.pop_front()
+	return true
+
+func advance_goal_plan(goal: String, step_index: int, success: bool = true) -> bool:
+	for plan_index in range(goal_plans.size() - 1, -1, -1):
+		var plan: Dictionary = goal_plans[plan_index]
+		if str(plan.get("goal", "")) != goal or not bool(plan.get("active", false)):
+			continue
+		var steps: Array = plan.get("steps", [])
+		if step_index < 0 or step_index >= steps.size():
+			return false
+		steps[step_index]["complete"] = success
+		plan["steps"] = steps
+		if not success:
+			plan["replan_needed"] = true
+		else:
+			plan["replan_needed"] = false
+		plan["active"] = not _all_steps_complete(steps)
+		goal_plans[plan_index] = plan
+		return true
+	return false
+
+func _all_steps_complete(steps: Array) -> bool:
+	for step in steps:
+		if not bool(step.get("complete", false)):
+			return false
+	return true
+
+func get_active_plan() -> Dictionary:
+	for index in range(goal_plans.size() - 1, -1, -1):
+		if bool(goal_plans[index].get("active", false)):
+			return goal_plans[index].duplicate(true)
+	return {}
+
+func learn_word(word: String, meaning: String, source: String = "context") -> bool:
+	var key := word.strip_edges().to_lower()
+	var value := meaning.strip_edges()
+	if key.is_empty() or value.is_empty():
+		return false
+	vocabulary[key] = {"meaning": value.left(180), "source": source, "confidence": 0.9 if source == "taught" else 0.65}
+	while vocabulary.size() > MAX_VOCABULARY:
+		vocabulary.erase(vocabulary.keys()[0])
+	return true
+
+func explain_word(word: String) -> String:
+	var record: Dictionary = vocabulary.get(word.strip_edges().to_lower(), {})
+	return str(record.get("meaning", ""))
+
+func reflect() -> Dictionary:
+	var uncertain := 0
+	for fact_id in knowledge:
+		if float(knowledge[fact_id].get("confidence", 0.0)) < 0.7:
+			uncertain += 1
+	last_reflection = {
+		"known_facts": knowledge.size(),
+		"uncertain_facts": uncertain,
+		"recent_experiences": experiences.size(),
+		"active_plan": get_active_plan().get("goal", ""),
+		"working_items": working_memory.size(),
+		"causal_rules": causal_rules.size(),
+		"next_step": "investigate uncertain knowledge" if uncertain > 0 else "seek a useful new experience"
+	}
+	return last_reflection.duplicate(true)
+
+func get_intelligence_summary() -> Dictionary:
+	return {
+		"known_facts": knowledge.size(),
+		"experiences": experiences.size(),
+		"working_memory": working_memory.size(),
+		"causal_rules": causal_rules.size(),
+		"plans": goal_plans.size(),
+		"dialogue_turns": dialogue_history.size(),
+		"vocabulary": vocabulary.size(),
+		"reflection": last_reflection.duplicate(true)
+	}
+
+
 func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed", confidence: float = 1.0) -> void:
 	if fact_id.strip_edges().is_empty():
 		return
@@ -75,6 +239,11 @@ func answer_knowledge_question(topic: String) -> String:
 
 func remember_dialogue(user_text: String, topic: String, response: String) -> void:
 	dialogue_context = {"user_text": user_text.left(160), "topic": topic.left(48).to_lower(), "response": response.left(240), "turn": int(dialogue_context.get("turn", 0)) + 1}
+	dialogue_history.append(dialogue_context.duplicate(true))
+	while dialogue_history.size() > MAX_DIALOGUE_TURNS:
+		dialogue_history.pop_front()
+	if not topic.strip_edges().is_empty():
+		remember_working_item("conversation:" + topic.to_lower(), user_text.left(120), 0.75)
 
 func answer_follow_up(message: String) -> String:
 	var lower := message.strip_edges().to_lower()
@@ -86,7 +255,7 @@ func answer_follow_up(message: String) -> String:
 	return answer_knowledge_question(topic)
 
 func save_state() -> Dictionary:
-	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true)}
+	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
 
 func restore_state(data: Dictionary) -> void:
 	var saved_knowledge: Variant = data.get("knowledge", {})
@@ -114,6 +283,38 @@ func restore_state(data: Dictionary) -> void:
 	var saved_dialogue: Variant = data.get("dialogue_context", {})
 	if saved_dialogue is Dictionary:
 		dialogue_context = saved_dialogue.duplicate(true)
+	var saved_working: Variant = data.get("working_memory", [])
+	if saved_working is Array:
+		working_memory.clear()
+		for item in saved_working:
+			if item is Dictionary:
+				working_memory.append(item.duplicate(true))
+	while working_memory.size() > MAX_WORKING_ITEMS:
+		working_memory.pop_back()
+	var saved_causal: Variant = data.get("causal_rules", {})
+	if saved_causal is Dictionary:
+		causal_rules = saved_causal.duplicate(true)
+	var saved_plans: Variant = data.get("goal_plans", [])
+	if saved_plans is Array:
+		goal_plans.clear()
+		for item in saved_plans:
+			if item is Dictionary:
+				goal_plans.append(item.duplicate(true))
+	var saved_history: Variant = data.get("dialogue_history", [])
+	if saved_history is Array:
+		dialogue_history.clear()
+		for item in saved_history:
+			if item is Dictionary:
+				dialogue_history.append(item.duplicate(true))
+	while dialogue_history.size() > MAX_DIALOGUE_TURNS:
+		dialogue_history.pop_front()
+	var saved_vocabulary: Variant = data.get("vocabulary", {})
+	if saved_vocabulary is Dictionary:
+		vocabulary = saved_vocabulary.duplicate(true)
+	var saved_reflection: Variant = data.get("last_reflection", {})
+	if saved_reflection is Dictionary:
+		last_reflection = saved_reflection.duplicate(true)
+	attention_focus = str(data.get("attention_focus", ""))
 	_trim_knowledge()
 
 func _trim_knowledge() -> void:
