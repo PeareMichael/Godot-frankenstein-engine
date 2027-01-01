@@ -1,7 +1,7 @@
 # Gen25 — Frank's Autonomous Intelligence Foundation
 **Advanced combo sprint: conversation repair + grounded intelligence architecture**
 
-**Status:** Prepared; implementation not started.
+**Status:** Implementation in progress; latest validation and fresh APK build are running.
 **Duration:** 70 minutes.
 **Target workload:** 120 evidence-backed work points (planning target, not completed progress).
 **Branch:** `feature/gen25-frank-conversation-repair`
@@ -85,3 +85,32 @@ Exercise the real player-facing entry point and, where applicable, the real simu
 - No merge, production signing, release, publication, deployment or owner-device installation.
 - CI/test APK generation and artifact upload are permitted within the sprint plan; owner-device installation still requires explicit approval.
 - Gen16 remains the accepted baseline unless the user explicitly promotes a newer baseline.
+
+
+## Implementation evidence — current sprint
+
+### Implemented on the Gen25 feature branch
+- Added `scripts/frank_language_understanding.gd`: deterministic offline normalisation, question-intent classification, topic extraction, short follow-up resolution and compound-question decomposition.
+- Integrated the understanding layer into the real resident message path. Compound questions are answered as separate clauses, and follow-up topic continuity is retained.
+- Added relevance-ranked evidence retrieval in `frank_cognitive_core.gd` across grounded knowledge, personal experiences, working memory, dialogue history and learned causal relations. Returned records retain source, confidence, status, relevance and evidence type.
+- Connected topic questions to retrieved evidence before broad keyword handlers, preventing words such as “water” from accidentally forcing an unrelated hydration answer.
+- Extended optional local-model context with query-relevant evidence while keeping the packet bounded and read-only.
+- Tightened optional model response acceptance: the player's prompt is not itself treated as evidence; unsupported responses are rejected unless their content is conservatively supported by retrieved context. This is a lexical safety gate, not a semantic truth proof.
+- Preserved the existing persistent identity/personality data model and added save/reload checks for player identity and personality traits.
+- Added Gen25 tests for paraphrases, intent, why/how, compound questions, follow-ups, evidence provenance, causal/working/dialogue memory retrieval, bounded provider context, optional response rejection and resident save/reload continuity.
+
+### Validation evidence
+- Godot 4.8 validation passed on commit `3287448f7b134e0006cb206ca1281d312716454e` (workflow run `53211360875`), including all existing Gen16–Gen24 regression steps and the Gen25 test as it stood at that commit.
+- A separate earlier run passed the real conversation path after fixing the broad-keyword priority defect (commit `b963769bf1fb7a781b279d7b65d0f01964e6bf96`, run `53211143575`).
+- Subsequent compound-question, memory retrieval and response-framing changes are being checked by the current Godot validation run; do not treat them as passed until that run completes.
+
+### Android packaging evidence
+- The first Gen25 packaging attempt completed Godot's export stage but failed the workflow because two artifact-verification paths still referenced the Gen24 APK filename.
+- Corrected all stale Gen24 artifact paths in `.github/workflows/gen25-android-apk.yml`.
+- A fresh Gen25 APK build is now running from the updated sprint branch. It is not yet a verified deliverable; report the artifact only after export, signature/content verification and upload all pass.
+
+### Still not claimed
+- No claim of human-level or general intelligence.
+- No claim that optional local LLM inference has been demonstrated end-to-end.
+- Curiosity, long-term autonomous goal formation and sleep/reflection consolidation remain partly dependent on existing Gen17–Gen24 foundations; further behavioural expansion is deferred unless directly implemented and tested in this sprint.
+- No merge, production signing, release, publication, deployment or owner-device installation.
