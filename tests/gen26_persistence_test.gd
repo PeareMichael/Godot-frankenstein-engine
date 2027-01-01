@@ -159,6 +159,7 @@ func _run() -> void:
 	assert(is_equal_approx(relaunched_frank.hunger, force_close_hunger), "Force-close recovery must not replay an already committed catch-up chunk")
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= force_close_debt, "Force-close recovery must retain only the remaining catch-up debt")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "A force-closed catch-up must resume with an honest status")
+	relaunched_manager.set("_catch_up_seconds_this_launch", 250.0)
 	relaunched_manager.call("_notification", Node.NOTIFICATION_APPLICATION_PAUSED)
 	var background_config := ConfigFile.new()
 	assert(background_config.load("user://gen26_world_snapshot.cfg") == OK, "Background pause must commit a recoverable snapshot")
@@ -168,6 +169,7 @@ func _run() -> void:
 	relaunched_manager.call("_notification", Node.NOTIFICATION_APPLICATION_RESUMED)
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= pending_before_background + 29.0, "Returning from Android background must account for elapsed time and resume catch-up")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "Background resume must keep an honest resuming status")
+	assert(is_equal_approx(float(relaunched_manager.get("_catch_up_seconds_this_launch")), 250.0), "Background resume must not reset the per-launch catch-up CPU budget")
 	for path in ["user://gen26_world_snapshot.cfg", "user://gen26_world_snapshot.bak"]:
 		var corrupt := FileAccess.open(path, FileAccess.WRITE)
 		assert(corrupt != null, "Existing save files must remain accessible for recovery test")
