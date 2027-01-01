@@ -20,6 +20,7 @@ var _save_clock := 0.0
 var _world_time_seconds := 0.0
 var _catching_up := false
 var _primary_invalid := false
+var _recovery_blocked := false
 var last_diagnostic := "new_world"
 
 func attach_resident(actor: Node) -> void:
@@ -47,6 +48,10 @@ func _restore_and_resume() -> void:
 		return
 	var loaded := _load_valid_snapshot()
 	if loaded.is_empty():
+		if _recovery_blocked:
+			last_diagnostic = "save_recovery_blocked_existing_files_preserved"
+			push_error("GEN26: no valid snapshot or backup; refusing to overwrite existing save files.")
+			return
 		_last_accounted_unix = Time.get_unix_time_from_system()
 		save_snapshot()
 		last_diagnostic = "new_world_snapshot_created"
@@ -134,7 +139,7 @@ func _finish_catch_up_budget() -> void:
 	save_snapshot()
 
 func save_snapshot() -> bool:
-	if not is_instance_valid(resident):
+	if not is_instance_valid(resident) or _recovery_blocked:
 		return false
 	if _catching_up:
 		_account_catch_up_wall_time()
@@ -306,6 +311,8 @@ func _apply_snapshot(data: Dictionary) -> void:
 		rng.set("state", int(data["rng_state"]))
 
 func _load_valid_snapshot() -> Dictionary:
+	_primary_invalid = false
+	_recovery_blocked = false
 	for path in [SAVE_PATH, BACKUP_PATH]:
 		var config := ConfigFile.new()
 		if config.load(path) != OK:
@@ -323,11 +330,14 @@ func _load_valid_snapshot() -> Dictionary:
 				last_diagnostic = "primary_save_invalid_restored_from_backup"
 				push_warning("GEN26: primary snapshot invalid; recovered previous verified snapshot.")
 			return data
+	_recovery_blocked = FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_PATH)
 	return {}
 
 func get_activity_label() -> String:
 	if _catching_up:
 		return "Resuming world…"
+	if _recovery_blocked:
+		return "Save recovery needed"
 	if not is_instance_valid(resident):
 		return "Loading…"
 	if bool(resident.get("is_thinking")):
