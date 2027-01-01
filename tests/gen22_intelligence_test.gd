@@ -23,6 +23,12 @@ func _run() -> void:
 	brain.learn_causal_relation("sleep", "stamina recovery", "contradicted", 0.8)
 	assert(float(brain.predict_effect("sleep", 0.55).get("confidence", 0.0)) < float(prediction.get("confidence", 1.0)), "Contradictory evidence should reduce confidence")
 
+	brain.learn_causal_relation("drink fresh water", "hydration restoration", "observed", 0.9)
+	brain.learn_causal_relation("drink fresh water", "hydration restoration", "supported", 0.9)
+	var generalized: Dictionary = brain.generalize_causal_effect("drink river water", 0.5)
+	assert(generalized.get("is_generalization", false), "Frank should cautiously transfer a learned principle to a related unfamiliar situation")
+	assert(generalized.get("effect") == "hydration restoration", "Generalisation should preserve the learned effect rather than invent a new one")
+
 	# Multi-step plans track completion and expose failed steps for replanning.
 	assert(brain.create_goal_plan("make a useful tool", ["find a suitable stone", "find a wooden stick", "combine the materials"]), "A valid multi-step plan should be accepted")
 	assert(brain.advance_goal_plan("make a useful tool", 0, true), "A completed step should be recorded")
