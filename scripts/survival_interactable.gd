@@ -53,9 +53,9 @@ func can_interact(actor: Node) -> bool:
 
 func get_interaction_prompt(actor: Node) -> String:
 	var resources := _resources_for(actor)
+	if interaction_kind == "pond_fishing" and fresh_water_stock > 0 and resources != null and int(resources.call("get_count", "water")) < 99:
+		return "COLLECT FRESH WATER"
 	if interaction_kind in ["fishing_spot", "pond_fishing"] and resources != null and not bool(resources.call("has_tool", "fishing_rod")):
-		if interaction_kind == "pond_fishing" and fresh_water_stock > 0:
-			return "COLLECT FRESH WATER"
 		return "NEED FISHING ROD"
 	if not can_interact(actor):
 		match interaction_kind:
@@ -120,6 +120,8 @@ func collect_fresh_water(actor: Node) -> bool:
 	return true
 
 func interact(actor: Node) -> bool:
+	if interaction_kind == "pond_fishing" and can_collect_fresh_water(actor):
+		return collect_fresh_water(actor)
 	if not can_interact(actor):
 		return false
 	var resources := _resources_for(actor)
