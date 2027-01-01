@@ -36,7 +36,7 @@ func _run() -> void:
 	var player := FakePlayer.new()
 	root.add_child(player)
 	var hud_script = load("res://scripts/touch_hud.gd")
-	var hud := hud_script.new()
+	var hud: CanvasLayer = hud_script.new()
 	root.add_child(hud)
 	hud.call("setup", player)
 	await process_frame
