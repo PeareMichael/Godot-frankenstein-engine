@@ -27,9 +27,9 @@ Every generation:
 
 ## Sprint duration and 70-minute execution plans
 
-**Timebox policy:** Gen26 onward: every generation is planned as one 70-minute implementation sprint. The 70 minutes is a focused engineering window, not permission to waive acceptance criteria: if tests, exact-head APK verification or evidence are incomplete at minute 60, report the verified score and remaining work honestly, then continue in a clearly labelled follow-on session. Do not compress or skip safety, regression or artifact checks to force a 100% result.
+**Timebox policy:** Gen26 onward: every generation is planned as one 70-minute implementation sprint. The 70 minutes is a focused engineering window, not permission to waive acceptance criteria: if tests, exact-head APK verification or evidence are incomplete at minute 70, report the verified score and remaining work honestly, then continue in a clearly labelled follow-on session. Do not compress or skip safety, regression or artifact checks to force a 100% result.
 
-**Gen26 exception:** the already-running Gen26 sprint was explicitly recorded as a 70-minute sprint. Its actual record is retained; it will not be retrospectively relabelled as 60 minutes. Gen26 remains the active implementation and delivery gate before Gen27 begins.
+**Gen26 exception:** the already-running Gen26 sprint was explicitly recorded as a 70-minute sprint. Its actual record is retained; its recorded duration remains unchanged. Gen26 remains the active implementation and delivery gate before Gen27 begins.
 
 Each 70-minute generation uses this common execution cadence, adapted to its technical focus:
 - **00–05 min — Orient and protect:** confirm predecessor commit, inspect existing implementation/tests, identify risks and preserve working behaviour.
