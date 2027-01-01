@@ -3,7 +3,7 @@ name: Gen 24 Android APK
 on:
   push:
     branches:
-      - feature/gen24-natural-world-graphics-foundation
+      - feature/gen24-mobile-world-quality
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
@@ -22,7 +22,7 @@ on:
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/android-apk.yml"
-      - "docs/SPRINT/GEN23_ANDROID_APK_BUILD_REQUEST.md"
+      - "docs/SPRINT/GEN24_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
 permissions:
