@@ -38,5 +38,23 @@ func _run() -> void:
 	restored.restore_state(saved)
 	assert(not restored.retrieve_relevant_evidence("fresh water pond", 3).is_empty(), "Evidence retrieval should survive cognitive save/reload")
 
+	# Exercise the integrated resident message path and player-taught evidence.
+	var memory_file := ProjectSettings.globalize_path("user://frankenstein_memory_gen19.cfg")
+	if FileAccess.file_exists(memory_file):
+		DirAccess.remove_absolute(memory_file)
+	var resident_script = load("res://scripts/autonomous_resident.gd")
+	assert(resident_script != null, "Resident integration must load")
+	var frank = resident_script.new()
+	root.add_child(frank)
+	await process_frame
+	frank.call("receive_teaching", "fresh water", "Fresh water is safe to drink when collected from a clean freshwater pond.")
+	var paraphrased_reply := str(frank.call("receive_player_message", "Tell me about fresh water"))
+	assert(paraphrased_reply.to_lower().contains("fresh water"), "The real conversation path should answer a paraphrased taught topic")
+	assert(paraphrased_reply.to_lower().contains("taught") or paraphrased_reply.to_lower().contains("you taught"), "The answer should identify player teaching as its evidence source")
+	var follow_up_reply := str(frank.call("receive_player_message", "Tell me more"))
+	assert(follow_up_reply.to_lower().contains("fresh water"), "The real conversation path should retain the topic for a follow-up")
+	frank.queue_free()
+	await process_frame
+
 	print("PASS: Gen25 intent parsing, paraphrase topic extraction, why/how classification, follow-up resolution, evidence provenance and persistence")
 	quit()
