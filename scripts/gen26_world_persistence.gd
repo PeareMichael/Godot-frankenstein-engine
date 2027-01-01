@@ -107,6 +107,8 @@ func save_snapshot() -> bool:
 	if resident.has_method("_save_memory") and not bool(resident.call("_save_memory")):
 		push_error("GEN26: existing Frank cognition/memory save failed; snapshot not promoted.")
 		return false
+	if not _catching_up:
+		_last_accounted_unix = Time.get_unix_time_from_system()
 	var snapshot := _capture_snapshot()
 	var config := ConfigFile.new()
 	config.set_value("meta", "schema_version", SCHEMA_VERSION)
