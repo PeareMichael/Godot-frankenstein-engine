@@ -14,6 +14,7 @@ on:
       - feature/gen18b-litertlm-runtime-spike
       - feature/gen19-integrated-local-ai-new-world
       - feature/gen20-independent-survival-cycle
+      - feature/gen21-embodied-intelligence-avatar-rebuild
   pull_request:
     paths:
       - "project.godot"
@@ -129,3 +130,13 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen 20 island-wide discovery, independent food/water/rest decisions, gathering, consumption, recovery and resource persistence" /tmp/gen20-survival-cycle.log
+
+      - name: Verify Gen 21 embodied intelligence and expressive avatar
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen21_embodied_intelligence_test.gd --quit-after 240 2>&1 | tee /tmp/gen21-embodied.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen21-embodied.log; then
+            echo "Gen 21 cognitive/avatar regression emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen 21 cognitive action selection, risk and experience learning, decision persistence, expressive avatar and activity-linked animation" /tmp/gen21-embodied.log
