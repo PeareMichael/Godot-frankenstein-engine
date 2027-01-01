@@ -52,6 +52,8 @@ func _restore_and_resume() -> void:
 		last_diagnostic = "new_world_snapshot_created"
 		return
 	_apply_snapshot(loaded)
+	if resident.get("is_thinking") != null:
+		resident.set("is_thinking", false)
 	var now := Time.get_unix_time_from_system()
 	if now < _last_accounted_unix:
 		last_diagnostic = "clock_rollback_detected_no_negative_progression"
@@ -328,6 +330,8 @@ func get_activity_label() -> String:
 		return "Resuming world…"
 	if not is_instance_valid(resident):
 		return "Loading…"
+	if bool(resident.get("is_thinking")):
+		return "Thinking…"
 	var current := str(resident.get("state"))
 	if current == "idle":
 		return "Idle"
