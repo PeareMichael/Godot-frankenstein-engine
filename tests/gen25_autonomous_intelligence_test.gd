@@ -73,6 +73,8 @@ func _run() -> void:
 	frank.set("_last_player_message", "Why does sleep restore stamina?")
 	assert(bool(frank.call("_is_grounded_language_response", "Sleep leads to stamina recovery.")), "Optional model wording should pass when its content is grounded in retrieved evidence")
 	assert(not bool(frank.call("_is_grounded_language_response", "A volcano is erupting with lava.")), "Unsupported optional model claims should be rejected")
+	var compound_reply := str(frank.call("_make_contextual_reply", "What are you doing and how are you feeling?"))
+	assert(compound_reply.to_lower().contains("idle") and compound_reply.length() > 50, "Frank should construct a response covering both parts of a compound question")
 	frank.call("receive_player_message", "My name is Alex")
 	frank.call("receive_teaching", "fresh water", "Fresh water is safe to drink when collected from a clean freshwater pond.")
 	var paraphrased_reply := str(frank.call("receive_player_message", "Tell me about fresh water"))
