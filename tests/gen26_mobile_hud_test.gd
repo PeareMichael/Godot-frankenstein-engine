@@ -49,8 +49,10 @@ func _run() -> void:
 	var dpad_right: Control = ui_root.get_node("Movement_move_right")
 	var grab_button: Control = ui_root.get_node("Action_GRAB")
 	assert(dpad_right.get_global_rect().end.x <= grab_button.get_global_rect().position.x, "Right D-pad must not overlap the GRAB action target")
+	print("HUD_TEST root=", root.size, " viewport=", get_root().get_viewport().get_visible_rect())
 	for button in get_nodes_in_group("touch_movement_button") + get_nodes_in_group("touch_action_button"):
 		var rect := (button as Control).get_global_rect()
+		print("HUD_TEST button=", button.name, " rect=", rect)
 		assert(rect.position.x >= 0.0 and rect.end.x <= 360.0 and rect.position.y >= 0.0 and rect.end.y <= 720.0, "Every touch target must remain inside the portrait viewport")
 	hud.call("_update_frank_status")
 	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Exploring", "Main heading must display Frank's actual activity, not his static name")
