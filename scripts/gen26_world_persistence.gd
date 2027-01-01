@@ -16,6 +16,7 @@ var _last_accounted_unix := 0.0
 var _catch_up_target_unix := 0.0
 var _catch_up_seconds_this_launch := 0.0
 var _save_clock := 0.0
+var _world_time_seconds := 0.0
 var _catching_up := false
 var last_diagnostic := "new_world"
 
@@ -29,6 +30,7 @@ func _process(delta: float) -> void:
 	if _catching_up:
 		_advance_one_chunk()
 		return
+	_world_time_seconds += delta
 	_save_clock += delta
 	if _save_clock >= AUTOSAVE_INTERVAL_SECONDS:
 		_save_clock = 0.0
@@ -48,6 +50,7 @@ func _restore_and_resume() -> void:
 		last_diagnostic = "new_world_snapshot_created"
 		return
 	_apply_snapshot(loaded)
+	_world_time_seconds = maxf(0.0, float(_load_world_time()))
 	var now := Time.get_unix_time_from_system()
 	if now < _last_accounted_unix:
 		last_diagnostic = "clock_rollback_detected_no_negative_progression"
@@ -83,6 +86,7 @@ func _advance_one_chunk() -> void:
 		resident.set("energy", float(result.get("stamina", resident.get("energy"))))
 		resident.set("health", float(result.get("health", resident.get("health"))))
 	_last_accounted_unix += step
+	_world_time_seconds += step
 	_catch_up_seconds_this_launch += step
 	# Commit actor state and accounted time together after every small chunk.
 	if not save_snapshot():
@@ -110,6 +114,7 @@ func save_snapshot() -> bool:
 	var config := ConfigFile.new()
 	config.set_value("meta", "schema_version", SCHEMA_VERSION)
 	config.set_value("meta", "last_accounted_unix", _last_accounted_unix if _last_accounted_unix > 0.0 else Time.get_unix_time_from_system())
+	config.set_value("meta", "world_time_seconds", _world_time_seconds)
 	config.set_value("world", "resident", snapshot)
 	var error := config.save(TEMP_PATH)
 	if error != OK:
@@ -177,6 +182,14 @@ func _capture_snapshot() -> Dictionary:
 		"world_objects": world_objects,
 		"natural_resources": natural_resources,
 		"rng_state": int(rng.get("state")) if rng != null else 0,
+		"explore_target": resident.get("_explore_target"),
+		"explore_clock": float(resident.get("_explore_clock")),
+		"sleep_clock": float(resident.get("_sleep_clock")),
+		"eat_clock": float(resident.get("_eat_clock")),
+		"survival_action_clock": float(resident.get("_survival_action_clock")),
+		"passout_clock": float(resident.get("_passout_clock")),
+		"passout_grace_clock": float(resident.get("_passout_grace_clock")),
+		"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else "",
 		"captured_unix": Time.get_unix_time_from_system()
 	}
 	return data
@@ -189,6 +202,15 @@ func _apply_snapshot(data: Dictionary) -> void:
 		resident.global_position = data["position"]
 	if data.get("rotation") is Vector3:
 		resident.global_rotation = data["rotation"]
+	if data.get("explore_target") is Vector3:
+		resident.set("_explore_target", data["explore_target"])
+	for pair in [["explore_clock", "_explore_clock"], ["sleep_clock", "_sleep_clock"], ["eat_clock", "_eat_clock"], ["survival_action_clock", "_survival_action_clock"], ["passout_clock", "_passout_clock"], ["passout_grace_clock", "_passout_grace_clock"]]:
+		resident.set(pair[1], float(data.get(pair[0], 0.0)))
+	var target_name := str(data.get("target_name", ""))
+	if not target_name.is_empty():
+		var restored_target := get_tree().root.find_child(target_name, true, false)
+		if restored_target is Node3D:
+			resident.set("target", restored_target)
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
 	for key in ["_memories", "_world_facts", "_learned_facts"]:
@@ -240,11 +262,19 @@ func _load_valid_snapshot() -> Dictionary:
 		var data: Variant = config.get_value("world", "resident", {})
 		if data is Dictionary and not str(data.get("actor_id", "")).is_empty():
 			_last_accounted_unix = maxf(0.0, float(config.get_value("meta", "last_accounted_unix", 0.0)))
+			_world_time_seconds = maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
 			if path == BACKUP_PATH:
 				last_diagnostic = "primary_save_invalid_restored_from_backup"
 				push_warning("GEN26: primary snapshot invalid; recovered previous verified snapshot.")
 			return data
 	return {}
+
+func _load_world_time() -> float:
+	for path in [SAVE_PATH, BACKUP_PATH]:
+		var config := ConfigFile.new()
+		if config.load(path) == OK:
+			return maxf(0.0, float(config.get_value("meta", "world_time_seconds", 0.0)))
+	return 0.0
 
 func get_activity_label() -> String:
 	if _catching_up:
