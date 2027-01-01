@@ -150,4 +150,4 @@ jobs:
             echo "Gen 22 intelligence regression emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility" /tmp/gen22-intelligence.log
+          grep -q "PASS: Gen22 attention, working memory, causal learning, multi-step planning, vocabulary, reflection, dialogue memory, persistence and Gen21 compatibility plus grounded Frank dialogue" /tmp/gen22-intelligence.log
