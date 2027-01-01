@@ -38,6 +38,11 @@ func _run() -> void:
 	restored.restore_state(saved)
 	assert(not restored.retrieve_relevant_evidence("fresh water pond", 3).is_empty(), "Evidence retrieval should survive cognitive save/reload")
 
+	brain.learn_causal_relation("sleep", "stamina recovery", "observed", 0.85)
+	var causal_evidence: Array = brain.retrieve_relevant_evidence("Why does sleep restore stamina?", 3)
+	assert(not causal_evidence.is_empty(), "Relevant causal learning should be retrievable")
+	assert(causal_evidence[0].get("evidence_type") == "causal_relation", "Causal evidence should retain its evidence type")
+
 	# Exercise the integrated resident message path and player-taught evidence.
 	var memory_file := ProjectSettings.globalize_path("user://frankenstein_memory_gen19.cfg")
 	if FileAccess.file_exists(memory_file):
@@ -53,7 +58,16 @@ func _run() -> void:
 	assert(paraphrased_reply.to_lower().contains("taught") or paraphrased_reply.to_lower().contains("you taught"), "The answer should identify player teaching as its evidence source")
 	var follow_up_reply := str(frank.call("receive_player_message", "Tell me more"))
 	assert(follow_up_reply.to_lower().contains("fresh water"), "The real conversation path should retain the topic for a follow-up")
+	frank.traits["curiosity"] = 0.88
+	frank.call("_save_memory")
 	frank.queue_free()
+	await process_frame
+	var restored_frank = resident_script.new()
+	root.add_child(restored_frank)
+	await process_frame
+	assert(is_equal_approx(float(restored_frank.traits.get("curiosity", 0.0)), 0.88), "Stable personality traits should survive resident save/reload")
+	assert(restored_frank.get_player_name() == "Alex" or restored_frank.get_player_name().is_empty(), "Identity restore should remain valid even when no player name was introduced")
+	restored_frank.queue_free()
 	await process_frame
 
 	print("PASS: Gen25 intent parsing, paraphrase topic extraction, why/how classification, follow-up resolution, evidence provenance and persistence")
