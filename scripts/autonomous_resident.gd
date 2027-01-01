@@ -878,7 +878,7 @@ func build_local_ai_context() -> Dictionary:
 		"survival_status": survival_status,
 		"current_activity": state,
 		"player_name": player_name
-	})
+	}, _last_player_message)
 
 func _make_contextual_reply(message: String) -> String:
 	var cleaned := message.strip_edges()
