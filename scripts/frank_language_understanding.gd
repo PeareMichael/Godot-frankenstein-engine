@@ -46,7 +46,10 @@ func interpret(message: String, previous_topic: String = "") -> Dictionary:
 	elif normalized in ["hello", "hi", "hey", "good morning", "good evening"]:
 		intent = "greeting"
 	var is_follow_up := normalized in FOLLOW_UPS or normalized.begins_with("tell me more ")
+	var parts := _extract_question_parts(normalized)
 	var topic := _extract_topic(normalized) if intent != "statement" else ""
+	if parts.size() > 1:
+		topic = _extract_topic(parts.back())
 	if is_follow_up and not previous_topic.strip_edges().is_empty():
 		topic = previous_topic.strip_edges().to_lower()
 	return {
@@ -56,7 +59,7 @@ func interpret(message: String, previous_topic: String = "") -> Dictionary:
 		"topic": topic,
 		"is_follow_up": is_follow_up,
 		"has_topic": not topic.is_empty(),
-		"parts": _extract_question_parts(normalized)
+		"parts": parts
 	}
 
 func _extract_topic(normalized: String) -> String:
