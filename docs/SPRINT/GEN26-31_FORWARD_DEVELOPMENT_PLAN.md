@@ -25,7 +25,7 @@ Every generation:
 
 **Authority invariant:** AI proposes or selects actions; authoritative simulation systems validate and execute them. Presentation, optional language models and UI must not become sources of world truth.
 
-## Sprint duration and 60-minute execution plans
+## Sprint duration and 70-minute execution plans
 
 **Timebox policy:** Gen26 onward: every generation is planned as one 70-minute implementation sprint. The 70 minutes is a focused engineering window, not permission to waive acceptance criteria: if tests, exact-head APK verification or evidence are incomplete at minute 60, report the verified score and remaining work honestly, then continue in a clearly labelled follow-on session. Do not compress or skip safety, regression or artifact checks to force a 100% result.
 
@@ -38,7 +38,7 @@ Each 70-minute generation uses this common execution cadence, adapted to its tec
 - **48–60 min — Verify and harden:** run focused tests, fix defects, then run the relevant inherited regression subset.
 - **60–70 min — Delivery evidence:** run full validation/build where feasible, verify the fresh exact-head APK and record commit, CI, artifact and remaining gaps. If the full build takes longer, continue verification after the timebox without claiming the sprint fully complete.
 
-### Per-generation 60-minute focus
+### Per-generation 70-minute focus
 
 | Generation | 00–05 orientation | 05–15 contract | 15–48 implementation focus | 48–60 verification focus | 60–70 delivery focus |
 |---|---|---|---|---|---|
@@ -48,7 +48,7 @@ Each 70-minute generation uses this common execution cadence, adapted to its tec
 | Gen30 | Capture repeatable baseline workload on Xperia L3 | Define measurement method and provisional budgets from observed data | Instrument lifecycle/resource metrics and fix the highest evidenced bottleneck | Suspend/resume, process recovery, save/catch-up and bounded-growth tests | Build/ABI/package checks and device evidence; fresh Gen30 APK verification |
 | Gen31 | Map world state, generation, resources and presentation boundaries | Define subsystem registration, units, cadence and persistence contracts | Implement the modular registry/contracts and one real end-to-end environmental subsystem | Seed/config reproducibility, validation, migration and subsystem isolation tests | Full regression/build evidence; fresh Gen31 APK verification |
 
-The technical scope, exclusions, dependencies, acceptance criteria and completion gates below remain authoritative. A 60-minute plan prioritises a coherent vertical slice; it does not guarantee every criterion can be completed in that window.
+The technical scope, exclusions, dependencies, acceptance criteria and completion gates below remain authoritative. A 70-minute plan prioritises a coherent vertical slice; it does not guarantee every criterion can be completed in that window.
 
 ---
 
@@ -61,7 +61,7 @@ The technical scope, exclusions, dependencies, acceptance criteria and completio
 | Gen28 | Autonomous Navigation and Action Reliability | Frank can plan, navigate, execute, recover and complete supported world tasks reliably. |
 | Gen29 | Unified Cognition and Learning | One coherent cognitive loop connects perception, memory, reasoning, learning and action. |
 | Gen30 | Android Runtime and Performance Assurance | The simulation runs reliably within measured mobile CPU, memory, storage, thermal and lifecycle budgets. |
-| Gen31 | Expandable Scientific World Foundation | A data-driven, extensible world model supports richer environmental systems and scientific experimentation. |
+| Gen31 | Expandable Scientific World Foundation | A data-driven, extensible world model supports richer environmental systems and scientific experimentation. |\n| Gen32 | Final Project Consolidation and Forward-Plan Overhaul | A verified project-wide audit, consolidated architecture and next-phase roadmap. |
 
 ---
 
@@ -388,3 +388,31 @@ A generation is not complete solely because its planned time elapsed or its bran
 Gen26 remains active until its own acceptance gates are satisfied. Gen27 starts only after Gen26's persistence/offline foundation and APK deliverable are verified. Each later generation starts from the latest accepted predecessor and must not overlap changes that would undermine the active generation's authoritative contracts.
 
 No later-generation work should be pulled into an earlier sprint merely because it is convenient. Record discoveries as follow-up scope and keep each generation's acceptance criteria measurable.
+
+
+---
+
+## Pre-implementation overhaul checkpoint
+
+Before continuing Gen26–Gen31 beyond the current active work, use the separate readiness audit:
+[`docs/SPRINT/PRE_IMPLEMENTATION_OVERHAUL_GEN26_31_READINESS_AUDIT.md`](PRE_IMPLEMENTATION_OVERHAUL_GEN26_31_READINESS_AUDIT.md).
+
+This checkpoint reconciles the accepted Gen25 baseline, active Gen26 work, dependencies, risks and documentation drift. It does not renumber or replace Gen26. The audit is evidence-bounded and requires each generation to repeat targeted code-level reconnaissance before implementation.
+
+## Gen32 — Final Project Consolidation and Forward-Plan Overhaul
+
+Gen32 runs **after Gen31** and is deliberately separate from the pre-implementation checkpoint. Its detailed implementation-ready specification is:
+[`docs/SPRINT/GEN32_FINAL_PROJECT_CONSOLIDATION_PLAN.md`](GEN32_FINAL_PROJECT_CONSOLIDATION_PLAN.md).
+
+Gen32 is a 70-minute evidence-led audit/consolidation sprint. It reconciles every generation's actual code, tests, CI, APK and device evidence; audits end-to-end architecture and technical debt; safely consolidates documentation; and produces the next dependency-aware development roadmap. It does not automatically promote a new baseline or authorise merge, release, deployment or installation.
+
+## Audit corrections and authoritative planning rules
+
+- Gen25 consolidated working foundation is the accepted forward baseline, as explicitly promoted by the owner on 2027-01-01.
+- Gen26 remains active on its existing branch and PR #32; its identity and work are preserved.
+- All generations, including Gen32 and future generations, use a 70-minute sprint window.
+- The 70-minute timebox never waives tests, inherited regressions, exact-head APK verification or evidence. Incomplete gates remain open and continue in a follow-on session.
+- A previous-generation or previous-head APK is never a substitute for the fresh APK required from the current generation's exact final head.
+- Physical-device acceptance is separate from CI/emulator evidence.
+- No merge, production signing, release, publication, deployment or owner-device installation without explicit owner approval.
+- Gen32's baseline recommendation requires explicit owner acceptance before promotion.
