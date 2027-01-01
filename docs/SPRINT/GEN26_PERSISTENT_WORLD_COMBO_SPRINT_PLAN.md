@@ -202,7 +202,7 @@ The sprint is complete only when the 100-point evidence ledger is updated, all c
 
 ## Protected boundaries
 
-- Gen16 remains the accepted baseline; Gen25 consolidation is a working candidate only.
+- Gen25 consolidated working foundation is the accepted forward baseline, explicitly promoted by the owner on 2027-01-01. Gen16–Gen25 regression coverage remains required.
 - Preserve Gen23 natural-world presentation, Gen24 mobile optimisations and Gen25 cognition/conversation/identity continuity.
 - Preserve the resource-only fresh-world start and simulation authority.
 - Keep the Gen26 PR draft/open and unmerged.
