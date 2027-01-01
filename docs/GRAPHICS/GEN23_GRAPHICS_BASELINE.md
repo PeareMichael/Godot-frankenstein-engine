@@ -1,6 +1,6 @@
 # Gen 23 Graphics Baseline — Natural World Foundation
 
-**Status:** Initial implementation; pending complete regression and APK verification.  
+**Status:** Implemented and CI-verified; owner-device visual/performance acceptance remains pending.  
 **Renderer:** Godot 4.8 GL Compatibility (mobile path retained).  
 **World model:** Existing deterministic resource-only island; gameplay and collision authority remain in the simulation/world scripts.
 
