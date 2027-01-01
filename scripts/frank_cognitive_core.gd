@@ -395,3 +395,78 @@ func get_learning_summary(action: String = "") -> Dictionary:
 	return {"known_facts": knowledge.size(), "experiences": experiences.size(), "learned_actions": action_outcomes.size(), "recent_decisions": decision_history.size()}
 
 # [build-gen22-apk] Package the advanced cognitive and grounded communication runtime.
+
+
+## Gen25: relevance-ranked retrieval with explicit provenance.
+## Returns evidence only; callers decide how to communicate it.
+const MAX_RETRIEVAL_RESULTS := 6
+
+func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULTS) -> Array[Dictionary]:
+	var query_tokens := _retrieval_tokens(query)
+	if query_tokens.is_empty():
+		return []
+	var ranked: Array[Dictionary] = []
+	for fact_id in knowledge:
+		var raw: Variant = knowledge[fact_id]
+		if not raw is Dictionary:
+			continue
+		var record: Dictionary = raw
+		var searchable := str(fact_id) + " " + str(record.get("topic", "")) + " " + str(record.get("kind", "")) + " " + str(record.get("explanation", "")) + " " + str(record.get("name", ""))
+		var score := _retrieval_score(query_tokens, _retrieval_tokens(searchable))
+		if score <= 0.0:
+			continue
+		ranked.append({
+			"id": str(fact_id),
+			"detail": searchable.strip_edges().left(240),
+			"source": str(record.get("source", "unknown")),
+			"confidence": clampf(float(record.get("confidence", 0.0)), 0.0, 1.0),
+			"status": str(record.get("status", "unknown")),
+			"relevance": score,
+			"evidence_type": "knowledge"
+		})
+	for index in range(experiences.size()):
+		var experience: Dictionary = experiences[index]
+		var searchable := str(experience.get("action", "")) + " " + str(experience.get("expected", "")) + " " + str(experience.get("actual", ""))
+		var score := _retrieval_score(query_tokens, _retrieval_tokens(searchable))
+		if score <= 0.0:
+			continue
+		ranked.append({
+			"id": "experience:%d" % index,
+			"detail": searchable.strip_edges().left(240),
+			"source": "personal_experience",
+			"confidence": 0.9 if str(experience.get("outcome", "")) == "success" else 0.65,
+			"status": str(experience.get("outcome", "inconclusive")),
+			"relevance": score,
+			"evidence_type": "experience"
+		})
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_score := float(a.get("relevance", 0.0)) * (0.6 + float(a.get("confidence", 0.0)) * 0.4)
+		var b_score := float(b.get("relevance", 0.0)) * (0.6 + float(b.get("confidence", 0.0)) * 0.4)
+		return a_score > b_score
+	)
+	var result: Array[Dictionary] = []
+	for index in range(mini(maxi(limit, 0), ranked.size())):
+		result.append(ranked[index].duplicate(true))
+	return result
+
+func _retrieval_tokens(value: String) -> Array[String]:
+	var ignored := ["what", "when", "where", "which", "who", "why", "how", "does", "did", "have", "has", "the", "and", "for", "with", "about", "that", "this", "you", "your", "from", "into", "was", "were", "are", "is"]
+	var tokens: Array[String] = []
+	var clean := value.to_lower()
+	for punctuation in [".", "?", "!", ",", ":", ";", "'", "\""]:
+		clean = clean.replace(punctuation, " ")
+	for token in clean.split(" ", false):
+		if token.length() >= 3 and token not in ignored and token not in tokens:
+			tokens.append(token)
+	return tokens
+
+func _retrieval_score(query_tokens: Array[String], evidence_tokens: Array[String]) -> float:
+	if query_tokens.is_empty() or evidence_tokens.is_empty():
+		return 0.0
+	var overlap := 0
+	for token in query_tokens:
+		if token in evidence_tokens:
+			overlap += 1
+	if overlap == 0:
+		return 0.0
+	return float(overlap) / float(query_tokens.size()) * (0.7 + 0.3 * float(overlap) / float(evidence_tokens.size()))
