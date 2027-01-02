@@ -121,6 +121,15 @@ jobs:
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen29_unified_decision_cycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen30-decision-cycle-preflight.log
           grep -q "PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, canonical terminal learning, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen30-decision-cycle-preflight.log
 
+      - name: Run exact-head application smoke preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 2400 2>&1 | tee /tmp/gen30-smoke-preflight.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen30-smoke-preflight.log; then
+            echo "Gen30 exact-head smoke preflight emitted an error."
+            exit 1
+          fi
+
       - name: Run exact-head Gen30 lifecycle and persistence preflight
         run: |
           set -o pipefail
@@ -130,15 +139,6 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection" /tmp/gen30-persistence-preflight.log
-
-      - name: Run exact-head application smoke preflight
-        run: |
-          set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 2400 2>&1 | tee /tmp/gen30-smoke-preflight.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen30-smoke-preflight.log; then
-            echo "Gen30 exact-head smoke preflight emitted an error."
-            exit 1
-          fi
 
       - name: Install Android Gradle template
         run: |
