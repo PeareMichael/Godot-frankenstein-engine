@@ -49,8 +49,8 @@ func _run() -> void:
 
 	var cooldown_failure := {"action_id": "frank:103", "goal": "seek_food", "result": "failure", "context_key": "h2:w2:e4", "outcome_reason": "same target blocked"}
 	assert(brain.record_terminal_outcome(cooldown_failure), "Contextual failure should be learned")
-	var cooled := brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
-	var changed_context := brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h3:w2:e4"})
+	var cooled: Dictionary = brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
+	var changed_context: Dictionary = brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h3:w2:e4"})
 	assert(float(cooled.get("cooldown_penalty", 0.0)) > 0.0, "Repeated same-context failures should receive a bounded cooldown penalty")
 	assert(float(changed_context.get("cooldown_penalty", -1.0)) == 0.0, "A changed need context must restore candidate eligibility")
 
