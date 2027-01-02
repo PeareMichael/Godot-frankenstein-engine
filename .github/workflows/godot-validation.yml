@@ -196,7 +196,7 @@ jobs:
             echo "Gen 27 simulation correctness test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen27 survival health threshold integration, time partition equivalence and negative-delta handling" /tmp/gen27-simulation-correctness.log
+          grep -q "PASS: Gen27 survival health threshold integration, time partition equivalence and negative and non-finite delta handling" /tmp/gen27-simulation-correctness.log
 
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
