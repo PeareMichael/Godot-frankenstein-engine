@@ -135,3 +135,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Follow-up diagnostic instrumentation commit `717c9d9f019dfdb5bed811ccd3d8f13d5b7df0a4` adds the native navigation target, next path point, path index and full path to the fruit failure diagnostic. This is test-only instrumentation to distinguish a bad/disconnected navmesh route from path-follow/movement failure; no speculative movement behavior change has been made.
 - Next: run the instrumented fruit scenario, inspect actual route geometry and subsequent regressions, then make a narrowly evidenced correction. Re-run full Godot 4.8 validation against the exact final application-code head. APK remains blocked until the full suite passes.
 - Acceptance remains 0/100. PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+## Smart Continue — navmesh source isolation correction — 2027-01-02
+
+- Instrumented validation run 1250 (`53244640888`) reached the inherited fruit-survival scenario and failed again. Import/resources and main-scene smoke passed.
+- New route diagnostic exposed the underlying navigation defect: the fruit goal was at `(-2.05, 1.13, -8.79)`, but the NavigationAgent3D path contained only two identical points at approximately `(-18.64, 3.5, 10.68)`, with path index 0 and no route toward the target. Frank's movement direction therefore followed a degenerate route despite a live target and active agent. The world bake reported only four polygons.
+- Root cause is now narrowed to navigation source geometry selection: parsing all static colliders from the full procedural world admitted unrelated elevated/resource collider geometry and produced a tiny disconnected navmesh rather than the island's actual walkable surface.
+- Corrective application commit `158f86bba0d724a5df3ef062cb93958e7208b523`: mark the island terrain/cliff node as the dedicated navigation source group and bake mesh-instance geometry from that group only. This excludes tree/resource props and their elevated collider tops from the walkable surface. It is an evidence-based source isolation change; successful bake topology, fruit collection and obstacle traversal remain unverified.
+- Next validation must inspect polygon count and fruit route path at the new exact head. Continue inherited tests only if the fruit assertion passes; fix further demonstrated failures. No APK until full validation passes.
+- Verified acceptance remains 0/100. PR #35 remains draft/open/unmerged. All protected boundaries remain unchanged.
