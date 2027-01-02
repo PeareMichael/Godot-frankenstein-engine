@@ -215,12 +215,31 @@ func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed
 	var record := facts.duplicate(true)
 	record["id"] = fact_id
 	record["source"] = source
+	record["evidence_type"] = _evidence_type_for_source(source)
+	record["epistemic_state"] = record["evidence_type"]
 	record["confidence"] = clampf(confidence, 0.0, 1.0)
 	record["status"] = "known" if confidence >= 0.75 else "suspected"
 	record["observed_at"] = Time.get_ticks_msec()
 	record["revision"] = int(previous.get("revision", 0)) + 1
 	knowledge[fact_id] = record
 	_trim_knowledge()
+
+func _evidence_type_for_source(source: String) -> String:
+	match source.strip_edges().to_lower():
+		"observed", "world_observation":
+			return "observation"
+		"taught", "teaching":
+			return "teaching"
+		"hypothesis":
+			return "hypothesis"
+		"inference", "causal_learning":
+			return "inference"
+		"dialogue_memory", "provider", "model_output":
+			return "dialogue_memory"
+		"confirmed_outcome":
+			return "confirmed_outcome"
+		_:
+			return "unclassified"
 
 func teach_fact(topic: String, explanation: String) -> bool:
 	var key := topic.strip_edges().to_lower()
@@ -250,7 +269,7 @@ func record_experience(action: String, expected: String, actual: String, outcome
 		learned_action_ids[stable_action_id] = outcome
 		while learned_action_ids.size() > MAX_LEARNED_ACTION_IDS:
 			learned_action_ids.erase(learned_action_ids.keys()[0])
-	var record := {"action": action, "expected": expected.left(160), "actual": actual.left(160), "outcome": outcome, "time": Time.get_ticks_msec()}
+	var record := {"action": action, "expected": expected.left(160), "actual": actual.left(160), "outcome": outcome, "evidence_type": "confirmed_outcome" if outcome == "success" else "action_outcome", "time": Time.get_ticks_msec()}
 	experiences.append(record)
 	while experiences.size() > MAX_EXPERIENCES:
 		experiences.pop_front()
@@ -517,7 +536,7 @@ func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULT
 			"confidence": clampf(float(record.get("confidence", 0.0)), 0.0, 1.0),
 			"status": str(record.get("status", "unknown")),
 			"relevance": fact_score,
-			"evidence_type": "knowledge"
+			"evidence_type": str(record.get("evidence_type", _evidence_type_for_source(str(record.get("source", "unknown")))))
 		})
 	for index in range(experiences.size()):
 		var experience: Dictionary = experiences[index]
@@ -532,7 +551,7 @@ func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULT
 			"confidence": 0.9 if str(experience.get("outcome", "")) == "success" else 0.65,
 			"status": str(experience.get("outcome", "inconclusive")),
 			"relevance": experience_score,
-			"evidence_type": "experience"
+			"evidence_type": str(experience.get("evidence_type", "action_outcome"))
 		})
 	for item in working_memory:
 		var memory_detail := str(item.get("id", "")) + " " + str(item.get("detail", ""))
