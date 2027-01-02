@@ -121,7 +121,9 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee build/android/apk-signature.txt
           grep -q "CN=Android Debug" build/android/apk-signature.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
-          grep -q "versionCode='30' versionName='0.29.0'" build/android/apk-badging.txt
+          grep -q "package: name='com.pearemichael.godotfrankensteinengine' versionCode='30' versionName='0.29.0'" build/android/apk-badging.txt
+          grep -q "sdkVersion:'24'" build/android/apk-badging.txt
+          grep -q "targetSdkVersion:'35'" build/android/apk-badging.txt
           grep -q "native-code: 'arm64-v8a' 'armeabi-v7a'" build/android/apk-badging.txt
           unzip -Z1 "$APK" > build/android/apk-contents.txt
           grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm" build/android/apk-contents.txt
