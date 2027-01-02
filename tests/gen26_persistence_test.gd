@@ -42,8 +42,8 @@ class FakeResident extends Node3D:
 	var _survival_action_clock := 0.0
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
-var _travel_recovery_attempts := 0
-var _last_action_cancel_reason := ""
+	var _travel_recovery_attempts := 0
+	var _last_action_cancel_reason := ""
 	var target: Node3D = null
 
 	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
