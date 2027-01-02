@@ -537,6 +537,7 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	var offset := nearest.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		target = nearest
@@ -597,6 +598,7 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 
 func _move_to_manipulable_object() -> void:
 	if not is_instance_valid(target) or not target is RigidBody3D:
+		_clear_navigation_goal()
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
@@ -616,6 +618,7 @@ func _move_to_manipulable_object() -> void:
 	var offset := body.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_begin_object_carry(body)
@@ -720,6 +723,7 @@ func _update_travel_watchdog(delta: float) -> void:
 	if _travel_stuck_clock < 4.0:
 		return
 	var failed_state := state
+	_clear_navigation_goal()
 	state = "idle"
 	target = null
 	_travel_watch_clock = 0.0
@@ -743,6 +747,7 @@ func _update_travel_watchdog(delta: float) -> void:
 func _pass_out(reason: String) -> void:
 	if survival_status != "alive":
 		return
+	_clear_navigation_goal()
 	survival_status = "unconscious"
 	state = "unconscious"
 	_passout_clock = PASSOUT_DURATION
@@ -792,6 +797,7 @@ func _move_to_food() -> void:
 	offset.y = 0.0
 	var distance := offset.length()
 	if distance <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		state = "collect_food"
