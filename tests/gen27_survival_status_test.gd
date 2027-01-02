@@ -25,6 +25,22 @@ func _run() -> void:
 	assert(str(resident.get("survival_status")) == "dead", "A dead resident must not be passively resurrected")
 	assert(str(resident.get("state")) == "dead", "A dead resident must remain in the dead action state")
 
+	# The resident simulation boundary must sanitize invalid time before
+	# decrementing pass-out and other action clocks.
+	var clock_resident := CharacterBody3D.new()
+	clock_resident.set_script(RESIDENT_SCRIPT)
+	clock_resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
+	clock_resident.set("survival_status", "unconscious")
+	clock_resident.set("state", "unconscious")
+	clock_resident.set("health", 50.0)
+	clock_resident.set("hunger", 40.0)
+	clock_resident.set("hydration", 40.0)
+	clock_resident.set("_passout_clock", 10.0)
+	for invalid_delta in [NAN, INF, -INF, -10.0]:
+		clock_resident.call("_process", invalid_delta)
+		assert(is_equal_approx(float(clock_resident.get("_passout_clock")), 10.0), "Invalid or negative frame time must not alter the resident pass-out clock")
+	assert(str(clock_resident.get("survival_status")) == "unconscious", "Invalid frame time must not change survival status")
+
 	# Gen26 snapshot validation must accept a coherent unconscious state so
 	# process restart cannot silently convert it into an alive actor.
 	var persistence = PERSISTENCE_SCRIPT.new()
