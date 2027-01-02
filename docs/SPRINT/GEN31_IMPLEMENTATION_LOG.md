@@ -17,7 +17,7 @@
 - Preserved Gen26 offline policy: environment time is frozen during offline passive-survival catch-up; the coordinator also suspends lifecycle processing during catch-up.
 - Added focused Gen31 lifecycle regression coverage for definition validation, harvest, exact deadline boundary, reload, capacity, failed-save rollback, old-save migration, and offline catch-up.
 - Added the Gen31 test to the inherited Godot 4.8 validation workflow.
-- Prepared a Gen31 exact-head, temporary-debug-key APK workflow. It is gated by a reviewed gate record and a successful exact-head validation run; no APK build has been authorised by a gate record yet.
+- Prepared and executed the reviewed Gen31 exact-head temporary-debug-key APK workflow; the build, independent package/signature/content verification, and artifact upload all passed.
 
 ## Validation evidence
 
@@ -28,6 +28,11 @@
 - Matching pull-request validation: [53317431449](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317431449) — **success**, same exact source head, all 30 steps passed.
 - The passing suite includes Godot 4.8 import, main-scene smoke, inherited Gen10–Gen30 regressions, Gen27 transaction/correctness tests, Gen28 navigation/action tests, Gen26 persistence including separate processes, and the dedicated Gen31 lifecycle test.
 - The final Gen31 lifecycle test additionally verifies rejection of empty type IDs, zero capacity and zero intervals, plus rollback after failed regrowth persistence.
+- Reviewed APK gate commit: `6232c9ae5f55dcaa1ba3bfdc72eefd71d0614233`; the workflow confirmed validated source `8f9b81eb56f569d04a058901c60401756055714e` and run `53317427638`, with no application/test/export input changes after that source.
+- Android APK workflow: [53317665960](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317665960) — **success**, including all exact-head preflights, Android export, independent verification, and artifact upload.
+- Artifact: `Gen31-Godot-Frankenstein-Engine-Android`, ID `18473587099`, expires 2027-02-01. ZIP size `197,559,425` bytes; artifact digest `5d21ae486246d93f7cb5dc5e3c4395a0e3bf4d507de0b8a594be80353505c`.
+- APK size `301,933,445` bytes; SHA-256 `40cfbe72f0c1bcaf6d6cf049cf7ee906dd002d689e874fe185e7844d073ee091`. The APK reports package `com.pearemichael.godotfrankensteinengine`, version `0.31.0` / code `32`, min SDK `24`, target SDK `35`, and native ABIs `arm64-v8a` + `armeabi-v7a`; CI verified the temporary Android Debug certificate and model/native assets.
+- APK's recorded build commit is the gate commit above; its application/test/export inputs are identical to the validated source SHA. Subsequent PR-head commits are documentation-only.
 
 
 ## Protected boundaries
@@ -42,8 +47,5 @@ PR #39 remains draft and unmerged. No production signing, release, publication, 
 - Gen26 schema 3 remains the authoritative actor/world snapshot; the Gen19 registry is only a compatibility mirror. Harvest and regrowth failures restore in-memory inventory/stock/deadline state.
 - Android package settings remain `com.pearemichael.godotfrankensteinengine`, `0.31.0` / version code `32`, min SDK `24`, target SDK `35`, ARMv7 + ARM64, Godot 4.8 GL Compatibility.
 
-Remaining gated work:
-1. Create the reviewed `docs/SPRINT/GEN31_ANDROID_APK_GATE.md` with validated source SHA `8f9b81eb56f569d04a058901c60401756055714e` and successful validation run ID `53317427638`.
-2. Trigger and complete the temporary-debug-key Android APK workflow; independently verify package metadata, SDK levels, both ABIs, debug signature, embedded model/native assets, archive integrity, exact source SHA and SHA-256.
-3. Record artifact evidence and Gen32 handoff. Do not install on the owner's device.
+Gen31 CI deliverables are complete. The reviewed gate record, exact-head validation, temporary-debug-key APK, independent verification and artifact evidence are all complete. The APK is available from workflow run [53317665960](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317665960) (artifact ID `18473587099`). No PR merge, production signing, release, publication, deployment, distribution or owner-device installation has occurred. Owner-device installation, visual/gameplay/performance acceptance, and any Gen32 follow-on work remain separately owner-controlled.
 
