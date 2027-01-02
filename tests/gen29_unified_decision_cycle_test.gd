@@ -33,6 +33,11 @@ func _run() -> void:
 	assert(str(selected.get("action", "")) == "seek_food", "Equal-scoring candidates must use a deterministic lexical tie-break")
 	var ranked_candidates: Array = selected.get("ranked_candidates", [])
 	assert(ranked_candidates.size() == 2 and ranked_candidates[0].has("decision_score") and ranked_candidates[0].has("reason"), "Selection must expose bounded final scores and reasons for every candidate")
+	var oversized_candidates: Array[Dictionary] = []
+	for candidate_index in range(20):
+		oversized_candidates.append({"action": "candidate_%02d" % candidate_index, "score": float(candidate_index)})
+	var bounded_selection: Dictionary = brain.select_action(oversized_candidates)
+	assert(bounded_selection.get("ranked_candidates", []).size() == 12, "Decision candidate ranking must enforce its global bound")
 	assert(float(brain.decision_history.back().get("time_unix_seconds", 0.0)) > 1000000000.0, "Persisted decision-history timestamps must use wall-clock time")
 	brain.learn_causal_relation("rain", "wet_ground", "observed", 0.8)
 	assert(float(brain.causal_rules["rain=>wet_ground"].get("updated_at_unix_seconds", 0.0)) > 1000000000.0, "Persisted causal-learning timestamps must use wall-clock time")
