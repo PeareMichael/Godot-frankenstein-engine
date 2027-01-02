@@ -1,5 +1,5 @@
 # Gen 29 — Unified Cognition & Learning
-**Duration:** 60-minute focused sprint.
+**Duration:** 70-minute focused sprint.
 
 ## Objective
 Connect Frank's cognition, memory, evidence, goal selection and verified action outcomes into one coherent decision cycle.
