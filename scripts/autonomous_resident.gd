@@ -585,7 +585,7 @@ func _update_navigation_path() -> void:
 			if is_instance_valid(live_target):
 				var remaining := live_target.global_position - global_position
 				remaining.y = 0.0
-				if remaining.length() > INTERACTION_DISTANCE + 0.05:
+				if remaining.length() > INTERACTION_DISTANCE + 0.001:
 					_navigation_direction = NAVIGATION_STEERING_SCRIPT.direction_to(self, live_target, INTERACTION_DISTANCE)
 					return
 		_navigation_direction = Vector3.ZERO
