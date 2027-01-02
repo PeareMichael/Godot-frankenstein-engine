@@ -377,7 +377,13 @@ func _run() -> void:
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= force_close_debt, "Force-close recovery must retain only the remaining catch-up debt")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "A force-closed catch-up must resume with an honest status")
 	relaunched_manager.set("_catch_up_seconds_this_launch", 250.0)
+	# Gen30: duplicate pause notifications must commit safely without resetting
+	# the per-launch catch-up budget or mutating the committed simulation state.
+	var saves_before_pause := int(relaunched_manager.call("get_runtime_metrics").get("save_successes", 0))
 	relaunched_manager.call("_notification", Node.NOTIFICATION_APPLICATION_PAUSED)
+	relaunched_manager.call("_notification", Node.NOTIFICATION_APPLICATION_PAUSED)
+	var saves_after_pause := int(relaunched_manager.call("get_runtime_metrics").get("save_successes", 0))
+	assert(saves_after_pause >= saves_before_pause + 2, "Repeated background-pause notifications must each produce a measured durable checkpoint")
 	var background_config := ConfigFile.new()
 	assert(background_config.load("user://gen26_world_snapshot.cfg") == OK, "Background pause must commit a recoverable snapshot")
 	var pending_before_background := float(background_config.get_value("meta", "pending_catch_up_seconds", 0.0))
@@ -387,6 +393,11 @@ func _run() -> void:
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= pending_before_background + 29.0, "Returning from Android background must account for elapsed time and resume catch-up")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "Background resume must keep an honest resuming status")
 	assert(is_equal_approx(float(relaunched_manager.get("_catch_up_seconds_this_launch")), 250.0), "Background resume must not reset the per-launch catch-up CPU budget")
+	# A duplicate resume must not replay the same 30-second background interval.
+	var pending_after_first_resume := float(relaunched_manager.get("_pending_catch_up_seconds"))
+	relaunched_manager.call("_notification", Node.NOTIFICATION_APPLICATION_RESUMED)
+	var pending_after_repeated_resume := float(relaunched_manager.get("_pending_catch_up_seconds"))
+	assert(pending_after_repeated_resume - pending_after_first_resume < 1.0, "Repeated application-resumed notification must not duplicate the already-accounted background interval")
 
 	# Repeated long-run save/load replay: commit and restore every bounded
 	# five-second step, perturb live memory between restores, and compare the
