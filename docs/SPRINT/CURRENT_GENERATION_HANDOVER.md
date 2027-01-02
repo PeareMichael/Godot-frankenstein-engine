@@ -7,9 +7,16 @@
 **Branch:** `feature/gen27-simulation-correctness`  
 **Base branch:** `feature/gen26-persistent-world`  
 **Base SHA recorded on PR:** `99af348b78c2e48efa7ced93ba44e713ef4c54d0`  
-**PR head at this handover:** `a00d8508d013be86fcdc2c57d8b67ef0ded0da24`
+**PR head at this handover:** `d9fd2c9f0d378c6e167c9529e5a37efc3116c8e8`
+
 
 > Always re-fetch PR #34 and workflow runs before continuing. The head above is a snapshot, not a permanent assertion that the branch has not advanced.
+
+## Latest documentation checkpoint — 2027-01-02
+
+- Updated `docs/DEVELOPMENT/FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md` to make **Smart Continue** and **Approve All Remaining Work** project-wide controls, available during active sprints, between sprints and whenever project work is paused.
+- Updated `docs/DEVELOPMENT/README.md` to point to the project-wide control contract.
+- These are documentation-only commits; they do not change the Gen27 application code or its acceptance evidence. The latest PR head is recorded above.
 
 ## Generation mission
 
