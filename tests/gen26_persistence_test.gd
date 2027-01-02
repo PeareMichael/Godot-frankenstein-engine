@@ -142,6 +142,17 @@ func _run() -> void:
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "idle" and frank.target == null and not str(frank._last_action_cancel_reason).is_empty(), "A missing target must cancel the restored action with an explicit reason")
 	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Cancelled actions must stop all stale navigation movement")
+	# A matching stable ID is not enough: restore must also revalidate
+	# whether the target still supports the action that was in progress.
+	resume_target.stable_id = "gen28_target_a"
+	frank.state = "collect_food"
+	frank.target = resume_target
+	assert(bool(manager.call("save_snapshot")), "Action-specific target validation fixture must save")
+	var unavailable_action_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+	frank.state = "idle"
+	frank.target = null
+	manager.call("_apply_snapshot", unavailable_action_snapshot)
+	assert(frank.state == "idle" and frank.target == null and str(frank._last_action_cancel_reason).contains("no longer available"), "A stable target that no longer supports the saved action must be safely cancelled")
 	resume_target.queue_free()
 	await process_frame
 	frank.state = "explore"
