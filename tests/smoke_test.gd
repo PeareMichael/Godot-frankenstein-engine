@@ -341,13 +341,18 @@ func _run() -> void:
 		ai_waited += 0.5
 	var food_target := resident.get("target") as Node3D
 	var food_agent := resident.get("_navigation_agent") as NavigationAgent3D
-	print("GEN28 FOOD DIAGNOSTIC: state=%s hunger=%.2f fruit_stock=%d/%d resident_pos=%s target_valid=%s target_pos=%s target_distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s" % [
+	var food_path: PackedVector3Array = food_agent.get_current_navigation_path() if is_instance_valid(food_agent) else PackedVector3Array()
+	print("GEN28 FOOD DIAGNOSTIC: state=%s hunger=%.2f fruit_stock=%d/%d resident_pos=%s target_valid=%s target_pos=%s target_distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s nav_target=%s nav_next=%s nav_path_index=%d nav_path=%s" % [
 		str(resident.get("state")), float(resident.get("hunger")), int(fruit_tree.get("fruit_stock")), initial_fruit_stock,
 		str(resident.global_position), str(is_instance_valid(food_target)), str(food_target.global_position) if is_instance_valid(food_target) else "none",
 		resident.global_position.distance_to(food_target.global_position) if is_instance_valid(food_target) else -1.0,
 		str(resident.velocity), str(bool(resident.get("_navigation_goal_active"))),
 		str(food_agent.is_navigation_finished()) if is_instance_valid(food_agent) else "no_agent",
-		str(resident.get("_navigation_direction"))
+		str(resident.get("_navigation_direction")),
+		str(food_agent.target_position) if is_instance_valid(food_agent) else "none",
+		str(food_agent.get_next_path_position()) if is_instance_valid(food_agent) and not food_agent.is_navigation_finished() else "none",
+		food_agent.get_current_navigation_path_index() if is_instance_valid(food_agent) else -1,
+		str(food_path)
 	])
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
