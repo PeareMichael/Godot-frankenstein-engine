@@ -34,6 +34,13 @@ class FakeResident extends Node3D:
 	var _passout_grace_clock := 0.0
 	var target: Node3D = null
 
+	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
+		health = 0.0
+		if _survival_model != null:
+			_survival_model.set("health", 0.0)
+		survival_status = "dead"
+		state = "dead"
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -234,6 +241,24 @@ func _run() -> void:
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= pending_before_background + 29.0, "Returning from Android background must account for elapsed time and resume catch-up")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "Background resume must keep an honest resuming status")
 	assert(is_equal_approx(float(relaunched_manager.get("_catch_up_seconds_this_launch")), 250.0), "Background resume must not reset the per-launch catch-up CPU budget")
+
+	# Offline health depletion is terminal even when hunger and hydration have
+	# not yet reached zero. The death state must be included in the same save.
+	frank.hunger = 8.0
+	frank.hydration = 100.0
+	frank.health = 0.05
+	frank._survival_model.set("health", 0.05)
+	manager.set("_pending_catch_up_seconds", 5.0)
+	manager.set("_catch_up_seconds_this_launch", 0.0)
+	manager.set("_last_catch_up_wall_unix", Time.get_unix_time_from_system())
+	manager.set("_catching_up", true)
+	manager.call("_advance_one_chunk")
+	assert(frank.survival_status == "dead" and frank.state == "dead" and is_zero_approx(frank.health), "Offline catch-up must make zero health terminal before checkpointing")
+	var offline_death_config := ConfigFile.new()
+	assert(offline_death_config.load("user://gen26_world_snapshot.cfg") == OK, "Offline death transition must be durably checkpointed")
+	var offline_death_snapshot: Dictionary = offline_death_config.get_value("world", "resident", {})
+	assert(offline_death_snapshot.get("survival_status") == "dead" and offline_death_snapshot.get("state") == "dead", "Offline death checkpoint must not persist a contradictory alive state")
+
 	for path in ["user://gen26_world_snapshot.cfg", "user://gen26_world_snapshot.bak"]:
 		var corrupt := FileAccess.open(path, FileAccess.WRITE)
 		assert(corrupt != null, "Existing save files must remain accessible for recovery test")
