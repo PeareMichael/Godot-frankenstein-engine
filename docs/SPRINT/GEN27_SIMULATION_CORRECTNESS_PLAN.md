@@ -116,3 +116,5 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Added cooked-output capacity handling so completed cooking waits rather than dropping its output when inventory fills during the timer.
 
 - Added a terminal zero-health transition: an alive resident at zero health now dies before passive health recovery can revive it. Added a dedicated regression test for the transition and no-resurrection invariant.
+
+- Audited material experimentation and closed a world/inventory divergence: transformation now requires a valid actor inventory and successfully commits the resulting tool before marking the source stick transformed. Tests cover full inventory, missing inventory and successful conservation.
