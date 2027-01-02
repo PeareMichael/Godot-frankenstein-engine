@@ -47,9 +47,12 @@ func _run() -> void:
 				var finish: Vector3 = collision.global_position + direction * 4.0
 				var snapped_start: Vector3 = NavigationServer3D.map_get_closest_point(map, start)
 				var snapped_finish: Vector3 = NavigationServer3D.map_get_closest_point(map, finish)
-				if snapped_start.distance_to(start) > 1.25 or snapped_finish.distance_to(finish) > 1.25:
-					continue
-				if NavigationServer3D.map_get_closest_point_owner(map, snapped_start) != region.get_rid() or NavigationServer3D.map_get_closest_point_owner(map, snapped_finish) != region.get_rid():
+				var start_snap_distance := snapped_start.distance_to(start)
+				var finish_snap_distance := snapped_finish.distance_to(finish)
+				var start_owner := NavigationServer3D.map_get_closest_point_owner(map, snapped_start)
+				var finish_owner := NavigationServer3D.map_get_closest_point_owner(map, snapped_finish)
+				if start_snap_distance > 1.25 or finish_snap_distance > 1.25 or start_owner != region.get_rid() or finish_owner != region.get_rid():
+					print("GEN28 PRODUCTION NAV REJECT: body=%s direction=%s start=%s finish=%s snapped_start=%s snapped_finish=%s snap_distances=(%.2f,%.2f) owners_match=(%s,%s)" % [obstacle.name, str(direction), str(start), str(finish), str(snapped_start), str(snapped_finish), start_snap_distance, finish_snap_distance, str(start_owner == region.get_rid()), str(finish_owner == region.get_rid())])
 					continue
 				var path: PackedVector3Array = NavigationServer3D.map_get_path(map, snapped_start, snapped_finish, false)
 				print("GEN28 PRODUCTION NAV CANDIDATE: body=%s radius=%.2f start_distance=%.2f finish_distance=%.2f path_size=%d path=%s" % [obstacle.name, radius, snapped_start.distance_to(start), snapped_finish.distance_to(finish), path.size(), str(path)])
