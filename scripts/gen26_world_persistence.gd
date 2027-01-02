@@ -296,7 +296,7 @@ func _capture_snapshot() -> Dictionary:
 		"world_objects": world_objects,
 		# Schema 3 makes this shared snapshot the commit record for actor
 		# inventories and world-object state; the Gen19 file is its mirror.
-		"world_objects_authoritative": true,
+		"world_objects_authoritative": world_manager != null and world_manager.get("_object_states") is Dictionary,
 		"natural_resources": natural_resources,
 		"rng_state": int(rng.get("state")) if rng != null else 0,
 		"explore_target": resident.get("_explore_target"),
