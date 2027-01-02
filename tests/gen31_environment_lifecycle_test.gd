@@ -10,6 +10,9 @@ class FakePersistence extends Node:
 	var world_time := 0.0
 	var save_success := true
 	var save_calls := 0
+	var catch_up_active := false
+	func is_offline_catch_up_active() -> bool:
+		return catch_up_active
 	func get_world_time_seconds() -> float:
 		return world_time
 	func save_snapshot() -> bool:
@@ -104,6 +107,14 @@ func _run() -> void:
 	coordinator.call("_process_due_lifecycles")
 	assert(is_equal_approx(float(legacy_tree.get("fruit_next_regrow_time")), 145.0), "Legacy depleted stock must receive one full interval from restored simulation time")
 	assert(int(coordinator.get("_registered").size()) == 1, "Coordinator must track only explicitly registered lifecycle interactables")
+	persistence.world_time = 145.0
+	persistence.catch_up_active = true
+	coordinator.call("_process_due_lifecycles")
+	assert(int(legacy_tree.get("fruit_stock")) == 3, "Offline catch-up must not advance ecology or regrow fruit")
+	assert(is_equal_approx(float(legacy_tree.get("fruit_next_regrow_time")), 145.0), "Offline catch-up must preserve the environment deadline")
+	persistence.catch_up_active = false
+	coordinator.call("_process_due_lifecycles")
+	assert(int(legacy_tree.get("fruit_stock")) == 4, "Lifecycle must resume from active simulation time after catch-up")
 
-	print("PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility and bounded registration")
+	print("PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility, offline policy and bounded registration")
 	quit()
