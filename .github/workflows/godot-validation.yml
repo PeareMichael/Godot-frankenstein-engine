@@ -1,5 +1,5 @@
 name: Godot 4.8 validation
-# Full inherited Godot 4.8 regression suite for the active Gen13–Gen26 development line.
+# Full inherited Godot 4.8 regression suite for the active Gen13–Gen27 development line.
 
 on:
   workflow_dispatch:
