@@ -270,15 +270,31 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 ## Owner-approved 70-minute continuation sprint — 2027-01-02 02:29:47 UTC
 
 - Owner started the prepared 70-minute Gen27 continuation sprint and approved all remaining safe, in-scope work. Sprint window: 02:29:47–03:39:47 UTC. This supersedes the earlier 60-minute execution note; no acceptance criteria or protected boundaries are reduced.
-- Starting evidence checkpoint: 89/100, carried forward from the last verified closeout. New points are not awarded until the new tests and exact-head evidence pass.
+- Starting evidence checkpoint: 89/100 from the previous closeout. Because this continuation changed application code, the previous APK's 10 points no longer apply to the new code line; the comparable starting score was 79/100 until a fresh exact-head APK is verified.
 - Starting PR head: 259486e6ef074d09cac09dd369b968eb766f198d.
 - New implementation finding: the pass-out grace clock previously reached zero but the pass-out eligibility branch was skipped until the following frame. The transition is now evaluated immediately after the clock decrement, removing a one-frame timing discrepancy at the exact boundary.
 - New regression coverage added:
   - Recovery immediately before and exactly at the six-second unconscious-duration boundary.
   - Continued protection before grace expiry and pass-out on the exact 30-second grace-expiry step.
   - Failed food action leaves inventory and success memory unchanged; successful action commits exactly one fruit and records one success.
-  - Twenty repeated five-second persistence checkpoints (100 simulated seconds), perturbing live state between restore operations and checking survival state plus deterministic RNG continuation at every boundary.
+  - Twenty-four repeated 300-second persistence checkpoints (7,200 simulated seconds), round-tripping survival state and RNG continuation through ConfigFile at every boundary.
 - Implementation commits: f3ca333f2d146ca23adfbb2e17691a9b0d987a44 (grace expiry fix), 1c5d39e2e69008c14fc4cabe35001be6ba56ce63 (survival/action boundary tests), a43569faaf2327d2eca941e576c4a33f7eca7eaf (test fixture), f2445419e2f3abd8e01c22db4f76a2716e904079 (repeated save/load replay), db453c31569aebccf7f3db35515d8795bc8c8ea4 (validation workflow generation label).
 - Exact-head Godot 4.8 validation run 53236167111 was pending at this checkpoint. No new acceptance points are awarded until its complete result is inspected.
 - The APK workflow remains gated behind successful validation and the protected final deep review. Any APK must be built from the exact final source/documentation commit and independently verified. Physical-device acceptance remains an owner action.
+- PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
+
+
+## Continuation validation and deep-review checkpoint — 2027-01-02 02:38 UTC
+
+- Latest source/test head: `22de83db0ad6feca33ffcbed7716b63f6f07cf22`.
+- Full Godot 4.8 validation passed on this exact head: push workflow [53236831883](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53236831883). All 24 inherited and Gen27 steps passed, including main-scene smoke, Gen16–Gen26 regressions, deterministic graphics, Gen27 simulation replay, resource transactions and survival/action outcome tests. No script/runtime errors were reported.
+- The earlier validation run [53236167111](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53236167111) failed only because the workflow still expected the previous test success-marker text after the test output was expanded. The workflow marker was corrected; this was not a simulation assertion failure. The later exact-head run above passed.
+- New deterministic evidence: 24 successive 300-second simulation periods (7,200 simulated seconds) with ConfigFile save/reload at each checkpoint and exact RNG continuation comparison. The survival model state, needs and stamina matched the uninterrupted reference at every checkpoint.
+- New survival evidence: exact six-second unconscious recovery boundary; exact 30-second grace-period expiry; no repeated pass-out before grace expiry; recovery of critical needs during grace prevents a stale pass-out at expiry. A one-microsecond timer tolerance prevents floating-point residue from delaying boundary transitions by one frame.
+- New action evidence: failed food collection leaves inventory and success memory unchanged; successful collection commits one fruit exactly once, clears the target and records one success experience. Existing resource tests continue to cover harvest, fishing, cooking, capacity and material-transformation failure/success contracts.
+- Deep review completed against the continuation diff: authoritative object release is saved to the shared Gen26 snapshot; simulation time is sanitized at the resident boundary; zero-health death remains terminal; action success follows authoritative mutation; no temporary diagnostic output remains; CI success markers match the expanded test output.
+- Evidence score: **90/100 (90%)** before the fresh APK. Breakdown: authoritative state/invariants 10/10; deterministic progression/replay 20/20; survival correctness 20/20; action outcomes 15/15; resource/inventory conservation 15/15; inherited Godot 4.8 regressions 10/10; fresh exact-head Android APK 0/10 pending.
+- The previous APK from run 53235123014 (source/package commit 6b68a4f86f7203bf94fb1f42e3aecdfa0c22b82d) predates continuation application-code changes and is not valid for this code line. Do not reuse it or award its former 10 points.
+- Non-blocking observation: the Gen27 resource-transaction test reports two ObjectDB instances leaked at test-process exit; all its assertions pass. No production runtime leak is established by this test-harness warning.
+- The dedicated Android debug APK may now be triggered from the final documentation/package commit. It must independently verify exact source SHA, package ID/version/version code, debug certificate, both ARM ABIs, native-library layout, embedded model digest, APK checksum and uploaded artifact. Physical-device acceptance remains an owner action.
 - PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
