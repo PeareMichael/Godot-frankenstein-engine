@@ -258,6 +258,15 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		return false
 	return true
 
+func _stable_target_id(candidate: Node) -> String:
+	if not is_instance_valid(candidate):
+		return ""
+	for property in candidate.get_property_list():
+		var property_name := str(property.get("name", ""))
+		if property_name in ["stable_object_id", "stable_resource_id"]:
+			return str(candidate.get(property_name))
+	return ""
+
 func _capture_snapshot() -> Dictionary:
 	var cognition: Variant = resident.get("_cognitive_core")
 	var survival: Variant = resident.get("_survival_model")
@@ -279,7 +288,7 @@ func _capture_snapshot() -> Dictionary:
 		"activity_record": {
 			"action_id": str(resident.get("state")),
 			"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else "",
-			"target_id": str(resident.get("target").get("stable_object_id")) if is_instance_valid(resident.get("target")) and resident.get("target").get("stable_object_id") != null else (str(resident.get("target").get("stable_resource_id")) if is_instance_valid(resident.get("target")) and resident.get("target").get("stable_resource_id") != null else ""),
+			"target_id": _stable_target_id(resident.get("target")),
 			"status": "active" if str(resident.get("state")) not in ["idle", "dead", "unconscious"] else str(resident.get("state")),
 			"phase": str(resident.get("state")),
 			"recovery_attempts": int(resident.get("_travel_recovery_attempts")),
@@ -341,7 +350,7 @@ func _apply_snapshot(data: Dictionary) -> void:
 		var restored_target := get_tree().root.find_child(target_name, true, false)
 		if restored_target is Node3D:
 			var expected_target_id := str(activity_record.get("target_id", ""))
-			var actual_target_id := str(restored_target.get("stable_object_id")) if restored_target.get("stable_object_id") != null else (str(restored_target.get("stable_resource_id")) if restored_target.get("stable_resource_id") != null else "")
+			var actual_target_id := _stable_target_id(restored_target)
 			if expected_target_id.is_empty() or actual_target_id == expected_target_id:
 				resident.set("target", restored_target)
 			else:
