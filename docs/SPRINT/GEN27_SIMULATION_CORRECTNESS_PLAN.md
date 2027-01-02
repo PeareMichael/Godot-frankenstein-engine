@@ -114,3 +114,5 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 
 - Added actor-specific interaction reach enforcement at the world mutation boundary (2.1 m for Frank, 3.7 m for the player), with an out-of-range no-side-effects test.
 - Added cooked-output capacity handling so completed cooking waits rather than dropping its output when inventory fills during the timer.
+
+- Added a terminal zero-health transition: an alive resident at zero health now dies before passive health recovery can revive it. Added a dedicated regression test for the transition and no-resurrection invariant.
