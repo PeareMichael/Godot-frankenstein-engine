@@ -152,14 +152,40 @@ func _run() -> void:
 	legacy_config.set_value("world", "resident", legacy_resident)
 	assert(legacy_config.save("user://gen26_world_snapshot.cfg") == OK, "Legacy schema fixture must persist")
 	var migrated_snapshot: Dictionary = manager.call("_load_valid_snapshot")
-	assert(not migrated_snapshot.is_empty() and migrated_snapshot.has("activity_record"), "Schema-1 snapshots must migrate to the explicit schema-2 activity record")
+	assert(not migrated_snapshot.is_empty() and migrated_snapshot.has("activity_record"), "Schema-1 snapshots must migrate to the explicit activity record")
 	assert(bool(manager.get("_migration_pending")), "Loading an older schema must request a verified migration commit")
+	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
 	manager.call("_apply_snapshot", migrated_snapshot)
 	assert(bool(manager.call("save_snapshot")), "Migrated schema must commit successfully")
 	var migrated_config := ConfigFile.new()
-	assert(migrated_config.load("user://gen26_world_snapshot.cfg") == OK and int(migrated_config.get_value("meta", "schema_version", 0)) == 2, "Migrated primary must use schema version 2")
+	assert(migrated_config.load("user://gen26_world_snapshot.cfg") == OK and int(migrated_config.get_value("meta", "schema_version", 0)) == 3, "Migrated primary must use schema version 3")
+	var migrated_resident: Dictionary = migrated_config.get_value("world", "resident", {})
+	var migrated_world: Dictionary = migrated_resident.get("world_objects", {})
+	assert(bool(migrated_resident.get("world_objects_authoritative", false)) and int(migrated_world.get("pond", {}).get("fresh_water_stock", -1)) == 9, "Schema-1 migration must merge the legacy registry once before promoting the shared snapshot")
 	var legacy_backup := ConfigFile.new()
 	assert(legacy_backup.load("user://gen26_world_snapshot.bak") == OK and int(legacy_backup.get_value("meta", "schema_version", 0)) == 1, "Verified migration must retain the previous schema-1 save as backup")
+
+	# Schema 2 also predates the shared world/inventory transaction marker. Its
+	# latest Gen19 registry must be merged once, then frozen into schema 3.
+	var schema2_config := ConfigFile.new()
+	assert(schema2_config.load("user://gen26_world_snapshot.cfg") == OK, "Schema-2 migration fixture must load")
+	var schema2_resident: Dictionary = schema2_config.get_value("world", "resident", {})
+	schema2_resident.erase("world_objects_authoritative")
+	schema2_config.set_value("world", "resident", schema2_resident)
+	schema2_config.set_value("meta", "schema_version", 2)
+	assert(schema2_config.save("user://gen26_world_snapshot.cfg") == OK, "Schema-2 migration fixture must persist")
+	world_registry._object_states = {"pond": {"fresh_water_stock": 11}}
+	var migrated_schema2: Dictionary = manager.call("_load_valid_snapshot")
+	assert(not migrated_schema2.is_empty() and bool(manager.get("_migration_pending")), "Schema-2 snapshots must request schema-3 migration")
+	manager.call("_apply_snapshot", migrated_schema2)
+	assert(bool(manager.call("save_snapshot")), "Schema-2 shared-state migration must commit")
+	var schema3_config := ConfigFile.new()
+	assert(schema3_config.load("user://gen26_world_snapshot.cfg") == OK and int(schema3_config.get_value("meta", "schema_version", 0)) == 3, "Schema-2 primary must migrate to schema 3")
+	var schema3_resident: Dictionary = schema3_config.get_value("world", "resident", {})
+	var schema3_world: Dictionary = schema3_resident.get("world_objects", {})
+	assert(bool(schema3_resident.get("world_objects_authoritative", false)) and int(schema3_world.get("pond", {}).get("fresh_water_stock", -1)) == 11, "Schema-2 migration must preserve the latest legacy registry before making the snapshot authoritative")
+	var schema2_backup := ConfigFile.new()
+	assert(schema2_backup.load("user://gen26_world_snapshot.bak") == OK and int(schema2_backup.get_value("meta", "schema_version", 0)) == 2, "Schema-2 migration must retain the previous schema-2 snapshot as backup")
 	# Inject failure after the old primary has been moved to backup. The save
 	# operation must restore that previous primary rather than leave no save.
 	frank.hunger = 17.0
@@ -181,9 +207,9 @@ func _run() -> void:
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
 	player_resources.call("remove", "fruit", 3)
 	player_resources.call("add", "wood", 2)
-	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
+	world_registry._object_states = {"pond": {"fresh_water_stock": 5}}
 	manager.call("_apply_snapshot", restored)
-	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
+	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 11, "A committed schema-3 Gen26 snapshot must override a stale Gen19 registry mirror")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
 	assert(int(player_resources.call("get_count", "fruit")) == 3 and int(player_resources.call("get_count", "wood")) == 0, "Gen26 snapshot must restore player inventory as well as Frank's inventory")
 	assert(frank._rng.randi() == expected_rng_next, "Gen26 snapshot restore must resume the exact saved deterministic RNG sequence")
