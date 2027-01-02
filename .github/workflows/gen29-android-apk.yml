@@ -48,6 +48,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: gen29-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android-apk:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
