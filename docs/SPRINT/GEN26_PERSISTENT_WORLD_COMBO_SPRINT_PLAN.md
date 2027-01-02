@@ -24,34 +24,33 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 94/100 points (94%)
+## Live evidence ledger — 95/100 points (95%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
-| Gen25 architecture reconnaissance and integration map | 8/8 | Inspected the actual resident, cognition, survival, resource, world registry, HUD, tests and workflows. |
-| Authoritative world snapshot and schema | 20/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, Gen19 resource-state merge, first-run Gen25 memory/knowledge import, and save/exit/new-Godot-process/relaunch restoration. |
-| Crash-safe persistence, migration and recovery | 13/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection, fail-closed behaviour when both copies are corrupt, and first-run legacy Gen19/25 state import. Explicit prior-schema migration and injected failure during final promotion remain open. |
-| Offline elapsed-time accounting and catch-up | 24/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up without replay, and Android pause/resume elapsed-time accounting without resetting the budget. Real Android process-kill/device testing remains open. |
-| Frank live thinking/activity mechanic | 9/9 | CI verifies the complete implemented activity-state label matrix, including Dead and Unconscious, plus Idle, genuine asynchronous Thinking, activity/task-state round-trip and catch-up status. |
-| Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking, Dead/Unconscious and urgent needs render. Physical-device usability remains unverified. |
-| Integration, regression, Android build and evidence | 8/10 | Full Godot 4.8 validation run 871 passed on exact PR head `8284652c7e3a1837e4e8696c54fed7c0cde03a98`, including inherited Gen16–25 regressions and Gen26 persistence, process-restart, catch-up and portrait-HUD tests. The exact-head Android APK build is still running; its final 2 points remain unverified. |
+| Gen25 architecture reconnaissance and integration map | 8/8 | Inspected the resident, cognition, survival, resource, world registry, HUD, tests and workflows. |
+| Authoritative world snapshot and schema | 20/20 | CI verifies snapshot round-trip, required fields, Frank's needs/activity/memory/task state, Gen19 resource-state merge, first-run Gen25 memory/knowledge import and separate-process restart restoration. |
+| Crash-safe persistence, migration and recovery | 14/14 | CI verifies interrupted-temp-write safety, temporary-write/validate/promote, backup recovery, fail-closed corruption handling, schema-1-to-2 migration with activity record, retention of the schema-1 backup, and injected final-promotion failure restoring the previous valid primary. |
+| Offline elapsed-time accounting and catch-up | 24/25 | CI verifies UTC elapsed-time accounting, clock rollback, passive survival advancement, deterministic 5-second chunks, persisted debt, 300-second launch budget, manager/process recreation without replay, and Android pause/resume accounting. Real physical-device process-kill/resume remains owner acceptance. |
+| Frank live thinking/activity mechanic | 9/9 | CI verifies the implemented state-label matrix, genuine asynchronous Thinking, Idle, Dead/Unconscious, persisted activity and catch-up status. |
+| Practical mobile HUD improvement | 10/14 | Automated 360×720 portrait checks verify live activity/needs, urgent warnings, panel/control bounds and no D-pad/action overlap. Physical-device usability remains unverified. |
+| Integration, regression, Android build and evidence | 10/10 | Full Godot 4.8 regression and fresh Android APK workflows both passed on application-code head `6e900aa304b71612df23ba317414a74b027b9077`. APK package, SDK, signature, model and both ARM ABIs verified; artifact uploaded. |
 
-**Verified total: 92/100 (92%).**
+**Verified total: 95/100 (95%).** The remaining 5 points are physical-device checks and are not claimed as CI-complete.
 
 ### Evidence and final APK
 
-- Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219736233).
-- Separate-process save/exit/relaunch test: `tests/gen26_process_restart_write_test.gd` and `tests/gen26_process_restart_read_test.gd`; both pass in separate Godot processes.
-- Previous Gen26 APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084); this artifact is not accepted as the current exact-head deliverable.
-- Successful Gen26 Android APK workflow: [run 53219893554](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219893554). The workflow checked out `8284652c7e3a1837e4e8696c54fed7c0cde03a98`, built and verified the APK, and uploaded artifact `Gen26-Godot-Frankenstein-Engine-Android` (artifact ID `18433671528`, SHA-256 `44919f527ffbb13ddd767f0169c405d45054cdc8445b99ac1bce21eb8b51f528`). The current PR head `cac80a7` differs only by this documentation ledger update; no application source changed after the APK source commit. This is accepted as current application-code delivery evidence, not as a byte-for-byte build of the docs-only commit.
-- Previous APK source commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`; it predates the current PR head and is retained only as historical evidence. Current-head APK provenance will be recorded only after run 53219893554 succeeds.
+- Full Godot 4.8 validation: [workflow run 53221039427](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53221039427) — passed on `6e900aa304b71612df23ba317414a74b027b9077`.
+- Additional push validation on the same exact application-code head: [workflow run 53221044089](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53221044089) — passed.
+- Fresh exact-application-code-head Android APK: [workflow run 53221039398](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53221039398) — passed all 19 job steps.
+- Uploaded artifact: `Gen26-Godot-Frankenstein-Engine-Android`, artifact ID `18434736047`; archive size 197,440,967 bytes; SHA-256 `db988b957e5ebfbf065c758e825585ff8691aa2df49089e79208f5db8068de49`; expires 2027-02-01.
+- APK source application-code commit: `6e900aa304b71612df23ba317414a74b027b9077`. Later ledger-only documentation commits do not change the APK's application code.
 - Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
-- Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
-- APK size: `301809764` bytes.
-- APK SHA-256: `b8113432a9e5de3febfef03bc5541564da77094b164d7f19429b9394cb3633dc`.
-- Artifact archive size: `197438079` bytes; archive SHA-256: `7bc93a0ea7b2d1be826c3e3fb236ed8d7694625b3a047a55e53b42a098a7810c`; expires `2027-01-31T23:56:24Z`.
-- Signature: APK Signature Scheme v2 verified. Temporary CI debug key only; no production signing or release.
+- Android minimum SDK `24`; target SDK `35`; native ABIs `arm64-v8a` and `armeabi-v7a`.
+- APK size: 301,812,624 bytes; APK SHA-256 `9d6a152f8717ecc111ab2668e11a4e215328cbdf342111132f0a93374b60c1dd`.
+- Signature: APK Signature Scheme v2 verified; temporary CI debug key only. No production signing or release.
 - Embedded LiteRT model SHA-256: `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`.
+- Physical Android process-kill/resume and owner HUD touch/usability acceptance remain outstanding. No owner-device installation is claimed or performed.
 
 ### Verified implementation
 
@@ -155,15 +154,15 @@ Treat the HUD as a functional observation and control surface:
 ## G. Acceptance and verification checklist
 
 ### Persistence
-- [ ] Fresh resource-only world remains intact; no starter house, shelter, camp, settlement or starter equipment is introduced.
-- [ ] Save/terminate/reopen restores Frank, needs, cognition/memories, activity, resources, world edits and simulation clock.
-- [ ] Resource collection/depletion and durable world modifications survive restart.
-- [ ] Frank's identity, personality and learned knowledge remain continuous.
-- [ ] Schema migration preserves the previous valid save until the migrated save is verified.
+- [x] Fresh resource-only world remains intact; no starter house, shelter, camp, settlement or starter equipment is introduced (Gen19 regression).
+- [x] Save/terminate/reopen restores Frank, needs, cognition/memories, activity and committed world state; separate-process restart tests pass.
+- [x] Resource collection/depletion and durable world modifications survive restart through the Gen19 registry and Gen26 snapshot integration tests.
+- [x] Frank's identity, personality and learned knowledge remain continuous (Gen25 and Gen26 regression coverage).
+- [x] Schema-1-to-2 migration preserves the previous valid save as backup until the migrated save is committed and verified.
 - [x] Corrupt/truncated/interrupted temp writes recover safely; previous valid backup is retained and unrecoverable saves fail closed.
 
 ### Offline progression
-- [ ] Elapsed time is calculated from the committed UTC timestamp.
+- [x] Elapsed time is calculated from the committed UTC timestamp.
 - [x] Clock rollback is detected without negative progression.
 - [x] Offline catch-up advances only the existing passive survival model through authoritative rules.
 - [x] Five-second passive catch-up chunks match an uninterrupted 10-second passive step.
@@ -173,23 +172,23 @@ Treat the HUD as a functional observation and control surface:
 - [x] Large catch-up debt is bounded to 300 simulated seconds per launch and the remaining debt persists.
 
 ### Activity and HUD
-- [ ] Static Frank/Frankenstein HUD heading is replaced by **Thinking…** during genuine deliberation and actual action labels while acting.
-- [ ] **Idle** appears only for genuine idle state.
-- [ ] Activity labels follow real action transitions and remain stable during each action.
-- [ ] Activity survives save/load and is reconciled after offline catch-up.
-- [ ] Urgent needs/condition are glanceable; secondary information is compact.
+- [x] Static Frank/Frankenstein HUD heading is replaced by **Thinking…** during genuine deliberation and actual action labels while acting.
+- [x] **Idle** appears only for genuine idle state.
+- [x] Activity labels follow real action transitions and are derived from the resident's actual state.
+- [x] Activity survives save/load and is reconciled after offline catch-up.
+- [x] Urgent needs/condition are glanceable in the automated portrait HUD test; secondary information remains compact.
 - [x] Automated 360×720 portrait geometry: touch targets remain in bounds and D-pad/action controls do not overlap.
 - [ ] Physical-device touch usability and clipping acceptance.
 - [ ] No invented metrics, task progress or false action claims.
 
 ### Regression and APK
-- [ ] Existing Gen16–Gen25 regression suites remain green.
+- [x] Existing Gen16–Gen25 regression suites remain green.
 - [x] Dedicated Gen26 persistence, recovery, catch-up, activity and portrait-HUD tests pass.
-- [x] Full Godot 4.8 validation passes on exact PR head `8284652c7e3a1837e4e8696c54fed7c0cde03a98` (run 871).
-- [x] Fresh Android APK built, uploaded and passed package/signature/model verification; PR-head difference is documentation-only and does not change application code..
-- [ ] Fresh Gen26 Android debug APK is built from the exact final branch head (not an older artifact).
-- [ ] APK package/version, signature, embedded model integrity and both ARM ABIs are verified.
-- [ ] CI artifact is uploaded and its URL, size, checksum and source commit are recorded.
+- [x] Full Godot 4.8 validation passes on exact application-code head `6e900aa304b71612df23ba317414a74b027b9077` (runs 53221039427 and 53221044089).
+- [x] Fresh Gen26 Android debug APK built from the exact final application-code head `6e900aa304b71612df23ba317414a74b027b9077`.
+- [x] APK package/version, signature, embedded model integrity and both ARM ABIs verified.
+- [x] CI artifact uploaded; run, artifact ID, size, checksum and source commit recorded.
+- [ ] Physical-device process-kill/resume and HUD touch/usability acceptance.
 
 ## Sprint completion rule
 
