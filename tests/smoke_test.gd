@@ -337,6 +337,16 @@ func _run() -> void:
 	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 1 or resident.hunger <= 42.0) and ai_waited < 22.0:
 		await create_timer(0.5).timeout
 		ai_waited += 0.5
+	var food_target := resident.get("target") as Node3D
+	var food_agent := resident.get("_navigation_agent") as NavigationAgent3D
+	print("GEN28 FOOD DIAGNOSTIC: state=%s hunger=%.2f fruit_stock=%d/%d resident_pos=%s target_valid=%s target_pos=%s target_distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s" % [
+		str(resident.get("state")), float(resident.get("hunger")), int(fruit_tree.get("fruit_stock")), initial_fruit_stock,
+		str(resident.global_position), str(is_instance_valid(food_target)), str(food_target.global_position) if is_instance_valid(food_target) else "none",
+		resident.global_position.distance_to(food_target.global_position) if is_instance_valid(food_target) else -1.0,
+		str(resident.velocity), str(bool(resident.get("_navigation_goal_active"))),
+		str(food_agent.is_navigation_finished()) if is_instance_valid(food_agent) else "no_agent",
+		str(resident.get("_navigation_direction"))
+	])
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
 	var fruit_collection_player_position := player.global_position
