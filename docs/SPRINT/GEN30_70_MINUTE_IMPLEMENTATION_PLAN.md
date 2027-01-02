@@ -1,10 +1,12 @@
 # Gen 30 — Android Runtime and Performance Assurance
 
-**Status:** Sprint started; repository reconnaissance and technology review underway.  
+**Status:** Runtime telemetry and persistence instrumentation implemented; repeated lifecycle regression added; full inherited Godot 4.8 validation passed. Android export and owner-device profiling remain pending.  
 **Timebox:** 70 focused engineering minutes / 100 evidence-weighted points. Any continuation block is recorded separately; elapsed time never substitutes for evidence.  
 **Branch:** `feature/gen30-android-runtime-performance-assurance`  
 **Base:** `feature/gen29-unified-cognition-learning`  
 **Starting branch head:** `c1defaeaec1ebabfb725bea2fc7889e3f8b1803e`  
+**Current validated source:** `d7de4c3ddacef6a36f5ff3ab47d0536d434147f9`  
+**Exact-head validation:** run `53308032410`, successful (31 steps).  
 **Validated Gen29 application tree:** `0e5a3ccf224320c445646827c952e705fd0ffca5`  
 **Gen29 exact-head validation:** run `53305029176`, successful (31/31 steps).  
 **Target device:** Sony Xperia L3 (I3312), Android 8.1. Physical testing remains owner-controlled.
@@ -66,18 +68,37 @@ Sources:
 - Android memory management: https://developer.android.com/topic/performance/memory/manage-app-memory
 - Android performance evaluation: https://source.android.com/docs/core/tests/debug/eval_perf
 
+## First CI baseline and verification evidence
+
+**Validation run:** [53308032410](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53308032410) — Godot 4.8 validation passed all 31 steps on source head `d7de4c3ddacef6a36f5ff3ab47d0536d434147f9`.
+
+The run exercised the real procedural world, navigation bake, resident/cognition, Gen26 persistence, Gen28 navigation and the inherited Gen10–Gen29 regression suite. Gen30 telemetry and persistence metrics were emitted from the headless GL Compatibility runner.
+
+**Observed headless CI sample** (not an Android or Xperia L3 result):
+- World ready: 179.7 ms in the representative main-scene sample; repeated scene starts in this suite ranged approximately 113–215 ms, with playable-core construction around 38–44 ms.
+- FPS: 60; frame-time p50/p95/p99: 16.67 ms (headless runner cadence, not a device frame-pacing claim).
+- Godot process time: 0.84 ms; physics time: 1.19 ms; navigation time: 0.02 ms.
+- Godot static memory monitor: 70,214,134 bytes; object count 2,343; node count 374; resource count 30.
+- Persistence: 27 save attempts, 27 successes, 0 failures; last save 2.68 ms; snapshot size 32,631 bytes.
+- Catch-up: one committed chunk; 4.48 simulated seconds; 0.00 seconds pending.
+- Draw calls, rendered objects/primitives and video-memory counters were zero because the run was headless; they are not usable graphics measurements.
+
+**Interpretation:** this is a repeatable CI sanity baseline and confirms that instrumentation, startup, persistence accounting and the inherited regressions work. It does not establish Android CPU/RSS, GPU, battery, thermal or Xperia L3 performance budgets. No optimization is justified from this headless sample alone.
+
+The Gen26 persistence regression also now explicitly repeats pause notifications and resume notifications, verifying durable checkpoint accounting and preventing the same background interval from being replayed. This passed in run `53308032410`, alongside force-close recovery, bounded catch-up, save/load replay, interrupted-write, corrupt-save and backup-recovery checks.
+
 ## Weighted acceptance register (100 points)
 
 | Work package | Points | Evidence required |
 |---|---:|---|
-| Reproducible workload and measurement methodology | 15 | Deterministic fixture, exact workload parameters, repeatable procedure |
-| Baseline metrics and provisional budgets | 15 | Recorded build/device/workload metrics; provisional budgets justified by measurement |
-| Lifecycle, checkpoint and process-recovery correctness | 20 | Pause/resume, duplicate notifications, process restart/recovery and consistency tests |
-| Bounded catch-up, persistence failure safety and soak stability | 15 | Bounded chunk/launch tests, last-valid-save preservation, repeated-load/soak growth checks |
-| Measured bottleneck optimisation and regression guardrails | 10 | Before/after evidence on same workload; correctness preserved |
-| Inherited regression and Android compatibility | 10 | Full Godot 4.8 suite; export metadata and both ARM ABIs retained |
-| Exact-head APK and independent verification | 15 | Fresh artifact from final source SHA; package, SDK, ABI, debug signature, assets and checksum verified |
-| **Total** | **100** | |
+| Reproducible workload and measurement methodology | 12/15 | Deterministic telemetry fixture, exact CI workload and repeatable procedure verified |
+| Baseline metrics and provisional budgets | 5/15 | Headless build/workload baseline recorded; Android device budgets remain unmeasured |
+| Lifecycle, checkpoint and process-recovery correctness | 18/20 | Repeated pause/resume, process restart, force-close and world consistency regressions pass |
+| Bounded catch-up, persistence failure safety and soak stability | 12/15 | Bounded chunks/budget, interrupted writes, last-valid-save recovery and repeated save/load replay pass |
+| Measured bottleneck optimisation and regression guardrails | 0/10 | No target-device bottleneck yet demonstrated; no speculative optimisation applied |
+| Inherited regression and Android compatibility | 5/10 | Full 31-step Godot 4.8 regression passes; final APK/ABI verification pending |
+| Exact-head APK and independent verification | 0/15 | Not yet built |
+| **Total** | **52/100** | |
 
 No points are awarded merely for documentation or code presence if the corresponding test/evidence is absent. Physical Xperia L3 acceptance remains an external owner gate and is not silently converted into a remote pass.
 
@@ -98,11 +119,11 @@ Potentially deferrable only if profiling shows no current risk: broad architectu
 
 | Stage | Status | Points |
 |---|---|---:|
-| Repository/baseline reconnaissance | In progress | 0 |
-| Technology/open-source review | Initial review recorded; code-specific follow-up pending | 0 |
-| Workload/measurement implementation | Not started | 0 |
-| Lifecycle/recovery hardening | Not started | 0 |
-| Regression/soak validation | Not started | 0 |
-| Exact-head APK and independent verification | Not started | 0 |
+| Repository/baseline reconnaissance | Complete | 0 (orientation only) |
+| Technology/open-source review | Initial Godot/Android review recorded; no new runtime dependency adopted | 0 (decision record only) |
+| Workload/measurement implementation | Telemetry, bounded frame sampling, startup and persistence metrics; CI smoke verified | 17 |
+| Lifecycle/recovery hardening | Repeated pause/resume, process restart and recovery regression evidence passed | 18 |
+| Regression/soak validation | Full inherited 31-step suite passed; bounded catch-up and repeated save/load coverage | 17 |
+| Exact-head APK and independent verification | Pending | 0 |
 
-**Current evidence-backed score: 0/100.** Sprint start and preparation do not earn implementation or acceptance points.
+**Current evidence-backed acceptance score: 52/100.** This score includes only the completed CI-backed portions shown in the weighted register. It does not count Android device profiling, APK delivery, measured optimisation or physical acceptance.
