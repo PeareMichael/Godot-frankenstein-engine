@@ -1,8 +1,11 @@
 # Gen29 Android Debug APK Gate
 
+validated_source_sha: 0e5a3ccf224320c445646827c952e705fd0ffca5
+validation_run_id: 53305029176
+
 **Gate status:** APPROVED — debug APK build only  
-**Validated application SHA:** `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`  
-**Exact-head Godot 4.8 validation:** run `53304302259` — completed successfully  
+**Validated application SHA:** `0e5a3ccf224320c445646827c952e705fd0ffca5`  
+**Exact-head Godot 4.8 validation:** run `53305029176` — completed successfully, 31/31 steps  
 **PR:** #37 — remains open, draft and unmerged.
 
 ## Final review checklist
@@ -17,11 +20,11 @@
 - [x] Android export metadata reviewed: package `com.pearemichael.godotfrankensteinengine`, version `0.29.0`, versionCode `30`, min SDK `24`, target SDK `35`, ARMv7 and ARM64, GL Compatibility.
 - [x] APK workflow uses a temporary CI debug key only; manual dispatch is disabled to prevent bypassing the reviewed gate.
 - [x] APK workflow independently checks package identity/version, min/target SDK, ABIs, debug signature, pinned model hash/size, required native libraries, exact build commit and APK SHA-256.
-- [x] Compared the branch after validated SHA `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`: only Gen29 sprint/handover documentation changed. This gate commit is documentation-only; application code remains unchanged.
+- [x] The final exact-head validation passed on `0e5a3ccf224320c445646827c952e705fd0ffca5`. Compared with the previously reviewed application SHA, only Gen29 sprint/handover documentation changed; application code and test inputs are unchanged.
 
 ## Build instructions
 
-The commit carrying this gate includes `[build-gen29-apk]`, which is the sole automatic packaging trigger. Build the Gen29 Android debug APK from the reviewed branch head and retain the uploaded verification evidence.
+The commit carrying this gate includes `[build-gen29-apk]`, the sole automatic packaging trigger. Build the Gen29 Android debug APK from the reviewed branch head and retain the uploaded verification evidence.
 
 Required artifact checks:
 
