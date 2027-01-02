@@ -1,5 +1,5 @@
 # Gen 28 — Autonomous Navigation & Action Reliability
-**Duration:** 60-minute focused sprint.
+**Duration:** 70-minute focused sprint.
 
 ## Objective
 Make Frank reliably navigate to and complete a small set of real world interactions, or terminate with a bounded, explicit failure reason.
