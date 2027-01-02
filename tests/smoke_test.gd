@@ -152,8 +152,8 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=28") and export_config.contains("version/name=\"0.27.0\""), "Gen 27 Android package metadata must match the new installable build")
-	assert(export_config.contains("export_path=\"build/android/Gen27-Godot-Frankenstein-Engine.apk\""), "Gen 27 export path must use the current generation artifact name")
+	assert(export_config.contains("version/code=29") and export_config.contains("version/name=\"0.28.0\""), "Gen 28 Android package metadata must match the new installable build")
+	assert(export_config.contains("export_path=\"build/android/Gen28-Godot-Frankenstein-Engine.apk\""), "Gen 28 export path must use the current generation artifact name")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
