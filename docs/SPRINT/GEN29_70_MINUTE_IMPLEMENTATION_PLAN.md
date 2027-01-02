@@ -1,6 +1,6 @@
 # Gen 29 — Unified Cognition & Learning: 70-Minute Implementation Sprint
 
-**Status:** Prepared for implementation; start gate noted below.  
+**Status:** Implementation in progress; Gen28 start gate cleared by fresh passing run `53299560517` on preparation head `f97fb1ed92ba4cc9ec3d37e1b899c0826f6dc514`.  
 **Duration:** 70 minutes (focused, evidence-led; a timebox, not permission to waive hard gates).  
 **Engine:** Godot 4.8, GL Compatibility, Android-first.  
 **Base:** Gen28 PR #35 head `167f053cced8540959ad733132ad854500d05940`.  
@@ -13,7 +13,7 @@ The Gen28 feature and APK evidence remain the accepted technical baseline: 100/1
 
 A later documentation-only head validation, run [53298823193](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53298823193), failed in the inherited `tests/smoke_test.gd:359` food-survival assertion. Its log shows Frank still in `seek_food`, hunger 24.24, a valid fruit target 2.10 m away, `nav_finished=true`, zero horizontal velocity, and a bounded re-path attempt. This is a demonstrated Gen28 navigation/smoke reliability issue on unchanged application code, not a Gen29 cognition failure.
 
-**Implementation start gate:** reproduce and resolve or explicitly explain this Gen28 smoke failure, then obtain a fresh passing Gen28 validation on the branch head. Do not silently treat it as a flaky test, weaken the survival assertion, or fold the navigation fix into Gen29. The Gen29 branch is prepared from the Gen28 PR head so the dependency is explicit; it does not merge or alter PR #35.
+**Implementation start gate (cleared):** Fresh Gen28 validation run [53299560517](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53299560517) passed all inherited smoke/regression steps on Gen29 preparation head `f97fb1ed92ba4cc9ec3d37e1b899c0826f6dc514`. The earlier failed run remains documented as a real issue; it was not waived or its assertion weakened. Gen29 implementation proceeds on its dependent branch and does not merge or alter PR #35.
 
 ## Current architecture audit
 
@@ -153,6 +153,20 @@ Move only nonessential work to Gen32. Every deferral must record origin (Gen29),
 - The dedicated Gen29 workflow is debug-only, creates a temporary CI debug key, embeds the exact source SHA and verifies APK signature/integrity/metadata/model/native libraries before upload.
 - No production signing, release, publication, deployment, PR merge or owner-device installation is authorised. Owner physical-device acceptance remains separate.
 - Do not change PR #35 or claim its later failed smoke run has passed. Gen29 implementation begins only after the Gen28 start gate is cleared.
+
+## Live implementation log
+
+- Sprint started after the cleared Gen28 gate. Implementation branch remains dependent on PR #35; no PR merge or release action has occurred.
+- Added schema-v2 cognitive persistence fields for a bounded 24-cycle trace, bounded action-ID idempotency keys and bounded same-context failure cooldowns; old snapshots retain safe defaults.
+- Added resident decision-cycle instrumentation from current need snapshot through candidate ranking, selection, canonical action ID and terminal status.
+- Routed canonical terminal action records through the cognitive learning bridge. Success learning is rejected unless the resident marks the world effect as verified; cancellation is stored as inconclusive; replay is idempotent.
+- Added explicit epistemic provenance for observations, teaching, hypotheses, inference, dialogue/provider-originated records and confirmed outcomes; prompt context carries the provenance labels.
+- Enforced the six-result evidence ceiling and deterministic tie-breaking for evidence and action selection.
+- Added `tests/gen29_unified_decision_cycle_test.gd` for trace bounds, provenance, terminal idempotency, success verification, cancellation and context-change recovery. The test is wired into the full Godot validation workflow.
+- Updated Android export metadata to `0.29.0` / code `30`; corrected Gen29 APK export/verification paths and added cancellation of superseded APK builds.
+- A first validation exposed a GDScript indentation parse error in candidate scoring. It was corrected in commit `f81cb6788c92f337e275f7490a79ea7074e6832e`; the test's provenance assertion was then made rank-independent. Fresh exact-head validation and APK workflows are pending. Do not count those checks as passed yet.
+- Current source head at this log update: `6a565790e63242cbf204b5c773cecf56ce3bdfa8`.
+- No production signing, release, publication, deployment, merge or owner-device installation has been performed.
 
 ## Handoff
 
