@@ -578,6 +578,7 @@ func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 		for z_side in [-1.35, 1.35]:
 			var post_body := StaticBody3D.new()
 			post_body.name = "ShelterPost"
+			post_body.add_to_group("gen28_navigation_obstacle_group")
 			post_body.position = Vector3(x_side, SHELTER_POST_HEIGHT * 0.5, z_side)
 			var post_mesh := MeshInstance3D.new()
 			var post_shape_mesh := CylinderMesh.new()
@@ -601,6 +602,7 @@ func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 func _add_camp_box(parent: Node, object_name: String, point: Vector3, dimensions: Vector3, material: Material, object_rotation: Vector3 = Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = object_name
+	body.add_to_group("gen28_navigation_obstacle_group")
 	body.position = point
 	body.rotation = object_rotation
 	var mesh := MeshInstance3D.new()
@@ -621,6 +623,7 @@ func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
 	var roll := StaticBody3D.new()
 	roll.name = "CampBedroll"
 	roll.add_to_group("frank_rest_spot")
+	roll.add_to_group("gen28_navigation_obstacle_group")
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.7, 0.18, 0.9)
 	var visual := MeshInstance3D.new()
@@ -638,6 +641,7 @@ func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
 func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
 	var seat := StaticBody3D.new()
 	seat.name = "CampLogSeat"
+	seat.add_to_group("gen28_navigation_obstacle_group")
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.19
 	mesh.bottom_radius = 0.22
@@ -661,6 +665,7 @@ func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
 func _add_camp_storage(parent: Node, point: Vector2) -> void:
 	var storage := StaticBody3D.new()
 	storage.name = "CampStorage"
+	storage.add_to_group("gen28_navigation_obstacle_group")
 	storage.position = Vector3(point.x, _terrain_height(point) + 0.40, point.y)
 	var crate := MeshInstance3D.new()
 	crate.name = "StorageCrateMesh"
