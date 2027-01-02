@@ -44,6 +44,7 @@ var _food_retry_clock := 0.0
 var _rest_retry_clock := 0.0
 var _travel_watch_clock := 0.0
 var _travel_stuck_clock := 0.0
+var _travel_recovery_attempts := 0
 var _last_travel_position := Vector3.ZERO
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
@@ -705,6 +706,7 @@ func _update_travel_watchdog(delta: float) -> void:
 	if state not in monitored_states:
 		_travel_watch_clock = 0.0
 		_travel_stuck_clock = 0.0
+		_travel_recovery_attempts = 0
 		_last_travel_position = global_position
 		return
 	_travel_watch_clock += delta
@@ -719,8 +721,21 @@ func _update_travel_watchdog(delta: float) -> void:
 		_travel_stuck_clock += 2.0
 	else:
 		_travel_stuck_clock = 0.0
+		_travel_recovery_attempts = 0
 	_last_travel_position = global_position
 	if _travel_stuck_clock < 4.0:
+		return
+	if _travel_recovery_attempts < 1:
+		# One bounded re-path attempt: preserve the action/target, invalidate the
+		# cached route, and let the next action update submit the same live goal.
+		_travel_recovery_attempts += 1
+		_clear_navigation_goal()
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_travel_watch_clock = 0.0
+		_travel_stuck_clock = 0.0
+		_last_travel_position = global_position
+		print("GEN28 NAVIGATION: bounded_repath state=%s attempt=%d" % [state, _travel_recovery_attempts])
 		return
 	var failed_state := state
 	_clear_navigation_goal()
@@ -728,6 +743,7 @@ func _update_travel_watchdog(delta: float) -> void:
 	target = null
 	_travel_watch_clock = 0.0
 	_travel_stuck_clock = 0.0
+	_travel_recovery_attempts = 0
 	match failed_state:
 		"seek_food":
 			_food_retry_clock = 8.0
