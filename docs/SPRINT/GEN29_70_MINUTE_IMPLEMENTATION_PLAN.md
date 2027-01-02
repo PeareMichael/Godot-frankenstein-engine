@@ -176,7 +176,7 @@ Move only nonessential work to Gen32. Every deferral must record origin (Gen29),
 - Canonical action-family outcomes map back to learned goal actions. Success learning requires an explicit resident-verified effect; cancellation remains inconclusive; duplicate action IDs are ignored.
 - Added explicit observation/teaching/hypothesis/inference/dialogue/confirmed-outcome provenance, included it in read-only provider context, capped retrieval at six and made tie-breaking deterministic.
 - Added Gen29 tests for retrieval bounds, provenance, deterministic selection, delayed terminal attribution, idempotency, verified success, cooldown recovery and process-restart persistence. The suite is wired into the full Godot workflow.
-- Updated Android metadata to `0.29.0` / code `30`, Gen29 artifact names and debug keystore path. The APK workflow is now intentionally gated by `docs/SPRINT/GEN29_ANDROID_APK_GATE.md` or explicit workflow dispatch, so routine implementation pushes cannot start packaging before final deep review.
+- Updated Android metadata to `0.29.0` / code `30`, Gen29 artifact names and debug keystore path. The APK workflow is now intentionally gated by `docs/SPRINT/GEN29_ANDROID_APK_GATE.md` and the `[build-gen29-apk]` commit marker, so routine implementation pushes cannot start packaging before final deep review.
 - Validation history: main-scene smoke and inherited Gen19–Gen26 tests passed on run `53300953684`, but that run exposed a strict-typing error in the new Gen29 test; a subsequent run exposed a stale restored-count assertion. Both test issues were corrected. Delayed-trace attribution and cooldown restart cases were then added. These later changes still require a fresh passing exact-head run; no Gen29 acceptance pass is claimed yet.
 - Draft PR [#37](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/37) is open and unmerged. No merge, production signing, release, publication, deployment or owner-device installation has occurred.
 - Current source head at this log update: `29e4f102092210865a71d5b2852c144e93263d6e`.
@@ -271,7 +271,7 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 
 ### Exact-head evidence and final review
 
-- Full Godot 4.8 validation [run 53304308264](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53304308264) passed **31/31 steps** on exact application source/PR head `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`.
+- Full Godot 4.8 validation [run 53304857754](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53304857754) passed **31/31 steps** on exact application source/PR head `e06a457eb2d0ae413090a596d86869c71e93ee3d`.
 - The run includes the Gen29 decision-cycle test, resident terminal success attribution, Gen28 canonical action lifecycle and supported-action outcome matrix, Gen26 persistence, Gen27 resource/survival regressions, Gen28 navigation and graphics checks.
 - Final code review confirmed: no direct resident-side `record_experience` calls remain; canonical action outcomes are the learning input; action IDs preserve Gen26's numeric sequence field while adding a per-runtime session suffix; provider/dialogue output cannot become a confirmed fact; evidence and candidate traces are bounded.
 - The Gen29 APK workflow is review-gated. Before export it verifies the recorded validation run's exact SHA and successful conclusion, confirms app/test inputs have not changed since that validated SHA, and reruns the Gen29 focused test plus application smoke preflight on the APK source head.
