@@ -4,6 +4,12 @@ extends SceneTree
 
 var _vertices := PackedVector3Array()
 var _vertex_indices: Dictionary = {}
+var _navigation_map_to_watch := RID()
+var _navigation_map_changed := false
+
+func _on_navigation_map_changed(changed_map: RID) -> void:
+	if changed_map == _navigation_map_to_watch:
+		_navigation_map_changed = true
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -64,6 +70,9 @@ func _run() -> void:
 	# map iteration cannot describe an empty region.
 	region.navigation_mesh = navigation_mesh
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
+	_navigation_map_to_watch = navigation_map
+	_navigation_map_changed = false
+	NavigationServer3D.map_changed.connect(_on_navigation_map_changed)
 	world.add_child(region)
 
 	var obstacle := StaticBody3D.new()
@@ -101,10 +110,12 @@ func _run() -> void:
 	for _frame in range(120):
 		# Refresh the RID as the region is registered with its World3D.
 		map = region.get_navigation_map()
-		if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > map_iteration_before_registration and NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0:
+		if map.is_valid() and _navigation_map_changed and NavigationServer3D.map_get_iteration_id(map) > map_iteration_before_registration and NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0:
 			break
 		await physics_frame
+	NavigationServer3D.map_changed.disconnect(_on_navigation_map_changed)
 	map = region.get_navigation_map()
+	assert(_navigation_map_changed, "NavigationServer must emit map_changed after the populated region is synchronised")
 	print("GEN28 NAVIGATION TEST: map_iteration=%d baseline_iteration=%d region_iteration=%d map_active=%s async_iterations=%s map_regions=%s region_enabled=%s region_layers=%d region_bounds=%s region_closest=%s map_closest=%s map_owner=%s map_random=%s region_map=%s" % [NavigationServer3D.map_get_iteration_id(map), map_iteration_before_registration, NavigationServer3D.region_get_iteration_id(region.get_rid()), str(NavigationServer3D.map_is_active(map)), str(NavigationServer3D.map_get_use_async_iterations(map)), str(NavigationServer3D.map_get_regions(map)), str(NavigationServer3D.region_get_enabled(region.get_rid())), NavigationServer3D.region_get_navigation_layers(region.get_rid()), str(NavigationServer3D.region_get_bounds(region.get_rid())), str(NavigationServer3D.region_get_closest_point(region.get_rid(), actor.global_position)), str(NavigationServer3D.map_get_closest_point(map, actor.global_position)), str(NavigationServer3D.map_get_closest_point_owner(map, actor.global_position)), str(NavigationServer3D.map_get_random_point(map, 1, false)), str(NavigationServer3D.region_get_map(region.get_rid()))])
 	assert(region.is_inside_tree() and region.enabled, "Navigation region must be active in the test world")
 	assert(map.is_valid(), "Navigation region must be assigned to a valid world map")
