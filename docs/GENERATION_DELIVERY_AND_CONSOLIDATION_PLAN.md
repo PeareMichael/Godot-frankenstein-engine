@@ -95,3 +95,18 @@ The generation-plan restructuring must:
 6. Preserve the established sprint workflow, evidence standards, and approval boundaries.
 
 This document establishes the mandatory delivery and deferral rules. Detailed feature scopes for each generation must be grounded in the repository's actual implementation and evidence-based audits; they must not be invented or marked complete in advance.
+
+
+## Detailed Gen 27–32 sequence
+
+The current detailed sequence is maintained in [docs/GENERATIONS/README.md](GENERATIONS/README.md):
+- Gen 27 — Simulation Correctness
+- Gen 28 — Autonomous Navigation & Action Reliability
+- Gen 29 — Unified Cognition & Learning
+- Gen 30 — Android Runtime & Performance Assurance
+- Gen 31 — Expandable Scientific World Foundation
+- Gen 32 — Consolidation, Integration & Deferred Engineering
+
+This sequence supersedes earlier draft ordering that placed persistence consolidation in Gen 27 and simulation correctness in Gen 28. Gen 27's active approved scope is Simulation Correctness. Gen 26 persistence remains its starting foundation; only essential persistence corrections belong in Gen 27, while nonessential broad redesign is tracked for Gen 32.
+
+Every generation now requires a working feature set and an Android validation APK built from its exact final verified commit, with functional/regression evidence and honest verification status. Gen 32 is explicitly reserved for evidence-based audits of Gen 27–31, consolidation and tracked deferred work.
