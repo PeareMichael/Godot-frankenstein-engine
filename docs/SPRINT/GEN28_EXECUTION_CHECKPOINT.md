@@ -312,3 +312,14 @@ These are recorded as remaining Gen28 acceptance work, not silently deferred or 
 - Fresh Godot 4.8 exact-head validation is required for the new application/test commits. The APK workflow is path-filtered and requires the `[build-gen28-apk]` push marker (or workflow_dispatch); this checkpoint-only commit carries the marker to build a debug APK from the latest source head. Independently verify the uploaded artifact and embedded source SHA before calling it current.
 - Remaining action-result semantics still require explicit per-action outcome instrumentation and a complete supported-action success/failure/interruption matrix; do not equate an automatically observed transition to idle with proven success. Production-world obstacle routing also remains an open acceptance item.
 - PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+
+## Canonical action persistence regression follow-up — 2027-01-02
+
+- Exact-head validation on `be10811c963a3a6a522e3c66cf49095fee638040` reached the Gen26 persistence regression and failed one new assertion because the test's fake resident used the legacy snapshot fallback instead of implementing the canonical action record contract. Earlier import, startup, Gen16–Gen25 checks passed.
+- Updated the persistence fixture to model the resident-owned canonical record, then made restore preserve the action sequence and made all fail-closed restore cancellations write a terminal `cancelled` status/result, explicit reason and false target-availability precondition.
+- Added regression assertions for terminal cancellation and action-sequence monotonicity. These changes require fresh full exact-head validation; the failed run is not being counted as accepted.
+- Trigger the dedicated debug APK workflow from the latest code/test head using the required `[build-gen28-apk]` marker. Artifact must match the exact final commit and pass independent metadata, ABI, debug signature, model digest, source SHA and checksum verification.
+- Remaining acceptance gaps: production-world obstacle geometry validation and full supported-action outcome matrix with explicit success/failure/interruption results. Do not infer success merely from a state transition to idle.
+- PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
