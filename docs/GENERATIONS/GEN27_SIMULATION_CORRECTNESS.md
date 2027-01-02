@@ -1,3 +1,5 @@
+[Shared rules and approvals are governed by the [Development Constitution](../DEVELOPMENT_CONSTITUTION.md). This file defines only Gen 27-specific scope and acceptance criteria.]
+
 # Gen 27 — Simulation Correctness
 **Duration:** 70-minute accelerated sprint. **Status:** Prepared; not complete until evidence and APK verification pass.
 
