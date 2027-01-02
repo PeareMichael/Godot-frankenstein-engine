@@ -136,3 +136,14 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - The Android packaging workflow was skipped on this commit because its guard requires the commit message token `[build-gen27-apk]` or a manual workflow dispatch. This checkpoint commit deliberately carries that token to start the dedicated packaging run on the same source tree.
 - Do not treat the successful validation workflow as APK evidence. Await packaging, then independently verify APK versionCode 28/versionName 0.27.0, debug signature, embedded model digest, both ARM ABIs, artifact checksum and exact source SHA.
 - PR #34 remains draft/open/unmerged. No owner-device installation is authorised or included.
+
+
+## Continuation checkpoint — 2027-01-02 01:40 UTC
+
+- Corrected the Gen26 offline catch-up boundary discovered during Gen27 deep review: terminal health depletion is now applied before the chunk snapshot is committed. This prevents an alive/zero-health snapshot from being written or rejected after an offline interval.
+- Added a regression fixture that advances offline time through a health-zero transition while hunger and hydration remain above zero, then verifies the resident is dead and the same durable checkpoint records matching `dead` status/action state.
+- Tightened snapshot coherence: dead status requires zero health, and non-dead status cannot carry zero health. Tests reject contradictory dead/positive-health and alive/zero-health snapshots.
+- Godot 4.8 validation passed on exact head `5004fd9dd5aa3410fb13338687f5377ccd5394df`: push workflow [53230719318](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53230719318) and pull-request workflow [53230724070](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53230724070). Both passed the full inherited regression suite, Gen27 simulation/resource/survival tests, Gen26 separate-process persistence and Gen23 graphics regression.
+- Evidence score: **45/100 (45%)**. Survival correctness increases to 12/20 based on terminal-health handling, no-resurrection behaviour and coherent alive/unconscious/dead snapshot validation. Other categories remain unchanged pending additional evidence. The state-map acceptance category and exact-head APK verification remain open.
+- The packaging run currently available was started from older head `6056abf39ffa0ba109514e2a0e6601f1aa9f38cb`; it cannot count as exact-head delivery for this newer application-code head. A fresh APK must be built and independently verified against the final code head after deep review.
+- PR #34 remains draft/open/unmerged. No production signing, release, publication, deployment, merge or owner-device installation.
