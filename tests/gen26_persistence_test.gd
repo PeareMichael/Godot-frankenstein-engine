@@ -55,6 +55,14 @@ func _run() -> void:
 	frank._world_facts = {"pond": {"kind": "water"}, "legacy_river": {"kind": "water"}}
 	frank._learned_facts = {"legacy_tool": "known"}
 	root.add_child(frank)
+	var player := Node3D.new()
+	player.add_to_group("player")
+	var player_resources := Node.new()
+	player_resources.name = "ActorResources"
+	player_resources.set_script(load("res://scripts/actor_resources.gd"))
+	player.add_child(player_resources)
+	root.add_child(player)
+	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
 	var world_registry := FakeWorldStateManager.new()
 	world_registry._object_states = {"pond": {"fresh_water_stock": 18}}
 	world_registry.add_to_group("world_state_manager")
@@ -149,10 +157,13 @@ func _run() -> void:
 	frank.state = "sleep"
 	frank._rng.seed = 9876 # Prove snapshot restoration replaces a divergent live RNG stream.
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
+	player_resources.call("remove", "fruit", 3)
+	player_resources.call("add", "wood", 2)
 	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
 	manager.call("_apply_snapshot", restored)
 	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
+	assert(int(player_resources.call("get_count", "fruit")) == 3 and int(player_resources.call("get_count", "wood")) == 0, "Gen26 snapshot must restore player inventory as well as Frank's inventory")
 	assert(frank._rng.randi() == expected_rng_next, "Gen26 snapshot restore must resume the exact saved deterministic RNG sequence")
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
 	assert(frank._memories.size() == 2 and frank._world_facts.has("pond") and frank._world_facts.has("legacy_river"), "Snapshot must retain episodic memory and observed world facts")
@@ -268,5 +279,6 @@ func _run() -> void:
 	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
 	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
-	print("PASS: Gen26 snapshot round-trip, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection")
+	player.queue_free()
+	print("PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection")
 	quit()
