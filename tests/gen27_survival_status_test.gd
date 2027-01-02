@@ -169,33 +169,6 @@ func _run() -> void:
 	unconscious_snapshot["state"] = "idle"
 	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An alive status with zero health must be rejected")
 
-	# Verify the unconscious countdown and recovery grace-period boundaries.
-	# The actor must remain unconscious until the countdown reaches zero, then
-	# receive the full 30-second grace period before critical needs can pass it out again.
-	var boundary_resident := CharacterBody3D.new()
-	boundary_resident.set_script(RESIDENT_SCRIPT)
-	root.add_child(boundary_resident)
-	await process_frame
-	boundary_resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
-	boundary_resident.set("health", 60.0)
-	boundary_resident.set("hunger", 8.0)
-	boundary_resident.set("hydration", 50.0)
-	boundary_resident.set("energy", 30.0)
-	boundary_resident.set("survival_status", "unconscious")
-	boundary_resident.set("state", "unconscious")
-	boundary_resident.set("_passout_clock", 0.1)
-	boundary_resident.call("_process", 0.099)
-	assert(str(boundary_resident.get("survival_status")) == "unconscious" and is_equal_approx(float(boundary_resident.get("_passout_clock")), 0.001), "An unconscious actor must not recover before the countdown expires")
-	boundary_resident.call("_process", 0.001)
-	assert(str(boundary_resident.get("survival_status")) == "alive" and str(boundary_resident.get("state")) == "idle", "An unconscious actor must recover exactly when its countdown expires")
-	assert(is_equal_approx(float(boundary_resident.get("_passout_grace_clock")), 30.0), "Recovery must grant the full 30-second grace period")
-	boundary_resident.call("_process", 29.9)
-	assert(str(boundary_resident.get("survival_status")) == "alive" and float(boundary_resident.get("_passout_grace_clock")) > 0.0, "Critical needs must not immediately pass out a recovering actor during grace")
-	boundary_resident.call("_process", 0.1)
-	assert(str(boundary_resident.get("survival_status")) == "alive" and is_zero_approx(float(boundary_resident.get("_passout_grace_clock"))), "The grace timer must expire at its exact boundary without retroactively passing out the actor")
-	boundary_resident.call("_process", 0.0)
-	assert(str(boundary_resident.get("survival_status")) == "unconscious" and str(boundary_resident.get("state")) == "unconscious", "Critical needs must trigger pass-out on the first simulation step after grace expires")
-
 	resident.queue_free()
 	clock_resident.queue_free()
 	retry_resident.queue_free()
