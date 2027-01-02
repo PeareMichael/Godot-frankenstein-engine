@@ -62,13 +62,6 @@ func _ready() -> void:
 	player.add_child(resources)
 	add_child(player)
 	_player = player
-	_add_first_resident()
-	var gen26_persistence := Node.new()
-	gen26_persistence.name = "Gen26WorldPersistence"
-	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
-	add_child(gen26_persistence)
-	gen26_persistence.add_to_group("gen26_world_persistence")
-	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
@@ -85,7 +78,20 @@ func _ready() -> void:
 	_build_surface_life()
 	_build_gen23_ground_cover()
 	_build_pond()
-	await _build_navigation_region()
+	var navigation_ready := await _build_navigation_region()
+	if not navigation_ready:
+		push_error("GEN28 NAVIGATION: world startup stopped before creating autonomous agents because the native map was not ready")
+		return
+	# Register NavigationAgent3D only after its populated world map is queryable.
+	# Agents created against an empty/unpublished map can race region publication
+	# during SceneTree-driven startup and leave inherited autonomous actions idle.
+	_add_first_resident()
+	var gen26_persistence := Node.new()
+	gen26_persistence.name = "Gen26WorldPersistence"
+	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
+	add_child(gen26_persistence)
+	gen26_persistence.add_to_group("gen26_world_persistence")
+	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 	_build_pond()
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
@@ -805,7 +811,7 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 		print("GEN23 GRAPHICS: renderer=gl_compatibility scene_nodes=%d decorative_tree_nodes=%d batched_ground_cover_instances=%d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group("decorative_tree").size(), ground_cover_instances])
 
 
-func _build_navigation_region() -> void:
+func _build_navigation_region() -> bool:
 	# Bake once from the island's existing static collision geometry. Runtime
 	# movement remains owned by CharacterBody3D; the navmesh only supplies routes.
 	var region := NavigationRegion3D.new()
@@ -848,10 +854,11 @@ func _build_navigation_region() -> void:
 	source_geometry.add_faces(navigation_faces, _navigation_source_transform)
 	if not source_geometry.has_data():
 		push_error("GEN28 NAVIGATION: procedural island source returned no terrain faces")
-		return
+		return false
 	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
 	if navigation_mesh.get_polygon_count() == 0:
 		push_error("GEN28 NAVIGATION: bake completed without walkable polygons")
+		return false
 	# Publish only the fully baked region. Registering an empty region first
 	# can advance the map iteration before the mesh is assigned, making a
 	# positive iteration ID an insufficient readiness signal.
@@ -873,9 +880,10 @@ func _build_navigation_region() -> void:
 				break
 	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
 		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s active_maps=%d map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), NavigationServer3D.get_process_info(NavigationServer3D.INFO_ACTIVE_MAPS), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
-		return
+		return false
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
 		navigation_mesh.get_polygon_count(),
 		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 	])
+	return true
