@@ -138,6 +138,9 @@ func _ready() -> void:
 	_remember("I woke up alone on a natural island, surrounded by unfamiliar plants, trees, stones and water.")
 
 func _process(delta: float) -> void:
+	# Sanitize time once at the simulation boundary. Every clock, action timer,
+	# cognition update and movement decision must observe the same valid step.
+	delta = maxf(0.0, delta) if is_finite(delta) else 0.0
 	if survival_status == "dead":
 		velocity.x = 0.0
 		velocity.z = 0.0
