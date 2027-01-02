@@ -145,3 +145,11 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective application commit `158f86bba0d724a5df3ef062cb93958e7208b523`: mark the island terrain/cliff node as the dedicated navigation source group and bake mesh-instance geometry from that group only. This excludes tree/resource props and their elevated collider tops from the walkable surface. It is an evidence-based source isolation change; successful bake topology, fruit collection and obstacle traversal remain unverified.
 - Next validation must inspect polygon count and fruit route path at the new exact head. Continue inherited tests only if the fruit assertion passes; fix further demonstrated failures. No APK until full validation passes.
 - Verified acceptance remains 0/100. PR #35 remains draft/open/unmerged. All protected boundaries remain unchanged.
+
+
+## Smart Continue — isolated island mesh bake follow-up — 2027-01-02
+
+- Validation run 1251 (`53244867067`) reached main-scene startup after import/resources passed, but failed the navigation-bake nonempty-polygon assertion. The isolated mesh-instance source produced 21,024 source vertices and zero polygons. This disproves mesh-instance-only parsing as a viable bake configuration for the current procedural terrain.
+- Corrective follow-up application commit `034480c6d0059509f3c9c71e7c5bf1e4013f909b` changes the isolated island source parser to include both mesh instances and static colliders. The source remains restricted to the dedicated island terrain/cliff group, so unrelated resource/tree collider geometry stays excluded.
+- Next exact-head run must establish a nonempty connected walkable navmesh, then inspect fruit route path points, actual collection, inherited tests and the standalone obstacle traversal test. No further code change until that evidence is available.
+- Acceptance remains 0/100; APK remains outstanding. PR #35 remains draft/open/unmerged and all protected boundaries remain in force.
