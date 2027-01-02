@@ -216,3 +216,11 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrected tests/gen20_independent_survival_cycle_test.gd in commit 6a56b2ea2b69f3c3cbad8ea3b930ff8205b2dd2a: assert that the native goal is submitted, await up to four physics frames for Godot to publish the path, then assert positive velocity toward the pond. This preserves the real asynchronous navigation lifecycle and does not weaken the movement requirement.
 - Exact-head validation on this test correction is pending. Do not infer success until the fresh run passes the pond assertion and the remaining Gen20 survival, inherited Gen21–27, Gen28 obstacle traversal and persistence checks.
 - Acceptance remains 0/100 pending complete evidence. APK remains blocked on full exact-head validation and deep review. PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+## Smart Continue — Gen26 fixture parse correction — 2027-01-02
+
+- Exact-head validation run 1268 (53246422850), branch head `87920c2822740e1420b2bce79bd40e77b22714d8`, completed with failure. Project import, main-scene startup, all checks through Gen25, Gen20 freshwater discovery and the previously failing Gen20 independent pond survival cycle passed. Native navigation bake remained non-empty at 331 polygons.
+- The first downstream failure was a GDScript parse error in `tests/gen26_persistence_test.gd` at line 47: `_travel_recovery_attempts` and `_last_action_cancel_reason` were dedented to the script class body instead of remaining members of the nested `FakeResident` class. Godot therefore did not execute Gen26 persistence assertions; this run is not evidence of a persistence-runtime defect.
+- Corrected only those two member indentations; no assertions or runtime persistence behaviour were changed. Fresh exact-head validation is required to establish the Gen26 test outcome and continue the skipped Gen26 mobile HUD, Gen27, Gen28 obstacle traversal, process-restart persistence and Gen23 graphics checks.
+- Run 1268 produced no artifacts. Android validation APK remains outstanding. Acceptance remains 0/100 until all required evidence passes. PR #35 remains draft/open/unmerged; no production signing, merge, release, publication, deployment or owner-device installation.
