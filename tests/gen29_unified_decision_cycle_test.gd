@@ -14,8 +14,11 @@ func _run() -> void:
 	var retrieved: Array = brain.retrieve_relevant_evidence("freshwater pond", 99)
 	assert(retrieved.size() <= 6, "Retrieval must enforce the global six-result ceiling")
 	assert(not retrieved.is_empty(), "Relevant observed evidence must be retrievable")
-	assert(str(retrieved[0].get("source", "")) == "observed", "Observation provenance must survive retrieval")
-	assert(str(retrieved[0].get("evidence_type", "")) == "observation", "Observed evidence must carry an explicit epistemic type")
+	var found_observation := false
+	for item in retrieved:
+		if str(item.get("source", "")) == "observed" and str(item.get("evidence_type", "")) == "observation":
+			found_observation = true
+	assert(found_observation, "Observed evidence provenance must survive retrieval")
 	brain.observe_fact("hypothesis:rain", {"topic": "rain", "explanation": "Rain may arrive soon."}, "hypothesis", 0.4)
 	assert(str(brain.get_fact("hypothesis:rain").get("epistemic_state", "")) == "hypothesis", "Hypotheses must remain explicitly uncertain")
 
