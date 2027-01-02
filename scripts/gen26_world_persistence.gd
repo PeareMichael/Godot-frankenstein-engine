@@ -25,6 +25,13 @@ var _migration_pending := false
 var _promotion_error_override := OK
 var _promotion_error_injected := false
 var last_diagnostic := "new_world"
+var _save_attempts := 0
+var _save_successes := 0
+var _save_failures := 0
+var _last_save_duration_ms := 0.0
+var _last_save_size_bytes := 0
+var _catch_up_chunks_processed := 0
+var _catch_up_simulated_seconds := 0.0
 
 func attach_resident(actor: Node) -> void:
 	resident = actor
@@ -160,6 +167,21 @@ func _finish_catch_up_budget() -> void:
 	save_snapshot()
 
 func save_snapshot() -> bool:
+	var started_usec := Time.get_ticks_usec()
+	_save_attempts += 1
+	var succeeded := _save_snapshot_impl()
+	_last_save_duration_ms = float(Time.get_ticks_usec() - started_usec) / 1000.0
+	if succeeded:
+		_save_successes += 1
+		var saved_file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if saved_file != null:
+			_last_save_size_bytes = saved_file.get_length()
+			saved_file.close()
+	else:
+		_save_failures += 1
+	return succeeded
+
+func _save_snapshot_impl() -> bool:
 	if not is_instance_valid(resident) or _recovery_blocked:
 		return false
 	if _catching_up:
