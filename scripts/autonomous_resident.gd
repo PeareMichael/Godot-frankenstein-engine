@@ -188,13 +188,14 @@ func _archive_action_record() -> void:
 		if str(existing.get("action_id", "")) == action_id:
 			return
 	_action_history.append(_action_record.duplicate(true))
+	_cognitive_core.call("record_terminal_outcome", _action_record, bool(_action_record.get("verified_world_effect", false)))
 	if not _cognitive_core.get("decision_cycles").is_empty():
 		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
 		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": action_id, "terminal_result": str(_action_record.get("result", _action_record.get("status", "unknown"))), "dispatch_status": "terminal"})
 	while _action_history.size() > 16:
 		_action_history.pop_front()
 
-func set_action_result(result: String, reason: String = "") -> bool:
+func set_action_result(result: String, reason: String = "", verified_world_effect: bool = false) -> bool:
 	if result not in ["success", "failure", "interrupted", "cancelled"]:
 		return false
 	_sync_action_lifecycle()
@@ -202,6 +203,7 @@ func set_action_result(result: String, reason: String = "") -> bool:
 		return false
 	_action_record["result"] = result
 	_action_record["outcome_reason"] = reason
+	_action_record["verified_world_effect"] = verified_world_effect
 	if result in ["failure", "interrupted", "cancelled"]:
 		_action_record["status"] = result
 		_action_record["cancel_reason"] = reason
@@ -368,8 +370,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
 			water_collected = bool(target.call("collect_fresh_water", self))
 		if water_collected:
-			set_action_result("success", "Fresh water collected into inventory.")
-			_cognitive_core.call("record_experience", "collect_water", "collect fresh water from an observed pond", "fresh water added to inventory", "success")
+			set_action_result("success", "Fresh water collected into inventory.", true)
 			state = "drink"
 			_survival_action_clock = 0.0
 			say("I've collected fresh water. I can carry this and drink when I need it.")
@@ -384,8 +385,7 @@ func _process(delta: float) -> void:
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
-				set_action_result("success", "Consumed carried fresh water and restored hydration.")
-				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
+				set_action_result("success", "Consumed carried fresh water and restored hydration.", true)
 				_cognitive_core.call("learn_causal_relation", "drink fresh water", "hydration restoration", "observed", 0.9)
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
 				hydration = minf(100.0, hydration + float(water_definition.get("hydration_restore", WATER_RESTORE)))
@@ -407,9 +407,8 @@ func _process(delta: float) -> void:
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
-			set_action_result("success", "Sleep restored stamina.")
+			set_action_result("success", "Sleep restored stamina.", true)
 			_knows_sleep_restores_stamina = true
-			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
 			_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
@@ -422,12 +421,11 @@ func _process(delta: float) -> void:
 			_eat_clock = 0.0
 			var food_item := _best_food_item()
 			if not food_item.is_empty() and bool(_resources.call("consume", food_item)):
-				_cognitive_core.call("record_experience", "seek_food", "restore hunger", "ate " + food_item, "success")
 				_cognitive_core.call("learn_causal_relation", "eat " + food_item, "hunger restoration", "observed", 0.9)
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
-				set_action_result("success", "Consumed %s and restored hunger." % food_item)
+				set_action_result("success", "Consumed %s and restored hunger." % food_item, true)
 				_remember("I used food from my inventory to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
 			if food_item.is_empty():
@@ -441,7 +439,7 @@ func _process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
 		energy = minf(100.0, energy + SLEEP_RECOVERY)
-		set_action_result("success", "Rest restored stamina.")
+		set_action_result("success", "Rest restored stamina.", true)
 		state = "idle"
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
@@ -876,14 +874,13 @@ func release_held_object(remember_result: bool = true) -> bool:
 	if world_state_manager != null and world_state_manager.has_method("save_object"):
 		world_state_manager.call("save_object", body)
 	if remember_result:
-		set_action_result("success", "Moved and safely released the carried %s object." % material)
+		set_action_result("success", "Moved and safely released the carried %s object." % material, true)
 	held_body = null
 	target = null
 	state = "idle"
 	_object_interest_cooldown = 10.0
 	if remember_result:
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
-		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
 	if persistence != null and persistence.has_method("save_snapshot"):
 		persistence.call("save_snapshot")
@@ -954,7 +951,6 @@ func _update_travel_watchdog(delta: float) -> void:
 			_social_intro_clock = maxf(_social_intro_clock, 4.0)
 		"explore":
 			_explore_clock = maxf(_explore_clock, 3.0)
-	_cognitive_core.call("record_experience", failed_state, "make navigation progress toward the active goal", "travel watchdog detected no horizontal progress for four seconds", "failure")
 	say("I'm blocked from reaching that place. I'll try a different task for now.")
 
 func _pass_out(reason: String) -> void:
@@ -1035,7 +1031,7 @@ func _collect_food_target() -> void:
 		target = null
 		state = "seek_food"
 		return
-	set_action_result("success", "Fruit was collected.")
+	set_action_result("success", "Fruit was collected.", true)
 	_remember("I found a fruit tree and collected fruit.")
 	state = "eat"
 	_eat_clock = 0.0
@@ -1048,7 +1044,7 @@ func _move_to_explore_target(delta: float) -> void:
 		_clear_navigation_goal()
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
-		set_action_result("success", "Exploration destination reached.")
+		set_action_result("success", "Exploration destination reached.", true)
 		state = "idle"
 		curiosity = maxf(0.0, curiosity - 12.0)
 		_remember("I explored a nearby part of the island.")
@@ -1074,7 +1070,7 @@ func _move_toward_player() -> void:
 	if offset.length() <= 2.6:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		set_action_result("success", "Reached the player and completed the approach.")
+		set_action_result("success", "Reached the player and completed the approach.", true)
 		state = "idle"
 		if player_name.is_empty() and not _asked_player_name:
 			_asked_player_name = true
