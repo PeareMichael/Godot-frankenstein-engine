@@ -88,6 +88,7 @@ var _navigation_goal_active := false
 var _navigation_goal_position := Vector3.ZERO
 var _navigation_goal_target_id := 0
 var _navigation_direction := Vector3.ZERO
+var _last_action_cancel_reason := ""
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
