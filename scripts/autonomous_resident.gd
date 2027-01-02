@@ -689,6 +689,8 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			nearest_distance = distance
 			nearest = candidate
 	if nearest == null:
+		if arrival_state == "collect_water":
+			set_action_result("failure", "No observed available freshwater target could be reached.")
 		state = "idle"
 		if arrival_state == "collect_water":
 			_water_retry_clock = 4.0
@@ -759,6 +761,7 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 
 func _move_to_manipulable_object() -> void:
 	if not is_instance_valid(target) or not target is RigidBody3D:
+		set_action_result("failure", "The selected physical object disappeared before approach.")
 		_clear_navigation_goal()
 		target = null
 		state = "idle"
@@ -766,12 +769,14 @@ func _move_to_manipulable_object() -> void:
 		return
 	var body := target as RigidBody3D
 	if not body.has_method("get_world_affordances"):
+		set_action_result("failure", "The selected object does not expose supported manipulation affordances.")
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
 		return
 	var affordances: Dictionary = body.call("get_world_affordances", self)
 	if not bool(affordances.get("can_pick_up", false)) or body.freeze:
+		set_action_result("failure", "The selected object is no longer available for pickup.")
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
@@ -823,6 +828,7 @@ func _update_held_object_transform() -> void:
 
 func _continue_object_carry(delta: float) -> void:
 	if not is_instance_valid(held_body):
+		set_action_result("failure", "The carried object disappeared before it could be released.")
 		held_body = null
 		target = null
 		state = "idle"
@@ -854,6 +860,7 @@ func release_held_object(remember_result: bool = true) -> bool:
 	state = "idle"
 	_object_interest_cooldown = 10.0
 	if remember_result:
+		set_action_result("success", "Moved and safely released the carried %s object." % material)
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
 		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
@@ -910,6 +917,7 @@ func _update_travel_watchdog(delta: float) -> void:
 		velocity.z = 0.0
 		say("That route is difficult. I'll pause and try reaching the same food again.")
 		return
+	set_action_result("failure", "Navigation made no progress after the bounded re-path recovery for %s." % failed_state)
 	state = "idle"
 	target = null
 	match failed_state:
@@ -970,6 +978,7 @@ func _select_food() -> void:
 			best_distance = distance
 			target = candidate
 	if target == null:
+		set_action_result("failure", "No observed available food target satisfies the collection preconditions.")
 		state = "idle"
 		_food_retry_clock = 5.0
 
