@@ -64,6 +64,60 @@ func _run() -> void:
 	restored_rng.state = saved_rng_state
 	assert(restored_rng.randi() == expected_next_rng, "Restored deterministic RNG state must produce the exact next decision value")
 
+	# Repeated save/reload replay: run a deterministic two-hour simulation in
+	# 24 bounded 300-second periods, round-tripping needs, model health and RNG
+	# state through ConfigFile after every period. Compare every checkpoint with
+	# an uninterrupted reference simulation; this catches cumulative drift that
+	# a single save/load smoke test cannot expose.
+	var replay_reference := model_script.new()
+	var replay_restored := model_script.new()
+	replay_reference.health = 87.0
+	replay_restored.health = 87.0
+	var reference_rng := RandomNumberGenerator.new()
+	var restored_replay_rng := RandomNumberGenerator.new()
+	reference_rng.seed = 270032
+	restored_replay_rng.seed = 270032
+	var reference_hunger := 72.0
+	var reference_hydration := 68.0
+	var reference_stamina := 81.0
+	var restored_hunger := reference_hunger
+	var restored_hydration := reference_hydration
+	var restored_stamina := reference_stamina
+	var replay_path := "user://gen27_deterministic_replay.cfg"
+	for replay_period in range(24):
+		var replay_activity := 1.9 if replay_period % 3 != 0 else 0.0
+		var replay_carrying := replay_period % 4 == 0
+		var replay_resting := replay_period % 5 == 0
+		var reference_result: Dictionary = replay_reference.advance(300.0, reference_hunger, reference_hydration, reference_stamina, replay_activity, replay_carrying, replay_resting, false)
+		reference_hunger = float(reference_result.hunger)
+		reference_hydration = float(reference_result.hydration)
+		reference_stamina = float(reference_result.stamina)
+		for rng_step in range(8):
+			reference_rng.randi()
+		var saved := ConfigFile.new()
+		saved.set_value("simulation", "health", replay_restored.health)
+		saved.set_value("simulation", "hunger", restored_hunger)
+		saved.set_value("simulation", "hydration", restored_hydration)
+		saved.set_value("simulation", "stamina", restored_stamina)
+		saved.set_value("simulation", "rng_state", restored_replay_rng.state)
+		assert(saved.save(replay_path) == OK, "Every deterministic replay checkpoint must save successfully")
+		var loaded := ConfigFile.new()
+		assert(loaded.load(replay_path) == OK, "Every deterministic replay checkpoint must reload successfully")
+		replay_restored.restore_state({"health": loaded.get_value("simulation", "health")})
+		restored_hunger = float(loaded.get_value("simulation", "hunger"))
+		restored_hydration = float(loaded.get_value("simulation", "hydration"))
+		restored_stamina = float(loaded.get_value("simulation", "stamina"))
+		restored_replay_rng.state = int(loaded.get_value("simulation", "rng_state"))
+		var restored_result: Dictionary = replay_restored.advance(300.0, restored_hunger, restored_hydration, restored_stamina, replay_activity, replay_carrying, replay_resting, false)
+		restored_hunger = float(restored_result.hunger)
+		restored_hydration = float(restored_result.hydration)
+		restored_stamina = float(restored_result.stamina)
+		for rng_step in range(8):
+			restored_replay_rng.randi()
+		assert(is_equal_approx(replay_restored.health, replay_reference.health) and is_equal_approx(restored_hunger, reference_hunger) and is_equal_approx(restored_hydration, reference_hydration) and is_equal_approx(restored_stamina, reference_stamina), "Repeated save/reload must preserve deterministic survival state at every long-run checkpoint")
+		assert(restored_replay_rng.state == reference_rng.state, "Repeated save/reload must preserve the exact subsequent RNG decision stream")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(replay_path))
+
 	# Reference-rate matrix: stationary, walking, carrying, resting and sleeping.
 	var stationary = model_script.new()
 	var stationary_result: Dictionary = stationary.advance(10.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
@@ -120,5 +174,5 @@ func _run() -> void:
 	unsupported_plugin.supported = true
 	assert(bool(local_provider.is_available()), "The local model provider must remain available on arm64-v8a")
 
-	print("PASS: Gen27 survival rate matrix, exact critical threshold integration, time partition equivalence, invalid deltas and ABI fallback handling")
+	print("PASS: Gen27 survival rates, threshold integration, partition equivalence, repeated save/reload replay, RNG continuity, invalid deltas and ABI fallback")
 	quit()
