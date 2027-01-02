@@ -861,6 +861,10 @@ func _build_navigation_region() -> void:
 	region.add_to_group("gen28_navigation_region")
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
 	add_child(region)
+	# Re-activate after the complete region is attached so SceneTree/headless
+	# harnesses also schedule the first merged-map iteration.
+	NavigationServer3D.map_set_active(navigation_map, false)
+	NavigationServer3D.map_set_active(navigation_map, true)
 	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
 	var map_closest_point_owner := RID()
