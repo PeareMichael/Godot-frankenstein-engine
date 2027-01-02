@@ -5,13 +5,20 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# CI runs several tests against the same Godot user:// directory. Remove
-	# only the Gen19 save so this test exercises a genuinely fresh world,
-	# not inventory/memory left by an earlier smoke test execution.
-	var gen19_save_path := ProjectSettings.globalize_path("user://frankenstein_memory_gen19.cfg")
-	if FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"):
-		var remove_error := DirAccess.remove_absolute(gen19_save_path)
-		assert(remove_error == OK, "Gen19 test must clear stale test save before asserting a fresh start")
+	# CI runs several tests against the same Godot user:// directory.
+	# Clear only the known test save files so this test exercises a genuinely
+	# fresh world rather than player/Frank inventory or resource stock left by
+	# an earlier persistence test in the same CI job.
+	for save_path in [
+		"user://frankenstein_memory_gen19.cfg",
+		"user://gen26_world_snapshot.cfg",
+		"user://gen26_world_snapshot.tmp",
+		"user://gen26_world_snapshot.bak",
+		"user://frankenstein_world_gen19.cfg"
+	]:
+		if FileAccess.file_exists(save_path):
+			var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+			assert(remove_error == OK, "Gen19 test must clear stale test save before asserting a fresh start: " + save_path)
 	var packed_scene: PackedScene = load("res://scenes/main.tscn")
 	assert(packed_scene != null, "Main world scene must load")
 	var world := packed_scene.instantiate()

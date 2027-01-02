@@ -48,6 +48,7 @@ var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
 const PASSOUT_DURATION := 6.0
+const SIMULATION_TIMER_EPSILON := 0.000001
 const FOOD_RESTORE := 32.0
 const WATER_RESTORE := 38.0
 const SLEEP_RECOVERY := 5.0
@@ -138,9 +139,17 @@ func _ready() -> void:
 	_remember("I woke up alone on a natural island, surrounded by unfamiliar plants, trees, stones and water.")
 
 func _process(delta: float) -> void:
+	# Sanitize time once at the simulation boundary. Every clock, action timer,
+	# cognition update and movement decision must observe the same valid step.
+	delta = maxf(0.0, delta) if is_finite(delta) else 0.0
 	if survival_status == "dead":
 		velocity.x = 0.0
 		velocity.z = 0.0
+		return
+	# Zero health is terminal and must not be revived by the model's passive
+	# recovery branch on the next frame.
+	if health <= 0.0:
+		_die_from_deprivation("I died because my health reached zero.")
 		return
 	var movement_speed := Vector2(velocity.x, velocity.z).length()
 	var survival_result: Dictionary = _survival_model.call("advance", delta, hunger, hydration, energy, movement_speed, state == "carry_object", state == "rest", state == "sleep")
@@ -153,23 +162,30 @@ func _process(delta: float) -> void:
 	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	_object_interest_cooldown = maxf(0.0, _object_interest_cooldown - delta)
+	if health <= 0.0:
+		_die_from_deprivation("I died because my health reached zero.")
+		return
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
 		return
 	if survival_status == "unconscious":
-		_passout_clock -= delta
+		_passout_clock = maxf(0.0, _passout_clock - delta)
 		velocity.x = 0.0
 		velocity.z = 0.0
-		if _passout_clock <= 0.0:
+		if _passout_clock <= SIMULATION_TIMER_EPSILON:
 			survival_status = "alive"
 			_passout_grace_clock = 30.0
 			state = "idle"
 			say("I'm awake... I need food and water. I must find them quickly.")
 			_remember("I regained consciousness after passing out from severe hunger or thirst.")
 		return
-	if _passout_grace_clock > 0.0:
+	if _passout_grace_clock > SIMULATION_TIMER_EPSILON:
 		_passout_grace_clock = maxf(0.0, _passout_grace_clock - delta)
-	elif hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
+	else:
+		_passout_grace_clock = 0.0
+	# Evaluate eligibility after decrementing the grace clock. The tiny timer
+	# tolerance prevents floating-point residue from delaying exact boundaries.
+	if _passout_grace_clock <= SIMULATION_TIMER_EPSILON and (hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL):
 		_pass_out("My hunger or thirst became overwhelming.")
 		return
 	_update_social_curiosity(delta)
@@ -607,6 +623,9 @@ func release_held_object(remember_result: bool = true) -> bool:
 	if remember_result:
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
 		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")
 	return true
 
 func _update_travel_watchdog(delta: float) -> void:
@@ -651,15 +670,15 @@ func _pass_out(reason: String) -> void:
 	say("I have passed out. I need help.")
 	_remember(reason)
 
-func _die_from_deprivation() -> void:
+func _die_from_deprivation(reason: String = "I died because hunger or hydration reached zero.") -> void:
 	health = 0.0
 	_survival_model.call("restore_state", {"health": 0.0})
 	survival_status = "dead"
 	state = "dead"
 	velocity = Vector3.ZERO
 	target = null
-	say("I couldn't survive without food or water.")
-	_remember("I died because hunger or hydration reached zero.")
+	say(reason)
+	_remember(reason)
 	_save_memory()
 
 func _select_food() -> void:

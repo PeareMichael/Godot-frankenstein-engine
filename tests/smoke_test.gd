@@ -42,6 +42,7 @@ func _run() -> void:
 	assert(float(world.call("_terrain_height", Vector2(0.0, -40.0))) < 0.5, "Coastal terrain must slope toward sea level")
 
 	var player := world.get_node("Player") as CharacterBody3D
+	var player_spawn_position := player.global_position
 	assert(player != null and player.is_in_group("player"), "Player must exist")
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
@@ -151,12 +152,17 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=27") and export_config.contains("version/name=\"0.26.0\""), "Gen 26 Android package metadata must match the new installable build")
-	assert(export_config.contains("export_path=\"build/android/Gen26-Godot-Frankenstein-Engine.apk\""), "Gen 26 export path must use the current generation artifact name")
+	assert(export_config.contains("version/code=28") and export_config.contains("version/name=\"0.27.0\""), "Gen 27 Android package metadata must match the new installable build")
+	assert(export_config.contains("export_path=\"build/android/Gen27-Godot-Frankenstein-Engine.apk\""), "Gen 27 export path must use the current generation artifact name")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
-	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract")
+	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
+	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
+	var player_test_position := player.global_position
+	player.global_position = fruit_tree.global_position + Vector3(0.0, 0.0, 1.5)
+	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract when within reach")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 4, "Collecting fruit must visibly deplete one fruit mesh")
+	player.global_position = player_test_position
 	assert(resources.call("consume", "fruit"), "Collected fruit must be consumable")
 	assert(pond.find_children("VisiblePondFish_*", "MeshInstance3D", true, false).size() >= 4, "Pond must display visible fish")
 	assert(resident.get_node_or_null("ResidentStatus") is Label3D, "AI must expose a readable in-world status label")
@@ -175,7 +181,9 @@ func _run() -> void:
 	campfire.set("interaction_kind", "campfire")
 	root.add_child(campfire)
 	assert(fishing.has_method("get_observation") and tree.has_method("interact") and campfire.has_method("can_interact"), "World resources and isolated interaction fixtures must expose the shared actor contract")
-	assert(fishing.call("interact", player), "Fishing spot must yield raw fish")
+	# Keep the direct fishing contract test physically inside the Gen27 interaction radius.
+	player.global_position = Vector3(fishing.global_position.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing.global_position.z + 1.5)
+	assert(fishing.call("interact", player), "Fishing spot must yield raw fish when the player is within reach")
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
 	# Exercise the actual camera ray from the player rather than calling interact directly.
@@ -207,7 +215,9 @@ func _run() -> void:
 	assert(player.held_body == prop, "Player must be able to grab a prop through the camera ray")
 	player.touch_throw()
 	assert(player.held_body == null, "Player must be able to release and throw a grabbed prop")
-	player.position = Vector3(3.5, float(world.call("_terrain_height", Vector2(3.5, -5.5))) + 0.06, -5.5)
+	# The resource-only Gen19 world moved the harvest trees away from the old Gen10 fixture coordinates.
+	# Stand beside the actual first oak so the legacy harvest regression tests the interaction, not stale placement.
+	player.global_position = tree.global_position + Vector3(0.0, 0.06, 1.5)
 	player.rotation.y = PI
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	await physics_frame
@@ -216,6 +226,8 @@ func _run() -> void:
 	assert(resources.call("get_count", "wood") == 2, "Depleted tree must yield two wood")
 	assert(not resources.call("remove", "wood", 999) and resources.call("get_count", "wood") == 2, "Inventory must reject underflow")
 	assert(not tree.call("interact", player), "Depleted tree must not be harvestable again")
+	# Keep the isolated cooking fixture within the same enforced actor reach boundary.
+	campfire.global_position = player.global_position + Vector3(0.0, 0.0, 1.5)
 	assert(campfire.call("interact", player), "Ready-lit campsite fire must accept raw fish")
 	assert(not campfire.call("interact", player), "Campfire must prevent overlapping cooking")
 	await create_timer(3.2).timeout
@@ -227,10 +239,14 @@ func _run() -> void:
 	transient_resources.call("add", "raw_fish", 1)
 	transient_actor.add_child(transient_resources)
 	root.add_child(transient_actor)
+	transient_actor.global_position = campfire.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(campfire.call("interact", transient_actor), "A second actor must be able to use the shared campfire")
 	transient_actor.queue_free()
 	await create_timer(3.2).timeout
 	assert(not campfire.get("is_cooking") and resources.call("get_count", "cooked_fish") == 1, "Cooking timer must safely ignore an actor removed before completion")
+	# The pond is a distant natural resource; isolate fishing-rod gating from its separate freshwater action.
+	player.global_position = pond.global_position + Vector3(0.0, 0.06, 1.5)
+	pond.set("fresh_water_stock", 0)
 	resources.call("remove", "fishing_rod", 1)
 	assert(not pond.call("can_interact", player), "Pond fishing must require the fishing rod")
 	assert(not pond.call("interact", player), "Pond must refuse catches without the rod")
@@ -283,6 +299,11 @@ func _run() -> void:
 	var frank_save := ConfigFile.new()
 	assert(frank_save.load("user://frankenstein_memory_gen19.cfg") == OK, "Frank's Gen19 memory save must be readable")
 	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 6, "Frank's Gen22 cognitive, survival and social-learning save must use schema version 6")
+	# Earlier interaction regressions move the player between distant resources; restore the original spawn before spawn/ground-contact assertions.
+	player.global_position = player_spawn_position
+	# Earlier teleport-based interaction fixtures can leave residual velocity; restore a stable spawn state before checking ground contact.
+	player.velocity = Vector3.ZERO
+	await physics_frame
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
@@ -318,14 +339,20 @@ func _run() -> void:
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
+	var fruit_collection_player_position := player.global_position
+	player.global_position = fruit_tree.global_position + Vector3(0.0, 0.06, 1.5)
 	while int(fruit_tree.get("fruit_stock")) > 0:
 		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
+	player.global_position = fruit_collection_player_position
 	fruit_tree.call("_process", 45.0)
 	assert(int(fruit_tree.get("fruit_stock")) == 1, "Fruit stock must naturally regenerate over time")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 1, "Regenerated fruit must become visibly available again")
 	var hydration_before_drinking := float(resident.get("hydration"))
+	# Earlier fishing tests intentionally exhaust the pond’s separate fish stock;
+	# restore freshwater for this independent Frank collection scenario.
+	pond.set("fresh_water_stock", 24)
 	resident.global_position = pond.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(pond.call("can_collect_fresh_water", resident), "Frank must be able to collect fresh water at the pond without a fishing rod")
 	var pond_observation: Dictionary = pond.call("get_observation", resident)
@@ -514,9 +541,7 @@ func _run() -> void:
 		var candidate_id := str(candidate_observation.get("id", ""))
 		var candidate_distance: float = float(resident.global_position.distance_to(material_candidate.global_position))
 		var candidate_observed := bool(resident.call("_has_observed_available_resource", material_candidate))
-		print("GEN19 experiment candidate: id=%s kind=%s distance=%.2f observed_available=%s" % [candidate_id, str(candidate_observation.get("material_kind", "")), candidate_distance, candidate_observed])
 	var material_experiment_succeeded := bool(resident.call("_try_autonomous_material_experiment"))
-	print("GEN19 material experiment result: %s" % str(material_experiment_succeeded))
 	assert(material_experiment_succeeded, "Frank must independently experiment when observed wood and stone are within reach")
 	assert(frank_resources.call("has_tool", "sharpened_stick"), "Frank's successful experiment must create a usable inventory tool")
 	var condition_reply := str(resident.call("receive_player_message", "How do you feel?"))

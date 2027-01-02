@@ -4,6 +4,13 @@ extends SceneTree
 class FakeWorldStateManager extends Node:
 	var _object_states: Dictionary = {}
 
+	func save_object(body: Node3D) -> bool:
+		if not is_instance_valid(body) or not body.is_in_group("world_manipulable"):
+			return false
+		var object_id := str(body.get("stable_object_id"))
+		_object_states[object_id] = {"position": body.position, "rotation": body.rotation}
+		return true
+
 class FakeResident extends Node3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
@@ -34,6 +41,13 @@ class FakeResident extends Node3D:
 	var _passout_grace_clock := 0.0
 	var target: Node3D = null
 
+	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
+		health = 0.0
+		if _survival_model != null:
+			_survival_model.set("health", 0.0)
+		survival_status = "dead"
+		state = "dead"
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -48,6 +62,19 @@ func _run() -> void:
 	frank._world_facts = {"pond": {"kind": "water"}, "legacy_river": {"kind": "water"}}
 	frank._learned_facts = {"legacy_tool": "known"}
 	root.add_child(frank)
+	var player_scene: PackedScene = load("res://scenes/player.tscn")
+	var real_player := player_scene.instantiate()
+	var player_resources := Node.new()
+	player_resources.name = "ActorResources"
+	player_resources.set_script(load("res://scripts/actor_resources.gd"))
+	real_player.add_child(player_resources)
+	root.add_child(real_player)
+	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
+	var movable_resource := RigidBody3D.new()
+	movable_resource.set_script(load("res://scripts/natural_resource.gd"))
+	movable_resource.set("stable_resource_id", "gen27_player_moved_resource")
+	movable_resource.position = Vector3(4.0, 0.0, 5.0)
+	root.add_child(movable_resource)
 	var world_registry := FakeWorldStateManager.new()
 	world_registry._object_states = {"pond": {"fresh_water_stock": 18}}
 	world_registry.add_to_group("world_state_manager")
@@ -56,7 +83,17 @@ func _run() -> void:
 	manager.set_script(manager_script)
 	root.add_child(manager)
 	manager.call("attach_resident", frank)
+	manager.add_to_group("gen26_world_persistence")
 	await process_frame
+	# Player drop/throw must save the moved object's transform into the same
+	# Gen26 snapshot that captures Frank's and the player's inventories.
+	real_player.call("_save_world_snapshot", movable_resource)
+	assert(world_registry._object_states.has("gen27_player_moved_resource"), "Player-released natural objects must be entered in the world registry")
+	var player_move_config := ConfigFile.new()
+	assert(player_move_config.load("user://gen26_world_snapshot.cfg") == OK, "Player object movement must commit the Gen26 snapshot")
+	var player_move_snapshot: Dictionary = player_move_config.get_value("world", "resident", {})
+	var player_move_world: Dictionary = player_move_snapshot.get("world_objects", {})
+	assert(player_move_world.has("gen27_player_moved_resource") and player_move_world["gen27_player_moved_resource"].get("position") == Vector3(4.0, 0.0, 5.0), "Player object transform must be present in the durable shared world snapshot")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
 	var imported_legacy := ConfigFile.new()
 	assert(imported_legacy.load("user://gen26_world_snapshot.cfg") == OK, "First Gen26 snapshot must be readable")
@@ -91,11 +128,17 @@ func _run() -> void:
 	var single_step: Dictionary = single_step_model.call("advance", 10.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
 	var chunked_first: Dictionary = chunked_model.call("advance", 5.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
 	var chunked_second: Dictionary = chunked_model.call("advance", 5.0, float(chunked_first["hunger"]), float(chunked_first["hydration"]), float(chunked_first["stamina"]), 0.0, false, false, false)
-	assert(is_equal_approx(float(single_step["hunger"]), float(chunked_second["hunger"])) and is_equal_approx(float(single_step["hydration"]), float(chunked_second["hydration"])), "Passive survival catch-up must be equivalent across bounded deterministic chunks")
+	assert(is_equal_approx(float(single_step["hunger"]), float(chunked_second["hunger"])) and is_equal_approx(float(single_step["hydration"]), float(chunked_second["hydration"])) and is_equal_approx(float(single_step["health"]), float(chunked_second["health"])), "Passive survival catch-up must be equivalent across bounded deterministic chunks")
 	assert(not bool(manager.call("_is_valid_snapshot", {"actor_id": "incomplete"})), "Incomplete snapshots must fail schema validation")
 	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 200.0, 100.0)), 100.0), "Offline elapsed time must use the saved UTC timestamp")
 	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 100.0, 200.0)), -1.0), "Clock rollback must be detected without negative progression")
 	frank._survival_model = load("res://scripts/survival_capability_model.gd").new()
+	frank._rng = RandomNumberGenerator.new()
+	frank._rng.seed = 270027
+	frank._rng.randi()
+	var expected_rng := RandomNumberGenerator.new()
+	expected_rng.state = frank._rng.state
+	var expected_rng_next := expected_rng.randi()
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
@@ -106,17 +149,44 @@ func _run() -> void:
 	legacy_config.set_value("meta", "schema_version", 1)
 	var legacy_resident: Dictionary = legacy_config.get_value("world", "resident", {})
 	legacy_resident.erase("activity_record")
+	legacy_resident.erase("world_objects_authoritative")
 	legacy_config.set_value("world", "resident", legacy_resident)
 	assert(legacy_config.save("user://gen26_world_snapshot.cfg") == OK, "Legacy schema fixture must persist")
 	var migrated_snapshot: Dictionary = manager.call("_load_valid_snapshot")
-	assert(not migrated_snapshot.is_empty() and migrated_snapshot.has("activity_record"), "Schema-1 snapshots must migrate to the explicit schema-2 activity record")
+	assert(not migrated_snapshot.is_empty() and migrated_snapshot.has("activity_record"), "Schema-1 snapshots must migrate to the explicit activity record")
 	assert(bool(manager.get("_migration_pending")), "Loading an older schema must request a verified migration commit")
+	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
 	manager.call("_apply_snapshot", migrated_snapshot)
 	assert(bool(manager.call("save_snapshot")), "Migrated schema must commit successfully")
 	var migrated_config := ConfigFile.new()
-	assert(migrated_config.load("user://gen26_world_snapshot.cfg") == OK and int(migrated_config.get_value("meta", "schema_version", 0)) == 2, "Migrated primary must use schema version 2")
+	assert(migrated_config.load("user://gen26_world_snapshot.cfg") == OK and int(migrated_config.get_value("meta", "schema_version", 0)) == 3, "Migrated primary must use schema version 3")
+	var migrated_resident: Dictionary = migrated_config.get_value("world", "resident", {})
+	var migrated_world: Dictionary = migrated_resident.get("world_objects", {})
+	assert(bool(migrated_resident.get("world_objects_authoritative", false)) and int(migrated_world.get("pond", {}).get("fresh_water_stock", -1)) == 9, "Schema-1 migration must merge the legacy registry once before promoting the shared snapshot")
 	var legacy_backup := ConfigFile.new()
 	assert(legacy_backup.load("user://gen26_world_snapshot.bak") == OK and int(legacy_backup.get_value("meta", "schema_version", 0)) == 1, "Verified migration must retain the previous schema-1 save as backup")
+
+	# Schema 2 also predates the shared world/inventory transaction marker. Its
+	# latest Gen19 registry must be merged once, then frozen into schema 3.
+	var schema2_config := ConfigFile.new()
+	assert(schema2_config.load("user://gen26_world_snapshot.cfg") == OK, "Schema-2 migration fixture must load")
+	var schema2_resident: Dictionary = schema2_config.get_value("world", "resident", {})
+	schema2_resident.erase("world_objects_authoritative")
+	schema2_config.set_value("world", "resident", schema2_resident)
+	schema2_config.set_value("meta", "schema_version", 2)
+	assert(schema2_config.save("user://gen26_world_snapshot.cfg") == OK, "Schema-2 migration fixture must persist")
+	world_registry._object_states = {"pond": {"fresh_water_stock": 11}}
+	var migrated_schema2: Dictionary = manager.call("_load_valid_snapshot")
+	assert(not migrated_schema2.is_empty() and bool(manager.get("_migration_pending")), "Schema-2 snapshots must request schema-3 migration")
+	manager.call("_apply_snapshot", migrated_schema2)
+	assert(bool(manager.call("save_snapshot")), "Schema-2 shared-state migration must commit")
+	var schema3_config := ConfigFile.new()
+	assert(schema3_config.load("user://gen26_world_snapshot.cfg") == OK and int(schema3_config.get_value("meta", "schema_version", 0)) == 3, "Schema-2 primary must migrate to schema 3")
+	var schema3_resident: Dictionary = schema3_config.get_value("world", "resident", {})
+	var schema3_world: Dictionary = schema3_resident.get("world_objects", {})
+	assert(bool(schema3_resident.get("world_objects_authoritative", false)) and int(schema3_world.get("pond", {}).get("fresh_water_stock", -1)) == 11, "Schema-2 migration must preserve the latest legacy registry before making the snapshot authoritative")
+	var schema2_backup := ConfigFile.new()
+	assert(schema2_backup.load("user://gen26_world_snapshot.bak") == OK and int(schema2_backup.get_value("meta", "schema_version", 0)) == 2, "Schema-2 migration must retain the previous schema-2 snapshot as backup")
 	# Inject failure after the old primary has been moved to backup. The save
 	# operation must restore that previous primary rather than leave no save.
 	frank.hunger = 17.0
@@ -126,6 +196,8 @@ func _run() -> void:
 	var after_promotion_failure: Dictionary = manager.call("_load_valid_snapshot")
 	assert(not after_promotion_failure.is_empty() and is_equal_approx(float(after_promotion_failure.get("hunger", 0.0)), 18.0), "Failed promotion must restore the previous valid primary snapshot")
 	frank.hunger = 18.0
+	manager.call("_apply_snapshot", after_promotion_failure)
+	assert(bool(manager.call("save_snapshot")), "A recovered schema-2 primary must be migrated back to an authoritative schema-3 snapshot")
 	var interrupted_temp := FileAccess.open("user://gen26_world_snapshot.tmp", FileAccess.WRITE)
 	assert(interrupted_temp != null, "Interrupted temporary-write simulation must be writable")
 	interrupted_temp.store_string("partially written snapshot")
@@ -134,11 +206,16 @@ func _run() -> void:
 	assert(is_equal_approx(float(primary_after_interruption.get("hunger", 0.0)), 18.0), "An interrupted temporary write must never replace the previous valid primary snapshot")
 	frank.hunger = 1.0
 	frank.state = "sleep"
+	frank._rng.seed = 9876 # Prove snapshot restoration replaces a divergent live RNG stream.
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
-	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
+	player_resources.call("remove", "fruit", 3)
+	player_resources.call("add", "wood", 2)
+	world_registry._object_states = {"pond": {"fresh_water_stock": 5}}
 	manager.call("_apply_snapshot", restored)
-	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
+	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 11, "A committed schema-3 Gen26 snapshot must override a stale Gen19 registry mirror")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
+	assert(int(player_resources.call("get_count", "fruit")) == 3 and int(player_resources.call("get_count", "wood")) == 0, "Gen26 snapshot must restore player inventory as well as Frank's inventory")
+	assert(frank._rng.randi() == expected_rng_next, "Gen26 snapshot restore must resume the exact saved deterministic RNG sequence")
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
 	assert(frank._memories.size() == 2 and frank._world_facts.has("pond") and frank._world_facts.has("legacy_river"), "Snapshot must retain episodic memory and observed world facts")
 	assert(is_equal_approx(frank._explore_clock, 2.0), "Snapshot must retain active task timing")
@@ -226,6 +303,65 @@ func _run() -> void:
 	assert(bool(relaunched_manager.get("_catching_up")) and float(relaunched_manager.get("_pending_catch_up_seconds")) >= pending_before_background + 29.0, "Returning from Android background must account for elapsed time and resume catch-up")
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "Background resume must keep an honest resuming status")
 	assert(is_equal_approx(float(relaunched_manager.get("_catch_up_seconds_this_launch")), 250.0), "Background resume must not reset the per-launch catch-up CPU budget")
+
+	# Repeated long-run save/load replay: commit and restore every bounded
+	# five-second step, perturb live memory between restores, and compare the
+	# full authoritative survival state plus the next deterministic RNG draw.
+	frank.state = "idle"
+	frank.survival_status = "alive"
+	frank.hunger = 100.0
+	frank.hydration = 100.0
+	frank.energy = 100.0
+	frank.health = 100.0
+	frank._survival_model.set("health", 100.0)
+	var replay_model = survival_script.new()
+	replay_model.health = 100.0
+	var replay_hunger := 100.0
+	var replay_hydration := 100.0
+	var replay_energy := 100.0
+	var replay_rng := RandomNumberGenerator.new()
+	replay_rng.seed = 987654
+	frank._rng.state = replay_rng.state
+	for replay_index in range(20):
+		var replay_result: Dictionary = replay_model.advance(5.0, replay_hunger, replay_hydration, replay_energy, 0.0, false, false, false)
+		replay_hunger = float(replay_result.get("hunger", replay_hunger))
+		replay_hydration = float(replay_result.get("hydration", replay_hydration))
+		replay_energy = float(replay_result.get("stamina", replay_energy))
+		frank.hunger = replay_hunger
+		frank.hydration = replay_hydration
+		frank.energy = replay_energy
+		frank.health = replay_model.health
+		frank._survival_model.set("health", replay_model.health)
+		assert(frank._rng.randi() == replay_rng.randi(), "Repeated save/load replay must preserve the exact deterministic random stream before each commit")
+		assert(bool(manager.call("save_snapshot")), "Every long-run replay checkpoint must commit successfully")
+		var replay_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+		assert(not replay_snapshot.is_empty(), "Every repeated replay checkpoint must remain independently readable")
+		frank.hunger = -1.0
+		frank.hydration = -1.0
+		frank.energy = -1.0
+		frank.health = 1.0
+		frank._rng.seed = 1
+		manager.call("_apply_snapshot", replay_snapshot)
+		assert(is_equal_approx(frank.hunger, replay_hunger) and is_equal_approx(frank.hydration, replay_hydration) and is_equal_approx(frank.energy, replay_energy) and is_equal_approx(frank.health, replay_model.health), "Each save/load boundary must restore the exact long-run survival state")
+		assert(frank._rng.randi() == replay_rng.randi(), "Each save/load boundary must resume the exact next RNG decision")
+
+	# Offline health depletion is terminal even when hunger and hydration have
+	# not yet reached zero. The death state must be included in the same save.
+	frank.hunger = 8.0
+	frank.hydration = 100.0
+	frank.health = 0.05
+	frank._survival_model.set("health", 0.05)
+	manager.set("_pending_catch_up_seconds", 5.0)
+	manager.set("_catch_up_seconds_this_launch", 0.0)
+	manager.set("_last_catch_up_wall_unix", Time.get_unix_time_from_system())
+	manager.set("_catching_up", true)
+	manager.call("_advance_one_chunk")
+	assert(frank.survival_status == "dead" and frank.state == "dead" and is_zero_approx(frank.health), "Offline catch-up must make zero health terminal before checkpointing")
+	var offline_death_config := ConfigFile.new()
+	assert(offline_death_config.load("user://gen26_world_snapshot.cfg") == OK, "Offline death transition must be durably checkpointed")
+	var offline_death_snapshot: Dictionary = offline_death_config.get_value("world", "resident", {})
+	assert(offline_death_snapshot.get("survival_status") == "dead" and offline_death_snapshot.get("state") == "dead", "Offline death checkpoint must not persist a contradictory alive state")
+
 	for path in ["user://gen26_world_snapshot.cfg", "user://gen26_world_snapshot.bak"]:
 		var corrupt := FileAccess.open(path, FileAccess.WRITE)
 		assert(corrupt != null, "Existing save files must remain accessible for recovery test")
@@ -235,5 +371,6 @@ func _run() -> void:
 	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
 	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
-	print("PASS: Gen26 snapshot round-trip, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection")
+	real_player.queue_free()
+	print("PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection")
 	quit()

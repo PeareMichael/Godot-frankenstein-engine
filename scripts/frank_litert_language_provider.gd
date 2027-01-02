@@ -14,7 +14,7 @@ func _init() -> void:
 		_plugin = Engine.get_singleton(PLUGIN_NAME)
 
 func is_available() -> bool:
-	return _plugin != null
+	return _plugin != null and _plugin.has_method("isInferenceSupported") and bool(_plugin.call("isInferenceSupported"))
 
 func provider_id() -> String:
 	return "litertlm-smollm2-135m-local"

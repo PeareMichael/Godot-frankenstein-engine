@@ -16,10 +16,16 @@ var pond_fish_stock := 6
 var fresh_water_stock := 24
 
 func _ready() -> void:
+	# The main scene constructs its manager and world interactables dynamically
+	# during _ready(). Defer restoration until the complete scene tree is ready
+	# so the manager's group membership and loaded registry are authoritative.
+	call_deferred("_restore_persistent_state")
+
+func _restore_persistent_state() -> void:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("restore_interactable"):
 		world_state_manager.call("restore_interactable", self)
-	call_deferred("_sync_stock_visuals")
+	_sync_stock_visuals()
 
 func _process(delta: float) -> void:
 	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
@@ -40,15 +46,15 @@ func can_interact(actor: Node) -> bool:
 		return false
 	match interaction_kind:
 		"fishing_spot":
-			return Time.get_ticks_msec() >= available_at_msec and bool(resources.call("has_tool", "fishing_rod"))
+			return Time.get_ticks_msec() >= available_at_msec and bool(resources.call("has_tool", "fishing_rod")) and bool(resources.call("can_add", "raw_fish", 1))
 		"pond_fishing":
-			return pond_fish_stock > 0 and bool(resources.call("has_tool", "fishing_rod"))
+			return pond_fish_stock > 0 and bool(resources.call("has_tool", "fishing_rod")) and bool(resources.call("can_add", "raw_fish", 1))
 		"fruit_tree":
-			return fruit_stock > 0
+			return fruit_stock > 0 and bool(resources.call("can_add", "fruit", 1))
 		"harvest_tree":
-			return not depleted
+			return not depleted and (remaining_hits > 1 or bool(resources.call("can_add", "wood", 2)))
 		"campfire":
-			return not is_cooking and bool(resources.call("has", "raw_fish"))
+			return not is_cooking and bool(resources.call("has", "raw_fish")) and bool(resources.call("can_add", "cooked_fish", 1))
 	return false
 
 func get_interaction_prompt(actor: Node) -> String:
@@ -120,6 +126,11 @@ func collect_fresh_water(actor: Node) -> bool:
 	return true
 
 func interact(actor: Node) -> bool:
+	if not actor is Node3D:
+		return false
+	var reach := 3.7 if actor.is_in_group("player") else 2.1
+	if (actor as Node3D).global_position.distance_to(global_position) > reach:
+		return false
 	if interaction_kind == "pond_fishing" and not can_interact(actor) and can_collect_fresh_water(actor):
 		return collect_fresh_water(actor)
 	if not can_interact(actor):
@@ -127,33 +138,46 @@ func interact(actor: Node) -> bool:
 	var resources := _resources_for(actor)
 	match interaction_kind:
 		"fishing_spot":
-			resources.call("add", "raw_fish", 1)
+			if not bool(resources.call("add", "raw_fish", 1)):
+				return false
 			available_at_msec = Time.get_ticks_msec() + 4500
+			# The cooldown is transient, but the successfully collected fish is
+			# authoritative inventory and must survive an immediate process exit.
+			_save_actor_inventory_snapshot()
 			return true
 		"pond_fishing":
+			if not bool(resources.call("add", "raw_fish", 1)):
+				return false
 			pond_fish_stock -= 1
 			_hide_one_stock_visual("VisiblePondFish_")
-			resources.call("add", "raw_fish", 1)
 			_save_resource_state()
 			return true
 		"fruit_tree":
+			if not bool(resources.call("add", "fruit", 1)):
+				return false
 			fruit_stock -= 1
 			_hide_one_stock_visual("VisibleFruit_")
-			resources.call("add", "fruit", 1)
 			_save_resource_state()
 			return true
 		"harvest_tree":
-			remaining_hits -= 1
-			if remaining_hits <= 0:
+			if remaining_hits <= 1:
+				if not bool(resources.call("add", "wood", 2)):
+					return false
+				remaining_hits = 0
 				depleted = true
-				resources.call("add", "wood", 2)
 				for child in get_children():
 					if child is MeshInstance3D:
 						child.visible = false
-			_save_resource_state()
+				_save_resource_state()
+			else:
+				remaining_hits -= 1
+				_save_resource_state()
 			return true
 		"campfire":
-			if not bool(resources.call("remove", "raw_fish", 1)):
+			# Keep the ingredient in inventory until the output can be committed.
+			# If the process exits mid-cook, the unfinished action is rolled back
+			# naturally instead of losing a raw fish that was removed too early.
+			if not bool(resources.call("has", "raw_fish", 1)):
 				return false
 			is_cooking = true
 			cooking_actor = weakref(actor)
@@ -167,15 +191,38 @@ func interact(actor: Node) -> bool:
 	return false
 
 func _finish_cooking() -> void:
-	is_cooking = false
 	var actor: Node = null
 	if cooking_actor != null:
 		actor = cooking_actor.get_ref() as Node
-	cooking_actor = null
 	if is_instance_valid(actor):
 		var resources: Node = actor.get_node_or_null("ActorResources")
 		if resources != null:
-			resources.call("add", "cooked_fish", 1)
+			# The raw ingredient remains owned by the actor until this commit point.
+			# A full output stack pauses cooking without consuming or losing it.
+			if not bool(resources.call("has", "raw_fish", 1)):
+				is_cooking = false
+				cooking_actor = null
+				return
+			if not bool(resources.call("can_add", "cooked_fish", 1)):
+				if cooking_timer != null:
+					cooking_timer.start(1.0)
+				return
+			if not bool(resources.call("remove", "raw_fish", 1)):
+				is_cooking = false
+				cooking_actor = null
+				return
+			if bool(resources.call("add", "cooked_fish", 1)):
+				_save_actor_inventory_snapshot()
+				is_cooking = false
+				cooking_actor = null
+				return
+			# Defensive rollback if the output add unexpectedly fails after preflight.
+			resources.call("add", "raw_fish", 1)
+			if cooking_timer != null:
+				cooking_timer.start(1.0)
+			return
+	is_cooking = false
+	cooking_actor = null
 
 func _hide_one_stock_visual(prefix: String) -> void:
 	for child in get_children():
@@ -208,3 +255,9 @@ func _save_resource_state() -> void:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("save_interactable"):
 		world_state_manager.call("save_interactable", self)
+	_save_actor_inventory_snapshot()
+
+func _save_actor_inventory_snapshot() -> void:
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")

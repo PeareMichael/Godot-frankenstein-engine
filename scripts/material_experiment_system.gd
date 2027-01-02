@@ -13,7 +13,11 @@ func attempt_sharpen_stick(actor: Node3D, stick: Node3D, stone: Node3D) -> Dicti
 	if bool(stick.get_meta("transformed", false)):
 		return {"success": false, "reason": "already_transformed"}
 	var inventory := actor.get_node_or_null("ActorResources")
-	if inventory != null and inventory.has_method("add") and not bool(inventory.call("add", "sharpened_stick", 1)):
+	if inventory == null or not inventory.has_method("can_add") or not inventory.has_method("add"):
+		return {"success": false, "reason": "missing_inventory"}
+	if not bool(inventory.call("can_add", "sharpened_stick", 1)):
+		return {"success": false, "reason": "inventory_full"}
+	if not bool(inventory.call("add", "sharpened_stick", 1)):
 		return {"success": false, "reason": "inventory_full"}
 	stick.set_meta("transformed", true)
 	var resource_mesh := stick.get_node_or_null("NaturalResourceMesh") as MeshInstance3D
@@ -29,6 +33,9 @@ func attempt_sharpen_stick(actor: Node3D, stick: Node3D, stone: Node3D) -> Dicti
 	var world_manager := actor.get_tree().get_first_node_in_group("world_state_manager")
 	if world_manager != null and world_manager.has_method("save_object"):
 		world_manager.call("save_object", stick)
+	var persistence := actor.get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")
 	if actor.has_method("_remember"):
 		actor.call("_remember", "I experimented by working a stone against a wooden stick. It became a sharpened stick.")
 	return {"success": true, "result": "sharpened_stick", "sharpness": 0.65, "durability": 65.0}

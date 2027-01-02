@@ -16,7 +16,7 @@ const HEALTH_CRITICAL_RATE := 0.08
 var health := 100.0
 
 func advance(delta: float, hunger: float, hydration: float, stamina: float, movement_speed: float, carrying: bool, resting: bool, sleeping: bool) -> Dictionary:
-	var step := maxf(0.0, delta)
+	var step := maxf(0.0, delta) if is_finite(delta) else 0.0
 	var active := movement_speed > 0.15
 	var activity_scale := clampf(movement_speed / 1.9, 0.0, 1.5) if active else 0.0
 	var hunger_rate := HUNGER_BASE_RATE + HUNGER_ACTIVITY_RATE * activity_scale
@@ -37,10 +37,15 @@ func advance(delta: float, hunger: float, hydration: float, stamina: float, move
 		if carrying:
 			stamina_rate += STAMINA_CARRY_RATE
 		next_stamina = maxf(0.0, next_stamina - stamina_rate * step)
-	if next_hunger <= 8.0 or next_hydration <= 8.0:
-		health = maxf(0.0, health - HEALTH_CRITICAL_RATE * step)
-	else:
-		health = minf(MAX_VALUE, health + 0.025 * step)
+	# Integrate health across the exact point at which either need becomes critical.
+	# Applying the final threshold state to the entire frame made large and small time steps
+	# produce different health outcomes.
+	var hunger_critical_after := 0.0 if hunger <= 8.0 else (hunger - 8.0) / hunger_rate
+	var hydration_critical_after := 0.0 if hydration <= 8.0 else (hydration - 8.0) / hydration_rate
+	var critical_starts_after := minf(hunger_critical_after, hydration_critical_after)
+	var non_critical_duration := minf(step, critical_starts_after)
+	var critical_duration := maxf(0.0, step - non_critical_duration)
+	health = clampf(health + 0.025 * non_critical_duration - HEALTH_CRITICAL_RATE * critical_duration, 0.0, MAX_VALUE)
 	return {
 		"hunger": next_hunger,
 		"hydration": next_hydration,

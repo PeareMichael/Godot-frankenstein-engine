@@ -6,7 +6,7 @@ extends Node
 const SAVE_PATH := "user://gen26_world_snapshot.cfg"
 const TEMP_PATH := "user://gen26_world_snapshot.tmp"
 const BACKUP_PATH := "user://gen26_world_snapshot.bak"
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const CATCH_UP_STEP_SECONDS := 5.0
 const MAX_CATCH_UP_SECONDS_PER_LAUNCH := 300.0
 const AUTOSAVE_INTERVAL_SECONDS := 30.0
@@ -114,6 +114,15 @@ func _advance_one_chunk() -> void:
 	_pending_catch_up_seconds = maxf(0.0, _pending_catch_up_seconds - step)
 	_world_time_seconds += step
 	_catch_up_seconds_this_launch += step
+	# Apply terminal survival transitions before writing the chunk checkpoint.
+	# This keeps offline progression consistent with live simulation and avoids
+	# persisting an alive actor whose health has already reached zero.
+	if (float(resident.get("health")) <= 0.0 or float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0) and resident.get("survival_status") != "dead":
+		if resident.has_method("_die_from_deprivation"):
+			if float(resident.get("health")) <= 0.0:
+				resident.call("_die_from_deprivation", "I died because my health reached zero.")
+			else:
+				resident.call("_die_from_deprivation")
 	if not save_snapshot():
 		_catching_up = false
 		resident.set_process(true)
@@ -121,9 +130,6 @@ func _advance_one_chunk() -> void:
 		last_diagnostic = "catch_up_checkpoint_failed"
 		push_error("GEN26: catch-up stopped because its checkpoint could not be committed.")
 		return
-	if float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0:
-		if resident.has_method("_die_from_deprivation") and resident.get("survival_status") != "dead":
-			resident.call("_die_from_deprivation")
 	if _pending_catch_up_seconds <= 0.5:
 		_complete_catch_up()
 	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
@@ -222,15 +228,34 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		return false
 	if not data.get("position") is Vector3 or not data.get("rotation") is Vector3:
 		return false
-	if str(data.get("state", "")).is_empty() or str(data.get("survival_status", "")) not in ["alive", "dead"]:
+	var snapshot_state := str(data.get("state", ""))
+	var snapshot_status := str(data.get("survival_status", ""))
+	if snapshot_state.is_empty() or snapshot_status not in ["alive", "unconscious", "dead"]:
+		return false
+	if snapshot_status == "unconscious" and snapshot_state != "unconscious":
+		return false
+	if snapshot_status == "dead" and snapshot_state != "dead":
+		return false
+	if snapshot_status == "alive" and snapshot_state in ["dead", "unconscious"]:
 		return false
 	for numeric_key in ["hunger", "hydration", "energy", "health"]:
 		var value: Variant = data.get(numeric_key)
 		if not (value is int or value is float) or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 100.0:
 			return false
+	var snapshot_health := float(data.get("health", 0.0))
+	if snapshot_status == "dead" and snapshot_health != 0.0:
+		return false
+	if snapshot_status != "dead" and snapshot_health <= 0.0:
+		return false
 	for dictionary_key in ["inventory", "cognition", "survival_model"]:
 		if not data.get(dictionary_key) is Dictionary:
 			return false
+	if data.has("player_inventory") and not data.get("player_inventory") is Dictionary:
+		return false
+	if data.has("world_objects") and not data.get("world_objects") is Dictionary:
+		return false
+	if data.has("world_objects_authoritative") and not data.get("world_objects_authoritative") is bool:
+		return false
 	return true
 
 func _capture_snapshot() -> Dictionary:
@@ -240,6 +265,8 @@ func _capture_snapshot() -> Dictionary:
 	var rng: Variant = resident.get("_rng")
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	var world_objects: Dictionary = world_manager.get("_object_states").duplicate(true) if world_manager != null and world_manager.get("_object_states") is Dictionary else {}
+	var player := get_tree().get_first_node_in_group("player")
+	var player_resources: Variant = player.get_node_or_null("ActorResources") if player != null else null
 	var natural_resources: Array[Dictionary] = []
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D and is_instance_valid(item):
@@ -267,6 +294,9 @@ func _capture_snapshot() -> Dictionary:
 		"cognition": cognition.call("save_state") if cognition != null else {},
 		"survival_model": survival.call("save_state") if survival != null else {},
 		"world_objects": world_objects,
+		# Schema 3 makes this shared snapshot the commit record for actor
+		# inventories and world-object state; the Gen19 file is its mirror.
+		"world_objects_authoritative": world_manager != null and world_manager.get("_object_states") is Dictionary,
 		"natural_resources": natural_resources,
 		"rng_state": int(rng.get("state")) if rng != null else 0,
 		"explore_target": resident.get("_explore_target"),
@@ -278,6 +308,8 @@ func _capture_snapshot() -> Dictionary:
 		"passout_grace_clock": float(resident.get("_passout_grace_clock")),
 		"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else ""
 	}
+	if player_resources != null:
+		data["player_inventory"] = player_resources.call("get_inventory_snapshot")
 	return data
 
 func _apply_snapshot(data: Dictionary) -> void:
@@ -307,15 +339,27 @@ func _apply_snapshot(data: Dictionary) -> void:
 	resident.set("_asked_player_name", bool(data.get("asked_player_name", false)))
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_manager != null and data.get("world_objects") is Dictionary:
-		# Gen19's registry writes each resource depletion immediately. Prefer
-		# its freshly loaded entries, using the Gen26 snapshot only as fallback.
-		var merged_world_objects: Dictionary = data["world_objects"].duplicate(true)
-		var already_loaded: Variant = world_manager.get("_object_states")
-		if already_loaded is Dictionary:
-			for object_key in already_loaded:
-				var latest_value: Variant = already_loaded[object_key]
-				merged_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
-		world_manager.set("_object_states", merged_world_objects)
+		var restored_world_objects: Dictionary = data["world_objects"].duplicate(true)
+		# Pre-schema-3 saves predate the shared transaction commit. Merge the
+		# independently persisted Gen19 registry once during migration, then
+		# save a schema-3 snapshot that becomes the authoritative commit record.
+		if not bool(data.get("world_objects_authoritative", false)):
+			var already_loaded: Variant = world_manager.get("_object_states")
+			if already_loaded is Dictionary:
+				for object_key in already_loaded:
+					var latest_value: Variant = already_loaded[object_key]
+					restored_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
+		world_manager.set("_object_states", restored_world_objects)
+		# Interactables enter the scene before this snapshot is restored. Reapply
+		# the selected authoritative registry to instantiated nodes and sync
+		# the legacy mirror only after the Gen26 snapshot has been committed.
+		for interactable in get_tree().get_nodes_in_group("survival_interactables"):
+			if is_instance_valid(interactable) and world_manager.has_method("restore_interactable"):
+				world_manager.call("restore_interactable", interactable)
+				if interactable.has_method("_sync_stock_visuals"):
+					interactable.call_deferred("_sync_stock_visuals")
+		if world_manager.has_method("_save_world_state"):
+			world_manager.call("_save_world_state")
 	var resources_by_id: Dictionary = {}
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D:
@@ -336,6 +380,10 @@ func _apply_snapshot(data: Dictionary) -> void:
 	var inventory: Variant = resident.get("_resources")
 	if inventory != null and data.get("inventory") is Dictionary:
 		inventory.call("restore_inventory_snapshot", data["inventory"])
+	var player := get_tree().get_first_node_in_group("player")
+	var player_resources: Variant = player.get_node_or_null("ActorResources") if player != null else null
+	if player_resources != null and data.get("player_inventory") is Dictionary:
+		player_resources.call("restore_inventory_snapshot", data["player_inventory"])
 	var cognition: Variant = resident.get("_cognitive_core")
 	if cognition != null and data.get("cognition") is Dictionary:
 		cognition.call("restore_state", data["cognition"])
@@ -352,8 +400,10 @@ func _safe_elapsed_seconds(now_unix: float, saved_unix: float) -> float:
 	return maxf(0.0, now_unix - saved_unix)
 
 func _migrate_snapshot(version: int, source: Dictionary) -> Dictionary:
-	# Schema 2 makes the current activity an explicit, stable save record while
-	# retaining schema-1 fields for compatibility with existing runtime code.
+	# Schema 2 formalised the activity record. Schema 3 promotes the shared
+	# actor/world snapshot to the authoritative transaction commit; older
+	# snapshots intentionally omit the authority marker so the Gen19 registry
+	# can be merged once before the migrated snapshot is committed.
 	if version == 1:
 		var migrated := source.duplicate(true)
 		migrated["activity_record"] = {
@@ -361,9 +411,11 @@ func _migrate_snapshot(version: int, source: Dictionary) -> Dictionary:
 			"target_name": str(migrated.get("target_name", ""))
 		}
 		return migrated
+	if version == 2:
+		return source.duplicate(true)
 	if version == SCHEMA_VERSION:
 		return source.duplicate(true)
-	return {} 
+	return {}
 
 func _load_valid_snapshot() -> Dictionary:
 	_primary_invalid = false

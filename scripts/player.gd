@@ -157,6 +157,7 @@ func give_item_to_frank(item_id: String, amount: int = 1) -> String:
 	if not frank.has_method("receive_item_from_player") or not bool(frank.call("receive_item_from_player", item_id, amount)):
 		return "Frank couldn't carry that item."
 	resources.call("remove", item_id, amount)
+	_save_world_snapshot()
 	return "I gave Frank %d %s." % [amount, item_id.replace("_", " ")]
 
 func touch_throw() -> void:
@@ -252,9 +253,22 @@ func _drop_held() -> void:
 	var body := _release_held_body()
 	if is_instance_valid(body):
 		body.sleeping = false
+		_save_world_snapshot(body)
 
 func _throw_held() -> void:
 	var body := _release_held_body()
 	if is_instance_valid(body):
 		body.sleeping = false
 		body.apply_central_impulse(-camera.global_basis.z * throw_strength)
+		_save_world_snapshot(body)
+
+func _save_world_snapshot(world_object: Node3D = null) -> void:
+	# Persist the released object's authoritative transform before the shared
+	# snapshot captures the world registry and both actor inventories.
+	if is_instance_valid(world_object):
+		var world_manager := get_tree().get_first_node_in_group("world_state_manager")
+		if world_manager != null and world_manager.has_method("save_object"):
+			world_manager.call("save_object", world_object)
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")
