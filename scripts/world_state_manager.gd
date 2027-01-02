@@ -54,7 +54,7 @@ func restore_interactable(interactable: Node) -> bool:
 	if stable_id.is_empty() or not _object_states.has(state_key):
 		return false
 	var saved: Dictionary = _object_states[state_key]
-	for property_name in ["remaining_hits", "depleted", "fruit_stock", "pond_fish_stock", "fresh_water_stock"]:
+	for property_name in ["remaining_hits", "depleted", "fruit_stock", "fruit_next_regrow_time", "pond_fish_stock", "fresh_water_stock"]:
 		if saved.has(property_name):
 			interactable.set(property_name, saved[property_name])
 	return true
