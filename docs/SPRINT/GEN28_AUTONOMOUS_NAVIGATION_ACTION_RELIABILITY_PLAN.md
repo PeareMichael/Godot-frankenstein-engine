@@ -1,6 +1,6 @@
 # Gen 28 — Autonomous Navigation and Action Reliability
 
-**Status:** Prepared; sprint has not started.  
+**Status:** Started by explicit owner instruction on 2027-01-02; active execution checkpoint is authoritative for current progress.  
 **Sprint:** 70 minutes / 100 evidence-weighted acceptance points.  
 **Branch:** `feature/gen28-autonomous-navigation-action-reliability`  
 **Base:** Gen27 candidate PR #34 head `aa890bd5f09c2ee7be40dcb6abc5a16c28944343`.  
@@ -196,4 +196,4 @@ Gen28 is complete only when:
 7. Full inherited regression passes.
 8. A fresh exact-final-head Android APK is independently verified and accessible.
 
-The PR remains draft and unmerged. The sprint is prepared only; no implementation has started and no protected action is authorised.
+The PR remains draft and unmerged. The sprint is active under the execution checkpoint. No protected action is authorised.
