@@ -5,8 +5,8 @@
 **Branch:** `feature/gen30-android-runtime-performance-assurance`  
 **Base:** `feature/gen29-unified-cognition-learning`  
 **Starting branch head:** `c1defaeaec1ebabfb725bea2fc7889e3f8b1803e`  
-**Current validated source:** `d7de4c3ddacef6a36f5ff3ab47d0536d434147f9`  
-**Exact-head validation:** run `53308032410`, successful (31 steps).  
+**Current validated source:** `a699eba101b25d6ee1fb1c3cc3f0255756fd8c86`  
+**Exact-head validation:** run `53308282550`, successful (31 steps).  
 **Validated Gen29 application tree:** `0e5a3ccf224320c445646827c952e705fd0ffca5`  
 **Gen29 exact-head validation:** run `53305029176`, successful (31/31 steps).  
 **Target device:** Sony Xperia L3 (I3312), Android 8.1. Physical testing remains owner-controlled.
@@ -68,6 +68,10 @@ Sources:
 - Android memory management: https://developer.android.com/topic/performance/memory/manage-app-memory
 - Android performance evaluation: https://source.android.com/docs/core/tests/debug/eval_perf
 
+## Gen30 Android package contract
+
+The export preset now targets `0.30.0` / versionCode `31`, retains package identity `com.pearemichael.godotfrankensteinengine`, min SDK 24, target SDK 35, GL Compatibility, ARMv7 and ARM64, and uses a temporary `gen30-debug.keystore` created only inside CI. The export destination is `build/android/Gen30-Godot-Frankenstein-Engine.apk`. The Gen30 gated workflow is prepared to verify APK badging, both ABIs, debug certificate, embedded pinned model/native libraries, source commit and checksum before artifact upload. It is not triggered until the explicit gate-record commit after exact-head validation.
+
 ## First CI baseline and verification evidence
 
 **Validation run:** [53308032410](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53308032410) — Godot 4.8 validation passed all 31 steps on source head `d7de4c3ddacef6a36f5ff3ab47d0536d434147f9`.
@@ -96,9 +100,9 @@ The Gen26 persistence regression also now explicitly repeats pause notifications
 | Lifecycle, checkpoint and process-recovery correctness | 18/20 | Repeated pause/resume, process restart, force-close and world consistency regressions pass |
 | Bounded catch-up, persistence failure safety and soak stability | 12/15 | Bounded chunks/budget, interrupted writes, last-valid-save recovery and repeated save/load replay pass |
 | Measured bottleneck optimisation and regression guardrails | 0/10 | No target-device bottleneck yet demonstrated; no speculative optimisation applied |
-| Inherited regression and Android compatibility | 5/10 | Full 31-step Godot 4.8 regression passes; final APK/ABI verification pending |
+| Inherited regression and Android compatibility | 8/10 | Full 31-step Godot 4.8 regression passes; Gen30 package version/path, debug key path and both ARM ABI settings are asserted; final APK inspection pending |
 | Exact-head APK and independent verification | 0/15 | Not yet built |
-| **Total** | **52/100** | |
+| **Total** | **55/100** | |
 
 No points are awarded merely for documentation or code presence if the corresponding test/evidence is absent. Physical Xperia L3 acceptance remains an external owner gate and is not silently converted into a remote pass.
 
@@ -126,4 +130,4 @@ Potentially deferrable only if profiling shows no current risk: broad architectu
 | Regression/soak validation | Full inherited 31-step suite passed; bounded catch-up and repeated save/load coverage | 17 |
 | Exact-head APK and independent verification | Pending | 0 |
 
-**Current evidence-backed acceptance score: 52/100.** This score includes only the completed CI-backed portions shown in the weighted register. It does not count Android device profiling, APK delivery, measured optimisation or physical acceptance.
+**Current evidence-backed acceptance score: 55/100.** This score includes only the completed CI-backed portions shown in the weighted register. It does not count Android device profiling, APK delivery, measured optimisation or physical acceptance.
