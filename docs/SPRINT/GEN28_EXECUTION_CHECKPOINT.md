@@ -170,3 +170,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective application commit `4d976e4955957f715d0818c8cfb790c552c00cc5`: reverse each triangle only for the navigation source, retaining the original upward-wound faces for terrain collision/rendering; use the island's local transform instead of querying a global transform before tree entry.
 - Next exact-head validation must establish nonzero navigation polygons and inspect the fruit path/collection diagnostic. Then run all remaining inherited and Gen28 tests. No acceptance points credited and no APK accepted yet.
 - PR #35 remains draft/open/unmerged; protected boundaries remain unchanged.
+
+
+## Smart Continue — final approach interaction-range correction — 2027-01-02
+
+- Validation run 1254 (`53245205422`) passed import/resource validation and main-scene startup. The procedural terrain source now bakes 331 navigation polygons.
+- The inherited fruit scenario followed a real multi-waypoint route from the resident's start to the fruit tree. Diagnostic at failure: resident-to-target distance 2.14 m, authoritative interaction radius 2.10 m; nav path reached the final approach waypoint, but horizontal velocity was zero and cached navigation goal had been cleared.
+- Root cause: `_navigation_direction_to_target()` cleared the route at `stop_distance + 0.05`, while `_move_to_food()` only entered collection at `distance <= INTERACTION_DISTANCE`. This left a 5 cm dead band in which the resident stopped before becoming eligible to interact.
+- Corrective application commit `1445e4b15bddc82ae768e9f04fe86eb1a5b4bb7b`: tighten navigation arrival clearing to `stop_distance + 0.001`, allowing movement to continue until the same authoritative interaction boundary used by collection.
+- Next: validate exact final application head; inspect fruit collection and hunger recovery; continue every inherited regression and Gen28-specific navigation, persistence and action test. APK remains outstanding until all validation passes.
+- Verified acceptance remains 0/100 pending the complete evidence set. PR #35 remains draft/open/unmerged. No protected action taken.
