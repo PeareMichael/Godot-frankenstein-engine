@@ -37,6 +37,9 @@ func attach_resident(actor: Node) -> void:
 	resident = actor
 	call_deferred("_restore_and_resume")
 
+func get_world_time_seconds() -> float:
+	return _world_time_seconds
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(resident):
 		return
