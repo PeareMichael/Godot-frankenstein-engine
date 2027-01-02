@@ -208,6 +208,16 @@ jobs:
           fi
           grep -q "PASS: Gen27 inventory capacity and atomic harvest/collection transactions" /tmp/gen27-resource-transactions.log
 
+      - name: Verify Gen 27 terminal survival status
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen27_survival_status_test.gd --quit-after 120 2>&1 | tee /tmp/gen27-survival-status.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen27-survival-status.log; then
+            echo "Gen 27 survival status test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen27 zero-health terminal transition and no passive resurrection" /tmp/gen27-survival-status.log
+
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
