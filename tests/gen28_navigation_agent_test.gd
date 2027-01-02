@@ -40,13 +40,13 @@ func _run() -> void:
 	for cell in cells:
 		var centre_x := float(cell.x) * 2.0
 		var centre_z := float(cell.y) * 2.0
-		# NavigationMesh polygons require clockwise winding when viewed from above.
-		# Reverse the upward-wound tile order so adjacent edges are recognised.
+		# Match the clockwise XZ vertex order used by the Godot 4.8
+		# NavigationMesh example so every adjacent tile shares a valid edge.
 		var polygon := PackedInt32Array([
-			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z - 1.0)),
-			_vertex_index(Vector3(centre_x + 1.0, 0.0, centre_z - 1.0)),
+			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z + 1.0)),
 			_vertex_index(Vector3(centre_x + 1.0, 0.0, centre_z + 1.0)),
-			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z + 1.0))
+			_vertex_index(Vector3(centre_x + 1.0, 0.0, centre_z - 1.0)),
+			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z - 1.0))
 		])
 		polygons.append(polygon)
 	navigation_mesh.vertices = _vertices
