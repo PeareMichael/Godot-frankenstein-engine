@@ -25,6 +25,7 @@ func _run() -> void:
 		{"action": "seek_food", "score": 10.0, "feasibility": 1.0}
 	])
 	assert(not selected.is_empty(), "A supported candidate should be selected")
+	assert(str(selected.get("action", "")) == "seek_food", "Equal-scoring candidates must use a deterministic lexical tie-break")
 	brain.update_decision_cycle(cycle_id, {"selected_action": str(selected.get("action", "")), "candidates": [{"action": "seek_food"}, {"action": "seek_water"}]})
 	var trace: Dictionary = brain.decision_cycles.back()
 	assert(str(trace.get("cycle_id", "")) == cycle_id and not str(trace.get("selected_action", "")).is_empty(), "Decision trace must retain stable identity and selection")
@@ -57,6 +58,9 @@ func _run() -> void:
 	restored.restore_state(saved)
 	assert(restored.decision_cycles.size() == 1, "Decision trace must survive save and restore")
 	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
+	for cycle_index in range(30):
+		restored.begin_decision_cycle({"cycle": cycle_index}, "freshwater")
+	assert(restored.decision_cycles.size() == 24, "Decision trace history must remain bounded")
 	assert(int(restored.action_outcomes["seek_water"]["failure"]) == 1, "Restored replay must not double count")
 
 	var legacy = script.new()
