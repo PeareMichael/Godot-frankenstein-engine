@@ -11,6 +11,7 @@ var _world_ready_usec := 0
 var _sample_clock := 0.0
 var _report_clock := 0.0
 var _frame_samples: Array[float] = []
+var _frame_sample_cursor := 0
 var _sample_count := 0
 var _lifecycle_counts := {
 	"paused": 0,
@@ -34,9 +35,11 @@ func mark_world_ready() -> void:
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	_frame_samples.append(delta * 1000.0)
-	while _frame_samples.size() > MAX_FRAME_SAMPLES:
-		_frame_samples.pop_front()
+	if _frame_samples.size() < MAX_FRAME_SAMPLES:
+		_frame_samples.append(delta * 1000.0)
+	else:
+		_frame_samples[_frame_sample_cursor] = delta * 1000.0
+		_frame_sample_cursor = (_frame_sample_cursor + 1) % MAX_FRAME_SAMPLES
 	_sample_clock += delta
 	_report_clock += delta
 	if _sample_clock >= SAMPLE_INTERVAL_SECONDS:
