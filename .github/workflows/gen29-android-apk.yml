@@ -156,4 +156,4 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-# Relevant Gen29 branch pushes and manual dispatches build an exact-head validation APK.
+# Only the explicit final-review gate commit or a manual dispatch builds the exact-head APK.
