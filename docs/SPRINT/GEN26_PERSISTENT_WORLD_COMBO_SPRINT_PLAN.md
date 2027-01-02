@@ -43,7 +43,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219736233).
 - Separate-process save/exit/relaunch test: `tests/gen26_process_restart_write_test.gd` and `tests/gen26_process_restart_read_test.gd`; both pass in separate Godot processes.
 - Previous Gen26 APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084); this artifact is not accepted as the current exact-head deliverable.
-- Current exact-head APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219893554); pending completion and independent artifact verification.
+- Current exact-head APK build: a fresh push-triggered run is required after this documentation-only ledger correction; the earlier run on `8284652c7e3a1837e4e8696c54fed7c0cde03a98` is not the latest PR head.
 - Previous APK source commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`; it predates the current PR head and is retained only as historical evidence. Current-head APK provenance will be recorded only after run 53219893554 succeeds.
 - Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
 - Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
