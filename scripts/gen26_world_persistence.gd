@@ -40,6 +40,9 @@ func attach_resident(actor: Node) -> void:
 func get_world_time_seconds() -> float:
 	return _world_time_seconds
 
+func is_offline_catch_up_active() -> bool:
+	return _catching_up
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(resident):
 		return
@@ -122,7 +125,8 @@ func _advance_one_chunk() -> void:
 		resident.set("energy", float(result.get("stamina", resident.get("energy"))))
 		resident.set("health", float(result.get("health", resident.get("health"))))
 	_pending_catch_up_seconds = maxf(0.0, _pending_catch_up_seconds - step)
-	_world_time_seconds += step
+	# Offline catch-up advances passive survival only; active environment time
+	# remains frozen so Gen31 lifecycle events cannot occur while backgrounded.
 	_catch_up_seconds_this_launch += step
 	# Apply terminal survival transitions before writing the chunk checkpoint.
 	# This keeps offline progression consistent with live simulation and avoids
