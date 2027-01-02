@@ -1,6 +1,8 @@
 extends StaticBody3D
 ## Shared actor-oriented interaction contract for player and autonomous agents.
 
+const FRUIT_TREE_DEFINITION = preload("res://data/gen31/fruit_tree_lifecycle.tres")
+
 @export var stable_id: String = "world_object"
 @export_enum("fishing_spot", "harvest_tree", "campfire", "fruit_tree", "pond_fishing") var interaction_kind: String = "fishing_spot"
 var remaining_hits: int = 3
@@ -10,8 +12,7 @@ var depleted := false
 var cooking_timer: Timer
 var cooking_actor: WeakRef
 var fruit_stock := 5
-var fruit_regrow_clock := 0.0
-const FRUIT_REGROW_INTERVAL := 45.0
+var fruit_next_regrow_time := 0.0
 var pond_fish_stock := 6
 var fresh_water_stock := 24
 
@@ -26,16 +27,43 @@ func _restore_persistent_state() -> void:
 	if world_state_manager != null and world_state_manager.has_method("restore_interactable"):
 		world_state_manager.call("restore_interactable", self)
 	_sync_stock_visuals()
+	if interaction_kind == "fruit_tree":
+		var coordinator := get_tree().get_first_node_in_group("gen31_environment_lifecycle")
+		if coordinator != null and coordinator.has_method("register_interactable"):
+			coordinator.call("register_interactable", self)
 
-func _process(delta: float) -> void:
-	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
-		return
-	fruit_regrow_clock += delta
-	if fruit_regrow_clock >= FRUIT_REGROW_INTERVAL:
-		fruit_regrow_clock = 0.0
+func advance_fruit_lifecycle(world_time_seconds: float, maximum_stock: int, interval_seconds: float) -> bool:
+	if interaction_kind != "fruit_tree" or maximum_stock <= 0 or not is_finite(interval_seconds) or interval_seconds <= 0.0:
+		return false
+	if not is_finite(world_time_seconds) or world_time_seconds < 0.0:
+		return false
+	if fruit_stock >= maximum_stock:
+		if fruit_next_regrow_time > 0.0:
+			var previous_due := fruit_next_regrow_time
+			fruit_next_regrow_time = 0.0
+			if not _save_resource_state():
+				fruit_next_regrow_time = previous_due
+				return false
+		return false
+	if fruit_next_regrow_time <= 0.0 or world_time_seconds < fruit_next_regrow_time:
+		return false
+	var previous_stock := fruit_stock
+	var previous_due := fruit_next_regrow_time
+	var processed := 0
+	while fruit_stock < maximum_stock and world_time_seconds >= fruit_next_regrow_time and processed < maximum_stock:
 		fruit_stock += 1
-		_show_one_stock_visual("VisibleFruit_")
-		_save_resource_state()
+		fruit_next_regrow_time += interval_seconds
+		processed += 1
+	if fruit_stock >= maximum_stock:
+		fruit_next_regrow_time = 0.0
+	if not _save_resource_state():
+		fruit_stock = previous_stock
+		fruit_next_regrow_time = previous_due
+		_sync_stock_visuals()
+		return false
+	_sync_stock_visuals()
+	return processed > 0
+
 
 func _resources_for(actor: Node) -> Node:
 	return actor.get_node_or_null("ActorResources") if actor != null else null
@@ -155,9 +183,26 @@ func interact(actor: Node) -> bool:
 		"fruit_tree":
 			if not bool(resources.call("add", "fruit", 1)):
 				return false
+			var inventory_before: Dictionary = resources.call("get_inventory_snapshot")
+			# Capture before mutation so failed persistence can restore both sides.
+			inventory_before["fruit"] = int(inventory_before.get("fruit", 0)) - 1
+			var previous_stock := fruit_stock
+			var previous_due := fruit_next_regrow_time
 			fruit_stock -= 1
+			if fruit_next_regrow_time <= 0.0:
+				var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+				if persistence == null or not persistence.has_method("get_world_time_seconds"):
+					fruit_stock = previous_stock
+					resources.call("restore_inventory_snapshot", inventory_before)
+					return false
+				fruit_next_regrow_time = float(persistence.call("get_world_time_seconds")) + float(FRUIT_TREE_DEFINITION.get("regrowth_interval_seconds"))
+			if not _save_resource_state():
+				fruit_stock = previous_stock
+				fruit_next_regrow_time = previous_due
+				resources.call("restore_inventory_snapshot", inventory_before)
+				_sync_stock_visuals()
+				return false
 			_hide_one_stock_visual("VisibleFruit_")
-			_save_resource_state()
 			return true
 		"harvest_tree":
 			if remaining_hits <= 1:
@@ -251,11 +296,14 @@ func _sync_stock_visuals() -> void:
 		elif interaction_kind == "harvest_tree" and depleted:
 			child.visible = false
 
-func _save_resource_state() -> void:
+func _save_resource_state() -> bool:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("save_interactable"):
-		world_state_manager.call("save_interactable", self)
-	_save_actor_inventory_snapshot()
+		return bool(world_state_manager.call("save_interactable", self))
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		return bool(persistence.call("save_snapshot"))
+	return true
 
 func _save_actor_inventory_snapshot() -> void:
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")

@@ -184,9 +184,9 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=31") and export_config.contains("version/name=\"0.30.0\""), "Gen 30 Android package metadata must match the new installable build")
-	assert(export_config.contains("export_path=\"build/android/Gen30-Godot-Frankenstein-Engine.apk\""), "Gen 30 export path must use the current generation artifact name")
-	assert(export_config.contains("keystore/debug=\"res://.github/keys/gen30-debug.keystore\""), "Gen 30 export must use the temporary debug keystore created by its APK workflow")
+	assert(export_config.contains("version/code=32") and export_config.contains("version/name=\"0.31.0\""), "Gen 31 Android package metadata must match the new installable build")
+	assert(export_config.contains("export_path=\"build/android/Gen31-Godot-Frankenstein-Engine.apk\""), "Gen 31 export path must use the current generation artifact name")
+	assert(export_config.contains("keystore/debug=\"res://.github/keys/gen31-debug.keystore\""), "Gen 31 export must use the temporary debug keystore created by its APK workflow")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
@@ -394,7 +394,9 @@ func _run() -> void:
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
 	player.global_position = fruit_collection_player_position
-	fruit_tree.call("_process", 45.0)
+	var fruit_regrowth_deadline := float(fruit_tree.get("fruit_next_regrow_time"))
+	assert(fruit_regrowth_deadline > 0.0, "Harvest must establish an authoritative Gen26 simulation-time regrowth deadline")
+	assert(bool(fruit_tree.call("advance_fruit_lifecycle", fruit_regrowth_deadline, 5, 45.0)), "The Gen31 lifecycle must regrow fruit at its authoritative deadline")
 	assert(int(fruit_tree.get("fruit_stock")) == 1, "Fruit stock must naturally regenerate over time")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 1, "Regenerated fruit must become visibly available again")
 	var hydration_before_drinking := float(resident.get("hydration"))

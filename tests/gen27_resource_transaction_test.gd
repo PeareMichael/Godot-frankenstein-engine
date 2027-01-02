@@ -6,6 +6,9 @@ const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_sy
 
 class FakePersistenceManager extends Node:
 	var save_calls := 0
+	var world_time := 0.0
+	func get_world_time_seconds() -> float:
+		return world_time
 	func save_snapshot() -> bool:
 		save_calls += 1
 		return true
@@ -115,6 +118,9 @@ func _run() -> void:
 	assert(int(tree.get("remaining_hits")) == 1 and not bool(tree.get("depleted")), "Failed harvest must preserve tree stock and state")
 
 	# A failed fruit collection must not consume the fruit tree's finite stock.
+	var fruit_persistence := FakePersistenceManager.new()
+	fruit_persistence.add_to_group("gen26_world_persistence")
+	root.add_child(fruit_persistence)
 	var fruit_tree := StaticBody3D.new()
 	fruit_tree.set_script(INTERACTABLE_SCRIPT)
 	fruit_tree.set("interaction_kind", "fruit_tree")
@@ -130,6 +136,7 @@ func _run() -> void:
 	assert(not bool(fruit_tree.call("interact", actor)), "Out-of-range fruit collection must fail")
 	assert(int(fruit_tree.get("fruit_stock")) == 5, "Out-of-range collection must preserve world stock")
 	fruit_tree.position = Vector3.ZERO
+	# Gen31 fruit harvesting now requires the authoritative Gen26 simulation clock.
 	assert(bool(fruit_tree.call("interact", actor)), "Fruit collection should succeed when capacity and reach are valid")
 	assert(int(fruit_tree.get("fruit_stock")) == 4, "Successful fruit collection must decrement world stock once")
 	assert(int(resources.call("get_count", "fruit")) == 99, "Successful fruit collection must increment inventory once")
@@ -175,9 +182,8 @@ func _run() -> void:
 	assert(not bool(fishing_spot.call("interact", actor)), "Failed fishing must report failure")
 	assert(int(fishing_spot.get("available_at_msec")) == 0, "Failed fishing must not start its cooldown")
 
-	var persistence := FakePersistenceManager.new()
-	persistence.add_to_group("gen26_world_persistence")
-	root.add_child(persistence)
+	fruit_persistence.set("save_calls", 0)
+	var persistence := fruit_persistence
 	assert(bool(resources.call("remove", "raw_fish", 1)), "Free one raw-fish slot before successful fishing")
 	assert(bool(fishing_spot.call("interact", actor)), "Fishing should succeed when inventory capacity is available")
 	assert(int(resources.call("get_count", "raw_fish")) == 99, "Successful fishing must add exactly one raw fish")

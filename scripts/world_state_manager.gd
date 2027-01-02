@@ -54,7 +54,7 @@ func restore_interactable(interactable: Node) -> bool:
 	if stable_id.is_empty() or not _object_states.has(state_key):
 		return false
 	var saved: Dictionary = _object_states[state_key]
-	for property_name in ["remaining_hits", "depleted", "fruit_stock", "pond_fish_stock", "fresh_water_stock"]:
+	for property_name in ["remaining_hits", "depleted", "fruit_stock", "fruit_next_regrow_time", "pond_fish_stock", "fresh_water_stock"]:
 		if saved.has(property_name):
 			interactable.set(property_name, saved[property_name])
 	return true
@@ -62,18 +62,37 @@ func restore_interactable(interactable: Node) -> bool:
 func save_interactable(interactable: Node) -> bool:
 	if not is_instance_valid(interactable):
 		return false
-	var stable_id := str(interactable.get("stable_id"))
+	var stable_id := str(interactable.get("stable_id")).strip_edges()
 	if stable_id.is_empty():
 		return false
+	var state_key := "interactable:" + stable_id
+	var had_previous := _object_states.has(state_key)
+	var previous_state: Dictionary = _object_states[state_key].duplicate(true) if had_previous else {}
 	var saved_state: Dictionary = {}
-	for property_name in ["remaining_hits", "depleted", "fruit_stock", "pond_fish_stock", "fresh_water_stock"]:
+	for property_name in ["remaining_hits", "depleted", "fruit_stock", "fruit_next_regrow_time", "pond_fish_stock", "fresh_water_stock"]:
 		var value: Variant = interactable.get(property_name)
 		if value != null:
 			saved_state[property_name] = value
-	_object_states["interactable:" + stable_id] = saved_state
-	if not _commit_shared_snapshot_before_registry_write():
+	_object_states[state_key] = saved_state
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null:
+		if not persistence.has_method("save_snapshot") or not bool(persistence.call("save_snapshot")):
+			if had_previous:
+				_object_states[state_key] = previous_state
+			else:
+				_object_states.erase(state_key)
+			return false
+		# Gen26 is authoritative; this legacy Gen19 registry is only a mirror.
+		if not _save_world_state():
+			push_warning("GEN31: legacy registry mirror failed after authoritative Gen26 commit.")
+		return true
+	if not _save_world_state():
+		if had_previous:
+			_object_states[state_key] = previous_state
+		else:
+			_object_states.erase(state_key)
 		return false
-	return _save_world_state()
+	return true
 
 
 func _commit_shared_snapshot_before_registry_write() -> bool:

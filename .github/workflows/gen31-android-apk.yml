@@ -1,0 +1,216 @@
+name: Gen 31 Android APK
+
+on:
+  # The installable debug APK is deliberately gated until the final deep review
+  # and exact-head Godot regression have passed. Only a reviewed gate-record
+  # commit with the explicit build marker can start packaging.
+  push:
+    branches:
+      - feature/gen31-expandable-scientific-world-foundation
+    paths:
+      - "docs/SPRINT/GEN31_ANDROID_APK_GATE.md"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: gen31-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-apk:
+    # Manual dispatch is intentionally unavailable so this workflow cannot
+    # bypass the reviewed gate record and exact-head validation.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen31-apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out Gen 31
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify reviewed source and exact-head validation gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          GATE_FILE="docs/SPRINT/GEN31_ANDROID_APK_GATE.md"
+          VALIDATED_SHA="$(awk -F': ' '$1 == "validated_source_sha" {print $2}' "$GATE_FILE")"
+          VALIDATION_RUN_ID="$(awk -F': ' '$1 == "validation_run_id" {print $2}' "$GATE_FILE")"
+          test -n "$VALIDATED_SHA"
+          test -n "$VALIDATION_RUN_ID"
+          git cat-file -e "$VALIDATED_SHA^{commit}"
+          git diff --quiet "$VALIDATED_SHA" HEAD -- project.godot export_presets.cfg scripts tests addons android assets
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VALIDATION_RUN_ID" > /tmp/gen31-validation-run.json
+          jq -e --arg sha "$VALIDATED_SHA" --arg branch "feature/gen31-expandable-scientific-world-foundation" '.conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .name == "Godot 4.8 validation"' /tmp/gen31-validation-run.json > /dev/null
+          printf 'validated_source_sha=%s\nvalidation_run_id=%s\n' "$VALIDATED_SHA" "$VALIDATION_RUN_ID" | tee build-gate-verification.txt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;36.0.0" "ndk;28.1.13356709"
+
+      - name: Download pinned Gradle 8.14.3
+        run: |
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+
+      - name: Fetch and verify pinned model
+        run: |
+          set -euo pipefail
+          mkdir -p android/local-ai/plugin/src/main/assets/models
+          curl --fail --location --retry 4 --retry-delay 3 \
+            "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/749fc23bc8d7ef89db031d075004289c88f41c2f/SmolLM2_135M_Instruct.litertlm?download=true" \
+            --output android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm
+          echo "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37  android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm" | sha256sum --check
+          test "$(stat -c %s android/local-ai/plugin/src/main/assets/models/SmolLM2_135M_Instruct.litertlm)" = "142819328"
+
+      - name: Build Godot Android plugin AAR
+        working-directory: android/local-ai
+        run: |
+          /tmp/gradle-8.14.3/bin/gradle --no-daemon --stacktrace :plugin:assembleDebug
+
+      - name: Install local Android plugin AAR
+        run: |
+          mkdir -p addons/FrankensteinLocalAI/bin/debug
+          cp android/local-ai/plugin/build/outputs/aar/FrankensteinLocalAI-debug.aar addons/FrankensteinLocalAI/bin/debug/FrankensteinLocalAI-debug.aar
+          unzip -Z1 addons/FrankensteinLocalAI/bin/debug/FrankensteinLocalAI-debug.aar | grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm"
+
+      - name: Download Godot 4.8 editor and Android export templates
+        run: |
+          curl --fail --location --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          curl --fail --location --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz --output /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" /tmp/godot-export-templates
+          unzip -q /tmp/templates.tpz -d /tmp/godot-export-templates
+          TEMPLATE_DIR="$(dirname "$(find /tmp/godot-export-templates -name android_debug.apk -print -quit)")"
+          test -n "$TEMPLATE_DIR"
+          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/4.8.stable/"
+
+      - name: Create temporary Android debug signing key
+        run: |
+          mkdir -p .github/keys
+          keytool -genkeypair -v -keystore .github/keys/gen31-debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Start Android Debug Bridge
+        run: |
+          adb start-server
+          adb version
+
+      - name: Import project resources and enable Android plugin
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run inherited Gen29 decision-cycle preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen29_unified_decision_cycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen31-decision-cycle-preflight.log
+          grep -q "PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, canonical terminal learning, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen31-decision-cycle-preflight.log
+
+      - name: Run exact-head Gen31 environment lifecycle preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen31_environment_lifecycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen31-lifecycle-preflight.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen31-lifecycle-preflight.log; then
+            echo "Gen31 lifecycle preflight emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility, offline policy and bounded registration" /tmp/gen31-lifecycle-preflight.log
+
+      - name: Run exact-head application smoke preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 2400 2>&1 | tee /tmp/gen31-smoke-preflight.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen31-smoke-preflight.log; then
+            echo "Gen31 exact-head smoke preflight emitted an error."
+            exit 1
+          fi
+
+      - name: Run exact-head Gen31 lifecycle and persistence preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_persistence_test.gd --quit-after 2400 2>&1 | tee /tmp/gen31-persistence-preflight.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen31-persistence-preflight.log; then
+            echo "Gen31 lifecycle and persistence preflight emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection" /tmp/gen31-persistence-preflight.log
+
+      - name: Install Android Gradle template
+        run: |
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --install-android-build-template --quit
+
+      - name: Export signed Gen 31 APK
+        run: |
+          mkdir -p build/android
+          set +e
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/Gen31-Godot-Frankenstein-Engine.apk > build/android/godot-export.log 2>&1
+          export_status=$?
+          set -e
+          cat build/android/godot-export.log
+          test -s build/android/Gen31-Godot-Frankenstein-Engine.apk
+          if [ "$export_status" -ne 0 ]; then
+            grep -q "Build complete." build/android/godot-export.log
+            echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
+          fi
+
+      - name: Verify Gen 31 APK contents, model integrity and signature
+        run: |
+          set -euo pipefail
+          APK="build/android/Gen31-Godot-Frankenstein-Engine.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee build/android/apk-signature.txt
+          grep -q "CN=Android Debug" build/android/apk-signature.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
+          grep -q "package: name='com.pearemichael.godotfrankensteinengine' versionCode='32' versionName='0.31.0'" build/android/apk-badging.txt
+          grep -q "sdkVersion:'24'" build/android/apk-badging.txt
+          grep -q "targetSdkVersion:'35'" build/android/apk-badging.txt
+          grep -q "native-code: 'arm64-v8a' 'armeabi-v7a'" build/android/apk-badging.txt
+          unzip -Z1 "$APK" > build/android/apk-contents.txt
+          grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm" build/android/apk-contents.txt
+          grep -Fx "lib/arm64-v8a/liblitertlm_jni.so" build/android/apk-contents.txt
+          grep -Fx "lib/arm64-v8a/libLiteRt.so" build/android/apk-contents.txt
+          grep -Fx "lib/arm64-v8a/libgodot_android.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/libLiteRt.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/liblitert_jni.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/libgodot_android.so" build/android/apk-contents.txt
+          echo "LiteRT-LM JNI inference is arm64-v8a only in the published AAR; armeabi-v7a keeps the Godot runtime and uses Frank's deterministic language fallback."
+          unzip -p "$APK" assets/models/SmolLM2_135M_Instruct.litertlm | sha256sum | tee build/android/apk-model-sha256.txt
+          grep -q "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37" build/android/apk-model-sha256.txt
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          printf '%s\n' "$SOURCE_SHA" | tee build/android/source-commit.txt
+          stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
+          sha256sum "$APK" | tee build/android/Gen31-Godot-Frankenstein-Engine.apk.sha256
+
+      - name: Upload installable Gen 31 Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gen31-Godot-Frankenstein-Engine-Android
+          path: |
+            build/android/Gen31-Godot-Frankenstein-Engine.apk
+            build/android/Gen31-Godot-Frankenstein-Engine.apk.sha256
+            build/android/apk-badging.txt
+            build/android/apk-contents.txt
+            build/android/apk-model-sha256.txt
+            build/android/apk-size.txt
+            build/android/apk-signature.txt
+            build/android/source-commit.txt
+            build-gate-verification.txt
+          if-no-files-found: error
+          retention-days: 30
+
+# Only the explicit final-review gate commit builds the exact-head APK; manual dispatch is intentionally unavailable.

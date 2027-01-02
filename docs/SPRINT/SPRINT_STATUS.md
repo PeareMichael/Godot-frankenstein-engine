@@ -1,5 +1,37 @@
 # Godot Frankenstein Engine — Sprint Status
 
+## Latest completed generation: Gen 31 — Expandable Scientific World Foundation
+
+Status: **engineering sprint complete; exact-head validation and temporary-debug-key Android APK build/independent verification passed; owner-device acceptance remains separate**.
+
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen31-expandable-scientific-world-foundation`.
+- PR #39: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/39 — **open, draft, unmerged**.
+- Current PR head: `c58415dc3e3058b8579477bd0898c88a16ef83fa`.
+- Validated application/test source: `8f9b81eb56f569d04a058901c60401756055714e`.
+- The seven commits after the validated source are documentation/gate-only; GitHub comparison confirms no project, script, test, add-on, Android source, asset or export-preset changes after the validated source.
+- Plan and review: [Gen31 70-minute implementation plan](GEN31_70_MINUTE_IMPLEMENTATION_PLAN.md).
+- Implementation and delivery evidence: [Gen31 implementation log](GEN31_IMPLEMENTATION_LOG.md).
+- Exact-head Godot 4.8 validation: [push run 53317427638](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317427638) and [PR run 53317431449](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317431449) — **both SUCCESS**, all 30 steps.
+- Android debug APK build and independent verification: [run 53317665960](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317665960) — **SUCCESS**, all 22 primary steps.
+- Artifact: [Gen31 Android validation APK](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317665960/artifacts/18473587099), artifact ID `18473587099`, expires 2027-02-01.
+- APK SHA-256: `40cfbe72f0c1bcaf6d6cf049cf7ee906dd002d689e874fe185e7844d073ee091`; artifact ZIP SHA-256: `5d21ae486246d93f7cb5dc5e3c4395a0e3bf4d507de0b8a594be80353505c`.
+- Android contract: Godot 4.8 GL Compatibility, package `com.pearemichael.godotfrankensteinengine`, version `0.31.0` / code `32`, min SDK 24, target SDK 35, ARMv7 + ARM64. Temporary CI Android debug key only; **not production-signed**.
+- Delivered: typed finite-stock fruit lifecycle, timer-bounded registered-resource coordinator, Gen26 authoritative simulation-time deadlines, deterministic regrowth, stable-ID persistence, rollback on failed harvest/regrowth save, legacy save compatibility and offline catch-up freeze.
+- Review: 18 changed files; no third-party runtime dependency, paid service, network runtime dependency, renderer change, Android minimum-version change or project identity change.
+- Not yet owner-accepted: physical installation, Xperia L3 visual/gameplay/performance/memory/thermal validation. CI does not establish those outcomes.
+- No merge, production signing, release, publication, deployment, distribution or owner-device installation has occurred or is authorised.
+
+## Current preparation: Gen32 — Consolidation and Deferred-Work Closure
+
+Status: **preparation in progress; not started**. Gen32 will preserve Gen31 and use a separate branch. The fruit-producing plant taxonomy correction is a priority: fruit bushes are low-growing plants on the ground; wood trees are a separate harvestable resource. Gen32 must migrate the old `fruit_tree` stable identity and saved state without losing stock or deadlines, while retaining the separate `harvest_tree` wood-harvest interaction.
+
+- Preparation plan: [Gen32 consolidation preparation](GEN32_CONSOLIDATION_PREPARATION.md).
+- Deferred-work register: [Gen32 deferred-work register](GEN32_DEFERRED_WORK_REGISTER.md).
+- Start remains a separate owner instruction after review of the prepared scope.
+
+## Prior generation records
+
 ## Latest implemented generation: Gen 9 — Android Playability & World Polish
 
 Status: implementation and CI delivery complete; physical-device acceptance pending.

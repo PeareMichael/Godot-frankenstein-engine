@@ -13,7 +13,7 @@ static func direction_to(actor: CharacterBody3D, target: Node3D, stop_distance: 
 	var offset := target.global_position - actor.global_position
 	offset.y = 0.0
 	var distance := offset.length()
-	if distance <= stop_distance + 0.05:
+	if distance <= stop_distance:
 		return Vector3.ZERO
 	var desired := offset / distance
 	var travel_distance := minf(LOOKAHEAD_DISTANCE, distance - stop_distance)
