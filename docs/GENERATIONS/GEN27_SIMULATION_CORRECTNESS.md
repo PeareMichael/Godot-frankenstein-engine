@@ -1,5 +1,5 @@
 # Gen 27 — Simulation Correctness
-**Duration:** 60-minute accelerated sprint. **Status:** Prepared; not complete until evidence and APK verification pass.
+**Duration:** 70-minute accelerated sprint. **Status:** Prepared; not complete until evidence and APK verification pass.
 
 ## Objective and scope
 Preserve the approved Gen 27 scope: deterministic simulation/state transitions; Frank, resources and world-state consistency; needs, survival and environmental consistency; prevention of duplicate, impossible or contradictory actions; save/load determinism on the Gen 26 persistence foundation; and regression preservation of Gen 16–26 behaviour.
