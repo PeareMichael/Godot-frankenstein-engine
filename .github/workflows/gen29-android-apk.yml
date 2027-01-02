@@ -1,48 +1,14 @@
 name: Gen 29 Android APK
 
 on:
+  # The installable debug APK is deliberately gated until the final deep review
+  # and exact-head Godot regression have passed. Commit the gate record to start
+  # the automatic build, or use workflow_dispatch for an explicit rerun.
   push:
     branches:
       - feature/gen29-unified-cognition-learning
     paths:
-      - "android/local-ai/**"
-      - "addons/FrankensteinLocalAI/**"
-      - "scripts/frank_litert_language_provider.gd"
-      - "scripts/frank_language_understanding.gd"
-      - "tests/gen25_autonomous_intelligence_test.gd"
-      - "scripts/autonomous_resident.gd"
-      - "scripts/frank_cognitive_core.gd"
-      - "scripts/frankenstein_visual.gd"
-      - "scripts/survival_interactable.gd"
-      - "scripts/world_state_manager.gd"
-      - "scripts/gen26_world_persistence.gd"
-      - "tests/gen26_persistence_test.gd"
-      - "tests/gen28_navigation_agent_test.gd"
-      - "tests/gen28_navigation_steering_test.gd"
-      - "tests/gen28_production_navigation_test.gd"
-      - "tests/gen28_action_lifecycle_test.gd"
-      - "tests/gen28_supported_action_outcome_matrix_test.gd"
-      - "tests/gen29_unified_decision_cycle_test.gd"
-      - "tests/gen17_cognitive_test.gd"
-      - "tests/gen22_intelligence_test.gd"
-      - "tests/gen25_autonomous_intelligence_test.gd"
-      - "scripts/frank_prompt_context.gd"
-      - "scripts/frank_cognitive_core.gd"
-      - "scripts/autonomous_resident.gd"
-      - "tests/gen26_mobile_hud_test.gd"
-      - "tests/smoke_test.gd"
-      - "scripts/survival_capability_model.gd"
-      - "scripts/actor_resources.gd"
-      - "scripts/frank_cognitive_core.gd"
-      - "scripts/main.gd"
-      - "scripts/player.gd"
-      - "scripts/material_experiment_system.gd"
-      - "scripts/natural_resource_field.gd"
-      - "scripts/natural_resource.gd"
-      - "export_presets.cfg"
-      - "project.godot"
-      - ".github/workflows/gen28-android-apk.yml"
-      - "docs/SPRINT/GEN25_ANDROID_APK_BUILD_REQUEST.md"
+      - "docs/SPRINT/GEN29_ANDROID_APK_GATE.md"
   workflow_dispatch:
 
 permissions:
