@@ -855,16 +855,13 @@ func _build_navigation_region() -> void:
 	# Publish only the fully baked region. Registering an empty region first
 	# can advance the map iteration before the mesh is assigned, making a
 	# positive iteration ID an insufficient readiness signal.
-	region.navigation_mesh = navigation_mesh
-	# Pin the region to the exact World3D map used by Frank's NavigationAgent3D.
-	region.set_navigation_map(navigation_map)
 	region.add_to_group("gen28_navigation_region")
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
 	add_child(region)
-	# Re-activate after the complete region is attached so SceneTree/headless
-	# harnesses also schedule the first merged-map iteration.
-	NavigationServer3D.map_set_active(navigation_map, false)
-	NavigationServer3D.map_set_active(navigation_map, true)
+	# Publish the mesh after the region is registered. The readiness check below
+	# waits for the merged map to identify this region, not just its empty RID.
+	region.set_navigation_map(navigation_map)
+	region.navigation_mesh = navigation_mesh
 	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
 	var map_closest_point_owner := RID()
