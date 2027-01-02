@@ -5,6 +5,7 @@ const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.g
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
 const PROMPT_CONTEXT_SCRIPT = preload("res://scripts/frank_prompt_context.gd")
+const NAVIGATION_STEERING_SCRIPT = preload("res://scripts/autonomous_navigation_steering.gd")
 const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_provider.gd")
 const LANGUAGE_UNDERSTANDING_SCRIPT = preload("res://scripts/frank_language_understanding.gd")
 const GRAVITY := 9.8
@@ -43,6 +44,7 @@ var _food_retry_clock := 0.0
 var _rest_retry_clock := 0.0
 var _travel_watch_clock := 0.0
 var _travel_stuck_clock := 0.0
+var _travel_recovery_attempts := 0
 var _last_travel_position := Vector3.ZERO
 var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
@@ -81,10 +83,146 @@ var _object_carry_duration := 1.8
 var _held_object_was_frozen := false
 var _held_object_direction := Vector3.FORWARD
 var _held_object_start := Vector3.ZERO
+var _navigation_agent: NavigationAgent3D
+var _navigation_goal_active := false
+var _navigation_goal_position := Vector3.ZERO
+var _navigation_goal_target_id := 0
+var _navigation_direction := Vector3.ZERO
+var _last_action_cancel_reason := ""
+
+var _action_record: Dictionary = {}
+var _action_sequence := 0
+var _action_history: Array[Dictionary] = []
+
+func _action_family(action_state: String) -> String:
+	match action_state:
+		"seek_food", "collect_food", "eat":
+			return "food"
+		"seek_water", "collect_water", "drink":
+			return "water"
+		"seek_rest", "sleep", "rest":
+			return "rest"
+		"approach_object", "carry_object":
+			return "manipulate"
+		_:
+			return action_state
+
+func _action_timeout_for_state(action_state: String) -> float:
+	match action_state:
+		"seek_food", "seek_water", "seek_rest", "approach_object", "approach_player":
+			return 90.0
+		"collect_food", "collect_water", "eat", "drink", "sleep", "rest", "carry_object":
+			return 30.0
+		"explore":
+			return 120.0
+		_:
+			return 0.0
+
+func _sync_action_lifecycle() -> void:
+	var action_state := str(state)
+	var active := action_state not in ["idle", "dead", "unconscious"]
+	var live_target: Node3D = target if is_instance_valid(target) else null
+	var target_id := ""
+	var target_name := ""
+	if live_target != null:
+		target_name = str(live_target.name)
+		for property in live_target.get_property_list():
+			var property_name := str(property.get("name", ""))
+			if property_name in ["stable_id", "stable_object_id", "stable_resource_id"]:
+				target_id = str(live_target.get(property_name))
+				break
+	var family := _action_family(action_state)
+	if not active:
+		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
+			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
+			if terminal_result not in ["success", "failure", "interrupted", "cancelled"]:
+				terminal_result = "completed_unverified"
+			_action_record["status"] = terminal_result
+			_action_record["result"] = terminal_result
+			_action_record["phase"] = action_state
+			_action_record["cancel_reason"] = _last_action_cancel_reason if not _last_action_cancel_reason.is_empty() else str(_action_record.get("outcome_reason", ""))
+			_archive_action_record()
+		return
+	# A supported action keeps its identity while its phase or target is
+	# refined (for example seek_food -> collect_food -> eat). Only a new goal
+	# family or a terminal prior record starts a new action identity.
+	if _action_record.is_empty() or str(_action_record.get("status", "")) != "active" or str(_action_record.get("goal", "")) != family:
+		_archive_action_record()
+		_action_sequence += 1
+		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
+		_action_record = {
+			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+			"goal": family,
+			"phase": action_state,
+			"status": "active",
+			"result": "pending",
+			"started_at_unix": Time.get_unix_time_from_system(),
+			"started_at_ticks_msec": Time.get_ticks_msec(),
+			"elapsed_seconds": 0.0,
+			"timeout_seconds": _action_timeout_for_state(action_state),
+			"retry_budget": 3,
+			"retry_count": _travel_recovery_attempts,
+			"target_name": target_name,
+			"target_id": target_id,
+			"preconditions": {"target_required": target_required, "target_available": live_target != null, "actor_alive": survival_status == "alive"},
+			"cancel_reason": ""
+		}
+	else:
+		_action_record["phase"] = action_state
+		_action_record["target_name"] = target_name
+		_action_record["target_id"] = target_id
+		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
+		_action_record["retry_count"] = _travel_recovery_attempts
+		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
+
+func _archive_action_record() -> void:
+	if _action_record.is_empty() or str(_action_record.get("status", "")) == "active":
+		return
+	var action_id := str(_action_record.get("action_id", ""))
+	if action_id.is_empty():
+		return
+	for existing in _action_history:
+		if str(existing.get("action_id", "")) == action_id:
+			return
+	_action_history.append(_action_record.duplicate(true))
+	while _action_history.size() > 16:
+		_action_history.pop_front()
+
+func set_action_result(result: String, reason: String = "") -> bool:
+	if result not in ["success", "failure", "interrupted", "cancelled"]:
+		return false
+	_sync_action_lifecycle()
+	if _action_record.is_empty():
+		return false
+	_action_record["result"] = result
+	_action_record["outcome_reason"] = reason
+	if result in ["failure", "interrupted", "cancelled"]:
+		_action_record["status"] = result
+		_action_record["cancel_reason"] = reason
+		_archive_action_record()
+	return true
+
+func get_action_history() -> Array[Dictionary]:
+	return _action_history.duplicate(true)
+
+func get_action_record() -> Dictionary:
+	_sync_action_lifecycle()
+	return _action_record.duplicate(true)
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
 	add_to_group("frankenstein_resident")
+	_navigation_agent = NavigationAgent3D.new()
+	_navigation_agent.name = "NavigationAgent3D"
+	# Carved production obstacles can leave a small vertical voxel offset at the first waypoint; advance across that height-only gap instead of stalling with zero horizontal direction.
+	_navigation_agent.path_desired_distance = 0.6
+	# Action approach goals sit just outside an interactable collision footprint.
+	# A large target tolerance can mark that offset goal complete while Frank is
+	# still outside the authoritative interaction radius of the actual target.
+	_navigation_agent.target_desired_distance = 0.2
+	_navigation_agent.path_max_distance = 1.5
+	_navigation_agent.avoidance_enabled = false
+	add_child(_navigation_agent)
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
 	_cognitive_core = COGNITIVE_CORE_SCRIPT.new()
@@ -142,6 +280,7 @@ func _process(delta: float) -> void:
 	# Sanitize time once at the simulation boundary. Every clock, action timer,
 	# cognition update and movement decision must observe the same valid step.
 	delta = maxf(0.0, delta) if is_finite(delta) else 0.0
+	_sync_action_lifecycle()
 	if survival_status == "dead":
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -212,7 +351,9 @@ func _process(delta: float) -> void:
 	elif state == "carry_object":
 		_continue_object_carry(delta)
 	elif state == "seek_food":
-		if is_instance_valid(target):
+		# Pause during watchdog backoff without discarding the active survival
+		# action or its still-valid observed target.
+		if is_instance_valid(target) and _food_retry_clock <= 0.0:
 			_move_to_food()
 	elif state == "seek_water":
 		_move_to_resource_target("inland_pond", "collect_water")
@@ -221,12 +362,14 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
 			water_collected = bool(target.call("collect_fresh_water", self))
 		if water_collected:
+			set_action_result("success", "Fresh water collected into inventory.")
 			_cognitive_core.call("record_experience", "collect_water", "collect fresh water from an observed pond", "fresh water added to inventory", "success")
 			state = "drink"
 			_survival_action_clock = 0.0
 			say("I've collected fresh water. I can carry this and drink when I need it.")
 			_remember("I collected fresh water from the pond and stored it in my inventory.")
 		else:
+			set_action_result("failure", "The target did not provide collectable fresh water.")
 			target = null
 			state = "seek_water"
 			_water_retry_clock = 4.0
@@ -235,6 +378,7 @@ func _process(delta: float) -> void:
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
+				set_action_result("success", "Consumed carried fresh water and restored hydration.")
 				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
 				_cognitive_core.call("learn_causal_relation", "drink fresh water", "hydration restoration", "observed", 0.9)
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
@@ -244,6 +388,7 @@ func _process(delta: float) -> void:
 				say("That fresh water helped. I feel better.")
 				_remember("I drank fresh water from my inventory to restore hydration.")
 			else:
+				set_action_result("failure", "No carried water was available to drink.")
 				state = "idle"
 				target = null
 				_water_retry_clock = 2.0
@@ -256,6 +401,7 @@ func _process(delta: float) -> void:
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
+			set_action_result("success", "Sleep restored stamina.")
 			_knows_sleep_restores_stamina = true
 			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
 			_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
@@ -275,8 +421,13 @@ func _process(delta: float) -> void:
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
+				set_action_result("success", "Consumed %s and restored hunger." % food_item)
 				_remember("I used food from my inventory to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
+			if food_item.is_empty():
+				set_action_result("failure", "No edible food remained in inventory.")
+			elif not bool(_resources.call("has", food_item)):
+				set_action_result("failure", "The selected food was no longer available for consumption.")
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
 		_move_to_explore_target(delta)
@@ -284,6 +435,7 @@ func _process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
 		energy = minf(100.0, energy + SLEEP_RECOVERY)
+		set_action_result("success", "Rest restored stamina.")
 		state = "idle"
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
@@ -298,8 +450,88 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -0.1
+	_update_navigation_path()
 	move_and_slide()
 	_update_held_object_transform()
+
+func _navigation_map_is_ready() -> bool:
+	if _navigation_agent == null:
+		return false
+	var map := _navigation_agent.get_navigation_map()
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) <= 0:
+		return false
+	# The engine's default navigation map can be valid and synchronised while
+	# containing no NavigationRegion3D at all. Treat that empty map as unavailable
+	# so isolated fixtures/startup states retain the bounded local-steering fallback.
+	return not NavigationServer3D.map_get_regions(map).is_empty()
+
+func _clear_navigation_goal() -> void:
+	_navigation_goal_active = false
+	_navigation_goal_target_id = 0
+	_navigation_direction = Vector3.ZERO
+
+func _navigation_direction_to_target(destination: Node3D, stop_distance: float) -> Vector3:
+	if not is_instance_valid(destination):
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	var offset := destination.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= stop_distance + 0.001:
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	# Interactable pivots commonly sit inside the resource/object collision
+	# footprint. Route to a stable point on the reachable perimeter instead
+	# of asking NavigationAgent3D to enter the obstacle or reach its pivot.
+	# Keep the chosen approach side fixed for this target so the goal does not
+	# orbit around the object as Frank moves.
+	if not _navigation_map_is_ready():
+		_clear_navigation_goal()
+		return NAVIGATION_STEERING_SCRIPT.direction_to(self, destination, stop_distance)
+	var target_id := destination.get_instance_id()
+	if _navigation_goal_active and _navigation_goal_target_id == target_id:
+		return _navigation_direction
+	var approach_offset := -offset.normalized()
+	var approach_distance := minf(maxf(stop_distance * 0.78, 0.8), 1.6)
+	var approach_position := destination.global_position + approach_offset * approach_distance
+	return _navigation_direction_to_position(approach_position, target_id)
+
+func _navigation_direction_to_position(destination: Vector3, target_id: int = 0) -> Vector3:
+	if not _navigation_map_is_ready():
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	if not _navigation_goal_active or _navigation_goal_target_id != target_id or _navigation_goal_position.distance_to(destination) > 0.4:
+		_navigation_agent.target_position = destination
+		_navigation_goal_position = destination
+		_navigation_goal_target_id = target_id
+		_navigation_goal_active = true
+		_navigation_direction = Vector3.ZERO
+	return _navigation_direction
+
+func _update_navigation_path() -> void:
+	if not _navigation_goal_active or not _navigation_map_is_ready():
+		_navigation_direction = Vector3.ZERO
+		return
+	# Godot requires exactly one path-follow update per physics frame while
+	# active. Never call this after the agent reports navigation finished.
+	if _navigation_agent.is_navigation_finished():
+		# A navmesh endpoint can be valid while an interactable's pivot lies
+		# outside the baked walkable surface. Do not mistake that route endpoint
+		# for successful arrival: use the existing short-range, collision-aware
+		# steering only for the final approach to a live Node3D target.
+		if _navigation_goal_target_id != 0:
+			var live_target := instance_from_id(_navigation_goal_target_id) as Node3D
+			if is_instance_valid(live_target):
+				var remaining := live_target.global_position - global_position
+				remaining.y = 0.0
+				if remaining.length() > INTERACTION_DISTANCE + 0.05:
+					_navigation_direction = NAVIGATION_STEERING_SCRIPT.direction_to(self, live_target, INTERACTION_DISTANCE)
+					return
+		_navigation_direction = Vector3.ZERO
+		return
+	var next_path_position := _navigation_agent.get_next_path_position()
+	var offset := next_path_position - global_position
+	offset.y = 0.0
+	_navigation_direction = offset.normalized() if offset.length_squared() > 0.0025 else Vector3.ZERO
 
 func _scan_world() -> void:
 	var seen := 0
@@ -336,7 +568,7 @@ func _choose_goal() -> void:
 	var priorities: Array[Dictionary] = []
 	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
 		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.27)})
-	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
+	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0 or state == "seek_food"):
 		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.22)})
 	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.20)})
@@ -461,6 +693,8 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 			nearest_distance = distance
 			nearest = candidate
 	if nearest == null:
+		if arrival_state == "collect_water":
+			set_action_result("failure", "No observed available freshwater target could be reached.")
 		state = "idle"
 		if arrival_state == "collect_water":
 			_water_retry_clock = 4.0
@@ -470,6 +704,7 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	var offset := nearest.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		target = nearest
@@ -482,10 +717,11 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 		return
 	# Keep the survival intent explicit while travelling; arrival changes it to the interaction action.
 	state = "seek_water" if arrival_state == "collect_water" else ("seek_rest" if arrival_state == "sleep" else arrival_state)
-	var direction := offset.normalized()
+	var direction: Vector3 = _navigation_direction_to_target(nearest, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _try_autonomous_material_experiment() -> bool:
 	for stick in get_tree().get_nodes_in_group("natural_resources"):
@@ -529,18 +765,22 @@ func find_nearest_manipulable_object(max_distance: float = 10.0) -> RigidBody3D:
 
 func _move_to_manipulable_object() -> void:
 	if not is_instance_valid(target) or not target is RigidBody3D:
+		set_action_result("failure", "The selected physical object disappeared before approach.")
+		_clear_navigation_goal()
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
 		return
 	var body := target as RigidBody3D
 	if not body.has_method("get_world_affordances"):
+		set_action_result("failure", "The selected object does not expose supported manipulation affordances.")
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
 		return
 	var affordances: Dictionary = body.call("get_world_affordances", self)
 	if not bool(affordances.get("can_pick_up", false)) or body.freeze:
+		set_action_result("failure", "The selected object is no longer available for pickup.")
 		target = null
 		state = "idle"
 		_object_interest_cooldown = 5.0
@@ -548,14 +788,20 @@ func _move_to_manipulable_object() -> void:
 	var offset := body.global_position - global_position
 	offset.y = 0.0
 	if offset.length() <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
-		_begin_object_carry(body)
+		if not _begin_object_carry(body):
+			set_action_result("failure", "The selected object rejected the pickup preconditions.")
+			target = null
+			state = "idle"
+			_object_interest_cooldown = 5.0
 		return
-	var direction := offset.normalized()
+	var direction: Vector3 = _navigation_direction_to_target(body, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED * 0.7
 	velocity.z = direction.z * MOVE_SPEED * 0.7
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _begin_object_carry(body: RigidBody3D) -> bool:
 	if not is_instance_valid(body) or not body.has_method("can_be_manipulated_by"):
@@ -590,6 +836,7 @@ func _update_held_object_transform() -> void:
 
 func _continue_object_carry(delta: float) -> void:
 	if not is_instance_valid(held_body):
+		set_action_result("failure", "The carried object disappeared before it could be released.")
 		held_body = null
 		target = null
 		state = "idle"
@@ -616,6 +863,8 @@ func release_held_object(remember_result: bool = true) -> bool:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("save_object"):
 		world_state_manager.call("save_object", body)
+	if remember_result:
+		set_action_result("success", "Moved and safely released the carried %s object." % material)
 	held_body = null
 	target = null
 	state = "idle"
@@ -629,38 +878,77 @@ func release_held_object(remember_result: bool = true) -> bool:
 	return true
 
 func _update_travel_watchdog(delta: float) -> void:
-	if state not in ["seek_food", "seek_water", "seek_rest"]:
+	var monitored_states := ["seek_food", "seek_water", "seek_rest", "approach_object", "approach_player", "explore"]
+	if state not in monitored_states:
 		_travel_watch_clock = 0.0
 		_travel_stuck_clock = 0.0
+		_travel_recovery_attempts = 0
 		_last_travel_position = global_position
 		return
 	_travel_watch_clock += delta
 	if _travel_watch_clock < 2.0:
 		return
 	_travel_watch_clock = 0.0
-	if global_position.distance_to(_last_travel_position) < 0.25:
+	# Measure real horizontal displacement. Small animation/vertical changes
+	# must not disguise a blocked route.
+	var previous_position := Vector2(_last_travel_position.x, _last_travel_position.z)
+	var current_position := Vector2(global_position.x, global_position.z)
+	if current_position.distance_to(previous_position) < 0.25:
 		_travel_stuck_clock += 2.0
 	else:
 		_travel_stuck_clock = 0.0
+		_travel_recovery_attempts = 0
 	_last_travel_position = global_position
 	if _travel_stuck_clock < 4.0:
 		return
+	if _travel_recovery_attempts < 1:
+		# One bounded re-path attempt: preserve the action/target, invalidate the
+		# cached route, and let the next action update submit the same live goal.
+		_travel_recovery_attempts += 1
+		_clear_navigation_goal()
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_travel_watch_clock = 0.0
+		_travel_stuck_clock = 0.0
+		_last_travel_position = global_position
+		print("GEN28 NAVIGATION: bounded_repath state=%s attempt=%d" % [state, _travel_recovery_attempts])
+		return
 	var failed_state := state
+	_clear_navigation_goal()
+	_travel_watch_clock = 0.0
+	_travel_stuck_clock = 0.0
+	_travel_recovery_attempts = 0
+	if failed_state == "seek_food" and is_instance_valid(target):
+		# Do not convert an observed food need into exploration after one failed
+		# recovery cycle. Preserve the target and retry after a short backoff.
+		_food_retry_clock = 2.0
+		velocity.x = 0.0
+		velocity.z = 0.0
+		say("That route is difficult. I'll pause and try reaching the same food again.")
+		return
+	set_action_result("failure", "Navigation made no progress after the bounded re-path recovery for %s." % failed_state)
 	state = "idle"
 	target = null
-	_travel_stuck_clock = 0.0
-	if failed_state == "seek_food":
-		_food_retry_clock = 8.0
-	elif failed_state == "seek_water":
-		_water_retry_clock = 8.0
-	else:
-		_rest_retry_clock = 8.0
-	_cognitive_core.call("record_experience", failed_state, "reach the selected resource", "travel watchdog detected no progress", "failure")
-	say("I can't reach that place right now. I'll reconsider what to do.")
+	match failed_state:
+		"seek_food":
+			_food_retry_clock = 8.0
+		"seek_water":
+			_water_retry_clock = 8.0
+		"seek_rest":
+			_rest_retry_clock = 8.0
+		"approach_object":
+			_object_interest_cooldown = 8.0
+		"approach_player":
+			_social_intro_clock = maxf(_social_intro_clock, 4.0)
+		"explore":
+			_explore_clock = maxf(_explore_clock, 3.0)
+	_cognitive_core.call("record_experience", failed_state, "make navigation progress toward the active goal", "travel watchdog detected no horizontal progress for four seconds", "failure")
+	say("I'm blocked from reaching that place. I'll try a different task for now.")
 
 func _pass_out(reason: String) -> void:
 	if survival_status != "alive":
 		return
+	_clear_navigation_goal()
 	survival_status = "unconscious"
 	state = "unconscious"
 	_passout_clock = PASSOUT_DURATION
@@ -699,34 +987,43 @@ func _select_food() -> void:
 			best_distance = distance
 			target = candidate
 	if target == null:
+		set_action_result("failure", "No observed available food target satisfies the collection preconditions.")
 		state = "idle"
 		_food_retry_clock = 5.0
 
 func _move_to_food() -> void:
 	if not is_instance_valid(target):
+		set_action_result("failure", "The selected food target disappeared during approach.")
+		target = null
 		state = "seek_food"
+		_food_retry_clock = 2.0
 		return
 	var offset := target.global_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
 	if distance <= INTERACTION_DISTANCE:
+		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
 		state = "collect_food"
 		return
-	var direction := offset / maxf(distance, 0.001)
+	var direction: Vector3 = _navigation_direction_to_target(target, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _collect_food_target() -> void:
 	if not is_instance_valid(target):
+		set_action_result("failure", "Food target disappeared before collection.")
 		state = "seek_food"
 		return
 	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
+		set_action_result("failure", "Food target was unavailable or collection was rejected.")
 		target = null
 		state = "seek_food"
 		return
+	set_action_result("success", "Fruit was collected.")
 	_remember("I found a fruit tree and collected fruit.")
 	state = "eat"
 	_eat_clock = 0.0
@@ -736,30 +1033,36 @@ func _move_to_explore_target(delta: float) -> void:
 	var offset := _explore_target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.8:
+		_clear_navigation_goal()
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
+		set_action_result("success", "Exploration destination reached.")
 		state = "idle"
 		curiosity = maxf(0.0, curiosity - 12.0)
 		_remember("I explored a nearby part of the island.")
 		return
-	var direction := offset.normalized()
+	var direction := _navigation_direction_to_position(_explore_target)
 	velocity.x = direction.x * MOVE_SPEED * 0.65
 	velocity.z = direction.z * MOVE_SPEED * 0.65
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _move_toward_player() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
+		set_action_result("failure", "Player target no longer exists.")
 		state = "idle"
 		return
 	var offset := player.global_position - global_position
 	offset.y = 0.0
 	if offset.length() > 18.0:
+		set_action_result("failure", "Player moved outside the approach range.")
 		state = "idle"
 		return
 	if offset.length() <= 2.6:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		set_action_result("success", "Reached the player and completed the approach.")
 		state = "idle"
 		if player_name.is_empty() and not _asked_player_name:
 			_asked_player_name = true

@@ -15,6 +15,7 @@ var _language_provider: RefCounted
 var _chat_request_id := 0
 var _active_chat_request := -1
 var activity_label: Label
+var activity_detail_label: Label
 var needs_label: Label
 var _hud_refresh_clock := 0.0
 
@@ -65,7 +66,7 @@ func setup(player: Node) -> void:
 	activity_panel.offset_left = 12.0
 	activity_panel.offset_top = 12.0
 	activity_panel.offset_right = 222.0
-	activity_panel.offset_bottom = 82.0
+	activity_panel.offset_bottom = 100.0
 	root.add_child(activity_panel)
 	var activity_column := VBoxContainer.new()
 	activity_column.name = "ActivityColumn"
@@ -75,6 +76,12 @@ func setup(player: Node) -> void:
 	activity_label.text = "Loading…"
 	activity_label.add_theme_font_size_override("font_size", 14)
 	activity_column.add_child(activity_label)
+	activity_detail_label = Label.new()
+	activity_detail_label.name = "FrankActionDetailLabel"
+	activity_detail_label.text = ""
+	activity_detail_label.add_theme_font_size_override("font_size", 10)
+	activity_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	activity_column.add_child(activity_detail_label)
 	needs_label = Label.new()
 	needs_label.name = "FrankNeedsLabel"
 	needs_label.text = "Needs: loading"
@@ -87,7 +94,7 @@ func setup(player: Node) -> void:
 	survival_status.text = "WOOD 0   RAW FISH 0   COOKED 0"
 	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	survival_status.offset_left = 12.0
-	survival_status.offset_top = 88.0
+	survival_status.offset_top = 106.0
 	survival_status.offset_right = 222.0
 	survival_status.offset_bottom = 114.0
 	survival_status.add_theme_font_size_override("font_size", 12)
@@ -161,6 +168,19 @@ func _update_frank_status() -> void:
 		var fallback_labels := {"explore": "Exploring", "eat": "Eating", "drink": "Drinking", "sleep": "Sleeping", "rest": "Resting", "collect_food": "Gathering food", "collect_water": "Collecting water", "approach_object": "Inspecting a resource", "approach_player": "Approaching you", "carry_object": "Moving an object", "seek_food": "Searching for food", "seek_water": "Searching for water", "seek_rest": "Finding a place to rest"}
 		activity = str(fallback_labels.get(current_state, "Activity unavailable"))
 	activity_label.text = activity
+	if activity_detail_label != null:
+		if frank.has_method("get_action_record"):
+			var action_record: Dictionary = frank.call("get_action_record")
+			if not action_record.is_empty():
+				var phase := str(action_record.get("phase", current_state))
+				var target_name := str(action_record.get("target_name", ""))
+				var result := str(action_record.get("result", "pending"))
+				var cancel_reason := str(action_record.get("cancel_reason", ""))
+				activity_detail_label.text = "Phase: %s%s · %s%s" % [phase, " · " + target_name if not target_name.is_empty() else "", result, " · " + cancel_reason if not cancel_reason.is_empty() else ""]
+			else:
+				activity_detail_label.text = "Action: idle"
+		else:
+			activity_detail_label.text = ""
 	var hunger := int(round(float(frank.get("hunger"))))
 	var thirst := int(round(float(frank.get("hydration"))))
 	var energy := int(round(float(frank.get("energy"))))

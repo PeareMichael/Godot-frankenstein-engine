@@ -35,6 +35,8 @@ const SHELTER_POST_HEIGHT := 2.5
 
 var _material_cache: Dictionary = {}
 var _player: CharacterBody3D
+var _navigation_terrain_faces := PackedVector3Array()
+var _navigation_source_transform := Transform3D.IDENTITY
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
@@ -60,13 +62,6 @@ func _ready() -> void:
 	player.add_child(resources)
 	add_child(player)
 	_player = player
-	_add_first_resident()
-	var gen26_persistence := Node.new()
-	gen26_persistence.name = "Gen26WorldPersistence"
-	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
-	add_child(gen26_persistence)
-	gen26_persistence.add_to_group("gen26_world_persistence")
-	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)
@@ -83,6 +78,21 @@ func _ready() -> void:
 	_build_surface_life()
 	_build_gen23_ground_cover()
 	_build_pond()
+	var navigation_ready := await _build_navigation_region()
+	if not navigation_ready:
+		push_error("GEN28 NAVIGATION: world startup stopped before creating autonomous agents because the native map was not ready")
+		return
+	# Register NavigationAgent3D only after its populated world map is queryable.
+	# Agents created against an empty/unpublished map can race region publication
+	# during SceneTree-driven startup and leave inherited autonomous actions idle.
+	_add_first_resident()
+	if not is_in_group("gen28_production_navigation_test"):
+		var gen26_persistence := Node.new()
+		gen26_persistence.name = "Gen26WorldPersistence"
+		gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
+		add_child(gen26_persistence)
+		gen26_persistence.add_to_group("gen26_world_persistence")
+		gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
@@ -151,6 +161,10 @@ func _build_island() -> void:
 	var island := StaticBody3D.new()
 	island.name = "IslandTerrain"
 	island.add_to_group("island")
+	# Only the terrain and its coastal cliff mesh are navigation source geometry.
+	# Excluding trees, resource props and elevated collider tops prevents the
+	# runtime bake from creating disconnected walkable islands above the ground.
+	island.add_to_group("gen28_navigation_source_group")
 	var vertices := PackedVector3Array()
 	vertices.append(Vector3(0.0, _terrain_height(Vector2.ZERO), 0.0))
 	for ring in range(1, TERRAIN_RINGS + 1):
@@ -177,6 +191,8 @@ func _build_island() -> void:
 			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[b], vertices[c])
 			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[c], vertices[d])
 	surface_tool.generate_normals()
+	_navigation_terrain_faces = faces
+	_navigation_source_transform = island.transform
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "ProceduralIslandMesh"
 	mesh_instance.mesh = surface_tool.commit()
@@ -563,6 +579,7 @@ func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 		for z_side in [-1.35, 1.35]:
 			var post_body := StaticBody3D.new()
 			post_body.name = "ShelterPost"
+			post_body.add_to_group("gen28_navigation_obstacle_group")
 			post_body.position = Vector3(x_side, SHELTER_POST_HEIGHT * 0.5, z_side)
 			var post_mesh := MeshInstance3D.new()
 			var post_shape_mesh := CylinderMesh.new()
@@ -586,6 +603,7 @@ func _build_camp_shelter(parent: Node, point: Vector2) -> void:
 func _add_camp_box(parent: Node, object_name: String, point: Vector3, dimensions: Vector3, material: Material, object_rotation: Vector3 = Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = object_name
+	body.add_to_group("gen28_navigation_obstacle_group")
 	body.position = point
 	body.rotation = object_rotation
 	var mesh := MeshInstance3D.new()
@@ -606,6 +624,7 @@ func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
 	var roll := StaticBody3D.new()
 	roll.name = "CampBedroll"
 	roll.add_to_group("frank_rest_spot")
+	roll.add_to_group("gen28_navigation_obstacle_group")
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.7, 0.18, 0.9)
 	var visual := MeshInstance3D.new()
@@ -623,6 +642,7 @@ func _add_camp_bedroll(parent: Node, point: Vector2) -> void:
 func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
 	var seat := StaticBody3D.new()
 	seat.name = "CampLogSeat"
+	seat.add_to_group("gen28_navigation_obstacle_group")
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.19
 	mesh.bottom_radius = 0.22
@@ -646,6 +666,7 @@ func _add_camp_log_seat(parent: Node, point: Vector2, rotation: float) -> void:
 func _add_camp_storage(parent: Node, point: Vector2) -> void:
 	var storage := StaticBody3D.new()
 	storage.name = "CampStorage"
+	storage.add_to_group("gen28_navigation_obstacle_group")
 	storage.position = Vector3(point.x, _terrain_height(point) + 0.40, point.y)
 	var crate := MeshInstance3D.new()
 	crate.name = "StorageCrateMesh"
@@ -723,6 +744,7 @@ func _new_interactable(kind: String, object_id: String, point: Vector2, parent: 
 	body.set("interaction_kind", kind)
 	body.name = object_id
 	body.add_to_group("survival_interactables")
+	body.add_to_group("gen28_navigation_obstacle_group")
 	body.position = Vector3(point.x, _terrain_height(point), point.y)
 	var collision := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
@@ -793,3 +815,135 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 		var ground_cover := get_node_or_null("Gen23GraphicsFoundation/Gen23BatchedGroundCover") as MultiMeshInstance3D
 		var ground_cover_instances := ground_cover.multimesh.visible_instance_count if ground_cover != null and ground_cover.multimesh != null else 0
 		print("GEN23 GRAPHICS: renderer=gl_compatibility scene_nodes=%d decorative_tree_nodes=%d batched_ground_cover_instances=%d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group("decorative_tree").size(), ground_cover_instances])
+
+
+func _append_navigation_obstacle(source_geometry: NavigationMeshSourceGeometryData3D, body: Node) -> int:
+	var added := 0
+	for node in body.find_children("*", "CollisionShape3D", true, false):
+		var collision := node as CollisionShape3D
+		if collision == null or collision.shape == null:
+			continue
+		var outline := PackedVector3Array()
+		var elevation := collision.global_position.y
+		var height := 0.0
+		if collision.shape is SphereShape3D:
+			var sphere := collision.shape as SphereShape3D
+			var radius := sphere.radius
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = radius * 2.0 * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is CylinderShape3D:
+			var cylinder := collision.shape as CylinderShape3D
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * cylinder.radius, 0.0, sin(angle) * cylinder.radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = cylinder.height * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is CapsuleShape3D:
+			var capsule := collision.shape as CapsuleShape3D
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * capsule.radius, 0.0, sin(angle) * capsule.radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = capsule.height * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is BoxShape3D:
+			var box := collision.shape as BoxShape3D
+			var half := box.size * 0.5
+			var corners: Array[Vector3] = [Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z), Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z)]
+			for corner in corners:
+				var point: Vector3 = collision.global_transform * corner
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = box.size.y * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		if outline.size() >= 3 and height > 0.1:
+			# Non-carved projected obstructions receive the navmesh agent-radius
+			# offset, preserving clearance around the real collision footprint.
+			source_geometry.add_projected_obstruction(outline, elevation, height + 0.1, false)
+			added += 1
+	return added
+
+func _build_navigation_region() -> bool:
+	# Bake once from the island's existing static collision geometry. Runtime
+	# movement remains owned by CharacterBody3D; the navmesh only supplies routes.
+	var region := NavigationRegion3D.new()
+	region.name = "Gen28WorldNavigation"
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.agent_height = 1.8
+	navigation_mesh.agent_radius = 0.5
+	navigation_mesh.agent_max_climb = 0.4
+	navigation_mesh.agent_max_slope = 42.0
+	navigation_mesh.cell_size = 0.5
+	navigation_mesh.cell_height = 0.25
+	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
+	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_BOTH
+	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	navigation_mesh.geometry_source_group_name = "gen28_navigation_source_group"
+	# NavigationServer map voxel dimensions must match every region mesh.
+	# Configure the world map before registering this region.
+	# SceneTree-driven headless validation can leave the global NavigationServer inactive.
+	# Autonomous navigation is a core world capability, so explicitly enable it before map setup.
+	NavigationServer3D.set_active(true)
+	var navigation_map := get_world_3d().get_navigation_map()
+	NavigationServer3D.map_set_active(navigation_map, true)
+	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
+	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
+	# This map is populated once at startup. Synchronous iteration ensures the
+	# first published map includes the complete baked region before Frank queries it.
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
+	# Parse from the actual world root, not the NavigationRegion child. The
+	# region's convenience bake uses its own node hierarchy and would miss the
+	# procedurally-created island geometry in this runtime-built scene.
+	var source_geometry := NavigationMeshSourceGeometryData3D.new()
+	# Feed the exact procedural walkable terrain triangles directly. The
+	# add_faces() API requires clockwise input; terrain collision faces are
+	# upward-wound, so reverse each triangle for the navigation source.
+	var navigation_faces := PackedVector3Array()
+	for face_index in range(0, _navigation_terrain_faces.size(), 3):
+		navigation_faces.append(_navigation_terrain_faces[face_index])
+		navigation_faces.append(_navigation_terrain_faces[face_index + 2])
+		navigation_faces.append(_navigation_terrain_faces[face_index + 1])
+	source_geometry.add_faces(navigation_faces, _navigation_source_transform)
+	var navigation_obstacle_count := 0
+	for obstacle_body in get_tree().get_nodes_in_group("gen28_navigation_obstacle_group"):
+		if is_instance_valid(obstacle_body):
+			navigation_obstacle_count += _append_navigation_obstacle(source_geometry, obstacle_body)
+	if not source_geometry.has_data():
+		push_error("GEN28 NAVIGATION: procedural island source returned no terrain faces")
+		return false
+	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
+	if navigation_mesh.get_polygon_count() == 0:
+		push_error("GEN28 NAVIGATION: bake completed without walkable polygons")
+		return false
+	# Publish only the fully baked region. Registering an empty region first
+	# can advance the map iteration before the mesh is assigned, making a
+	# positive iteration ID an insufficient readiness signal.
+	region.add_to_group("gen28_navigation_region")
+	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
+	region.navigation_mesh = navigation_mesh
+	region.set_navigation_map(navigation_map)
+	add_child(region)
+	var map_iteration := map_iteration_before_registration
+	var region_iteration := 0
+	var map_closest_point_owner := RID()
+	for _frame in range(120):
+		await get_tree().physics_frame
+		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
+		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
+		if map_iteration > 0 and region_iteration > 0:
+			map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(region.get_navigation_map(), _player.global_position)
+			if map_closest_point_owner == region.get_rid():
+				break
+	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
+		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s active_maps=%d map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), NavigationServer3D.get_process_info(NavigationServer3D.INFO_ACTIVE_MAPS), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
+		return false
+	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d obstacles=%d map_iteration=%d" % [
+		int(source_geometry.get_vertices().size() / 3),
+		navigation_mesh.get_polygon_count(), navigation_obstacle_count,
+		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
+	])
+	return true

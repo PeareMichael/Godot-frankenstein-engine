@@ -22,6 +22,8 @@ on:
       - feature/gen25-consolidated-working-baseline
       - feature/gen26-persistent-world
       - feature/gen27-simulation-correctness
+      - feature/gen28-autonomous-navigation-action-reliability
+      - feature/gen28-autonomous-navigation-action-reliability
   pull_request:
     paths:
       - "project.godot"
@@ -56,12 +58,13 @@ jobs:
       - name: Run main scene smoke test
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5 2>&1 | tee /tmp/main-scene.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 240 2>&1 | tee /tmp/main-scene.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/main-scene.log; then
             echo "Main scene emitted a runtime error."
             exit 1
           fi
           grep -q "GEN10 WORLD:" /tmp/main-scene.log
+          grep -Eq "GEN28 NAVIGATION: bake_complete source_vertices=[1-9][0-9]* polygons=[1-9][0-9]* obstacles=[1-9][0-9]* map_iteration=[1-9][0-9]*" /tmp/main-scene.log
 
       - name: Verify FRANKENSTEIN, island, rig, controls and interactions
         run: |
@@ -178,6 +181,26 @@ jobs:
           fi
           grep -q "PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection" /tmp/gen26-persistence.log
 
+      - name: Verify Gen28 canonical action outcomes and lifecycle history
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_action_lifecycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen28-action-lifecycle.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-action-lifecycle.log; then
+            echo "Gen28 canonical action lifecycle test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 canonical action identity, phase, preconditions, explicit success/failure, interruption and bounded history" /tmp/gen28-action-lifecycle.log
+
+      - name: Verify Gen28 supported-action outcome matrix
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_supported_action_outcome_matrix_test.gd --quit-after 240 2>&1 | tee /tmp/gen28-supported-action-outcomes.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-supported-action-outcomes.log; then
+            echo "Gen28 supported-action outcome matrix emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 supported-action outcome matrix: 39 phase/outcome cases" /tmp/gen28-supported-action-outcomes.log
+
       - name: Verify Gen 26 portrait mobile HUD
         run: |
           set -o pipefail
@@ -218,12 +241,46 @@ jobs:
           fi
           grep -q "PASS: Gen27 terminal survival, no resurrection, unconscious countdown and recovery grace-period boundaries" /tmp/gen27-survival-status.log
 
+      - name: Verify Gen 28 native navigation obstacle traversal
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_navigation_agent_test.gd --quit-after 1200 2>&1 | tee /tmp/gen28-navigation-agent.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-navigation-agent.log; then
+            echo "Gen 28 native navigation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 native NavigationAgent3D map sync, multi-waypoint obstacle detour, physics-owned movement and target arrival" /tmp/gen28-navigation-agent.log
+
+      - name: Verify Gen28 production-world obstacle routing
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_production_navigation_test.gd --quit-after 2400 2>&1 | tee /tmp/gen28-production-navigation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-production-navigation.log; then
+            echo "Gen28 production-world navigation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 production-world navigation carving routes around real interactable collision geometry" /tmp/gen28-production-navigation.log
+
+      - name: Verify Gen28 local steering fallback and blocked-corridor safety
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_navigation_steering_test.gd --quit-after 120 2>&1 | tee /tmp/gen28-navigation-steering.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-navigation-steering.log; then
+            echo "Gen28 local steering fallback test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 collision-aware direct steering, deterministic obstacle detour, blocked-corridor stop and invalid-target safety" /tmp/gen28-navigation-steering.log
+
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_write_test.gd 2>&1 | tee /tmp/gen26-process-write.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_write_test.gd --quit-after 120 2>&1 | tee /tmp/gen26-process-write.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-process-write.log; then
+            echo "Gen26 process-restart writer emitted an error."
+            exit 1
+          fi
           grep -q "PASS: Gen26 process-restart writer committed actor/world state" /tmp/gen26-process-write.log
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_read_test.gd 2>&1 | tee /tmp/gen26-process-read.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_read_test.gd --quit-after 120 2>&1 | tee /tmp/gen26-process-read.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-process-read.log; then
             echo "Gen26 process-restart reader emitted an error."
             exit 1

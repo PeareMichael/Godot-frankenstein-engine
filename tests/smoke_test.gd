@@ -114,9 +114,12 @@ func _run() -> void:
 	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) > 0, "Fruit stock must be observable")
 	var pond := world.get_node_or_null("InlandPond")
 	assert(pond != null and pond.is_in_group("inland_pond"), "Functional inland pond must exist")
+	assert(get_nodes_in_group("inland_pond").size() == 1, "World startup must create exactly one functional inland pond")
 	assert(pond.call("get_observation", player).get("fish_stock", 0) > 0, "Pond fish stock must be observable")
 	var resident := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
 	assert(resident != null and resident.is_in_group("autonomous_ai") and get_nodes_in_group("autonomous_ai").size() == 1, "Exactly one autonomous resident must spawn")
+	var resident_navigation := resident.get("_navigation_agent") as NavigationAgent3D
+	assert(resident_navigation != null and resident_navigation.target_desired_distance <= 0.25, "Native navigation arrival tolerance must be tighter than the interaction approach margin")
 	assert(resident.get_node_or_null("CameraPivot") == null and resident.get_node_or_null("TouchRoot") == null, "AI must not inherit player camera or touch HUD")
 	assert(resident.get_node_or_null("ActorResources") != null, "AI must have its own actor inventory")
 	var frank_resources := resident.get_node("ActorResources")
@@ -152,8 +155,8 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=28") and export_config.contains("version/name=\"0.27.0\""), "Gen 27 Android package metadata must match the new installable build")
-	assert(export_config.contains("export_path=\"build/android/Gen27-Godot-Frankenstein-Engine.apk\""), "Gen 27 export path must use the current generation artifact name")
+	assert(export_config.contains("version/code=29") and export_config.contains("version/name=\"0.28.0\""), "Gen 28 Android package metadata must match the new installable build")
+	assert(export_config.contains("export_path=\"build/android/Gen28-Godot-Frankenstein-Engine.apk\""), "Gen 28 export path must use the current generation artifact name")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
@@ -337,6 +340,21 @@ func _run() -> void:
 	while (int(fruit_tree.get("fruit_stock")) > initial_fruit_stock - 1 or resident.hunger <= 42.0) and ai_waited < 22.0:
 		await create_timer(0.5).timeout
 		ai_waited += 0.5
+	var food_target := resident.get("target") as Node3D
+	var food_agent := resident.get("_navigation_agent") as NavigationAgent3D
+	var food_path: PackedVector3Array = food_agent.get_current_navigation_path() if is_instance_valid(food_agent) else PackedVector3Array()
+	print("GEN28 FOOD DIAGNOSTIC: state=%s hunger=%.2f fruit_stock=%d/%d resident_pos=%s target_valid=%s target_pos=%s target_distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s nav_target=%s nav_next=%s nav_path_index=%d nav_path=%s" % [
+		str(resident.get("state")), float(resident.get("hunger")), int(fruit_tree.get("fruit_stock")), initial_fruit_stock,
+		str(resident.global_position), str(is_instance_valid(food_target)), str(food_target.global_position) if is_instance_valid(food_target) else "none",
+		resident.global_position.distance_to(food_target.global_position) if is_instance_valid(food_target) else -1.0,
+		str(resident.velocity), str(bool(resident.get("_navigation_goal_active"))),
+		str(food_agent.is_navigation_finished()) if is_instance_valid(food_agent) else "no_agent",
+		str(resident.get("_navigation_direction")),
+		str(food_agent.target_position) if is_instance_valid(food_agent) else "none",
+		str(food_agent.get_next_path_position()) if is_instance_valid(food_agent) and not food_agent.is_navigation_finished() else "none",
+		food_agent.get_current_navigation_path_index() if is_instance_valid(food_agent) else -1,
+		str(food_path)
+	])
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
 	var fruit_collection_player_position := player.global_position
@@ -410,8 +428,10 @@ func _run() -> void:
 	resident.set("_travel_stuck_clock", 0.0)
 	resident.call("_update_travel_watchdog", 2.1)
 	resident.call("_update_travel_watchdog", 2.1)
+	assert(resident.get("state") == "seek_water" and int(resident.get("_travel_recovery_attempts")) == 1, "First stuck detection must perform one bounded re-path while preserving the active water action")
 	resident.call("_update_travel_watchdog", 2.1)
-	assert(resident.get("state") == "idle" and float(resident.get("_water_retry_clock")) >= 8.0, "Frank must abandon a stalled journey, reset his target and retry after a cooldown")
+	resident.call("_update_travel_watchdog", 2.1)
+	assert(resident.get("state") == "idle" and float(resident.get("_water_retry_clock")) >= 8.0, "Frank must abandon a still-stalled journey after its bounded re-path, reset its target and retry after a cooldown")
 	resident.set("energy", 90.0)
 	resident.set("hunger", 30.0)
 	resident.set("hydration", 20.0)
@@ -497,7 +517,21 @@ func _run() -> void:
 	resident.set("target", test_object)
 	resident.set("state", "approach_object")
 	resident.call("_move_to_manipulable_object")
-	assert(resident.get("state") == "approach_object" and Vector2(resident.velocity.x, resident.velocity.z).length() > 0.0, "Frank must independently approach a selected object from outside pickup range")
+	# Native NavigationAgent3D publishes its first route direction from the
+	# physics-step path update; allow the queued goal to synchronise before
+	# asserting movement rather than expecting synchronous local-steering output.
+	await physics_frame
+	await physics_frame
+	resident.call("_move_to_manipulable_object")
+	print("GEN28 OBJECT DIAGNOSTIC: state=%s distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s nav_target=%s nav_path=%s" % [
+		str(resident.get("state")), resident.global_position.distance_to(test_object.global_position), str(resident.velocity),
+		str(bool(resident.get("_navigation_goal_active"))),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).is_navigation_finished()),
+		str(resident.get("_navigation_direction")),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).target_position),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).get_current_navigation_path())
+	])
+	assert(resident.get("state") == "approach_object" and Vector2(resident.velocity.x, resident.velocity.z).length() > 0.0, "Frank must independently approach a selected object from outside pickup range after the native path update")
 	resident.global_position = test_object.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(resident.call("_begin_object_carry", test_object), "Frank must be able to pick up a valid nearby physical object")
 	assert(resident.get("held_body") == test_object and test_object.freeze, "Picking up an object must attach it to Frank's physical carry state")

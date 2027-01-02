@@ -68,6 +68,7 @@ func _create_resource(resource_id: String, kind: String, point: Vector2, resourc
 	body.mass = resource_mass
 	body.position = Vector3(point.x, ground_height + (0.55 if kind == "wood" else 0.35), point.y)
 	body.add_to_group("gen19_natural_resources")
+	body.add_to_group("gen28_navigation_obstacle_group")
 	body.add_to_group("grabbable")
 
 	var mesh_instance := MeshInstance3D.new()

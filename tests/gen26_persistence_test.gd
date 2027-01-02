@@ -11,7 +11,10 @@ class FakeWorldStateManager extends Node:
 		_object_states[object_id] = {"position": body.position, "rotation": body.rotation}
 		return true
 
-class FakeResident extends Node3D:
+class FakeTarget extends Node3D:
+	var stable_id := "gen28_target_a"
+
+class FakeResident extends CharacterBody3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
 	var survival_status := "alive"
@@ -39,7 +42,40 @@ class FakeResident extends Node3D:
 	var _survival_action_clock := 0.0
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
+	var _travel_recovery_attempts := 0
+	var _last_action_cancel_reason := ""
+	var _action_record: Dictionary = {}
+	var _action_sequence := 0
+
+	func _sync_action_lifecycle() -> void:
+		if state in ["idle", "dead", "unconscious"]:
+			return
+		if _action_record.is_empty() or str(_action_record.get("phase", "")) != state:
+			_action_sequence += 1
+			var goal := "water" if state in ["seek_water", "collect_water", "drink"] else state
+			_action_record = {
+				"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+				"goal": goal,
+				"phase": state,
+				"status": "active",
+				"result": "pending",
+				"started_at_unix": 1.0,
+				"timeout_seconds": 90.0,
+				"retry_budget": 3,
+				"target_name": target.name if is_instance_valid(target) else "",
+				"target_id": target.stable_id if is_instance_valid(target) else "",
+				"preconditions": {"target_required": true, "target_available": is_instance_valid(target), "actor_alive": true},
+				"cancel_reason": ""
+			}
+	var _navigation_goal_active := false
+	var _navigation_goal_target_id := 0
+	var _navigation_direction := Vector3.ZERO
 	var target: Node3D = null
+
+	func _clear_navigation_goal() -> void:
+		_navigation_goal_active = false
+		_navigation_goal_target_id = 0
+		_navigation_direction = Vector3.ZERO
 
 	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
 		health = 0.0
@@ -100,6 +136,54 @@ func _run() -> void:
 	var imported_resident: Dictionary = imported_legacy.get_value("world", "resident", {})
 	assert(imported_resident.get("memories", []).size() == 2 and imported_resident.get("world_facts", {}).has("legacy_river") and imported_resident.get("learned_facts", {}).has("legacy_tool"), "First Gen26 snapshot must import already-loaded Gen25 memories, world facts and learning")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
+	# Gen28: an interrupted supported action may resume only when its target
+	# still exists with the same stable identity.
+	var resume_target := FakeTarget.new()
+	resume_target.name = "Gen28ResumeTarget"
+	root.add_child(resume_target)
+	frank.state = "seek_water"
+	frank.target = resume_target
+	assert(bool(manager.call("save_snapshot")), "Active Gen28 action must be included in the durable snapshot")
+	var active_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+	var saved_action: Dictionary = active_snapshot.get("activity_record", {})
+	assert(str(saved_action.get("action_id", "")).begins_with("gen26_test_frank:") and saved_action.get("goal") == "water" and saved_action.get("phase") == "seek_water" and saved_action.get("target_name") == "Gen28ResumeTarget" and saved_action.get("status") == "active", "Snapshot must preserve unique canonical action identity, goal, phase, target and active lifecycle status")
+	assert(saved_action.has("started_at_unix") and saved_action.has("timeout_seconds") and saved_action.has("retry_budget") and saved_action.get("preconditions", {}).get("target_available", false), "Canonical action record must persist start time, timeout, retry budget and target preconditions")
+	frank.state = "idle"
+	frank.target = null
+	frank._navigation_goal_active = true
+	frank._navigation_goal_target_id = resume_target.get_instance_id()
+	frank._navigation_direction = Vector3.FORWARD
+	frank.velocity = Vector3(1.0, 0.0, 0.0)
+	manager.call("_apply_snapshot", active_snapshot)
+	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
+	assert(frank.get("_action_record").get("action_id") == saved_action.get("action_id") and frank.get("_action_record").get("phase") == "seek_water", "Restore must retain canonical action identity and phase")
+	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Resumed actions must discard stale navigation goals and velocity before replanning")
+	resume_target.stable_id = "gen28_target_b"
+	frank.state = "idle"
+	frank.target = null
+	frank._navigation_goal_active = true
+	frank._navigation_direction = Vector3.FORWARD
+	frank.velocity = Vector3(1.0, 0.0, 0.0)
+	manager.call("_apply_snapshot", active_snapshot)
+	assert(frank.state == "idle" and frank.target == null and not str(frank._last_action_cancel_reason).is_empty(), "A missing target must cancel the restored action with an explicit reason")
+	assert(frank._action_record.get("status") == "cancelled" and frank._action_record.get("result") == "cancelled" and not str(frank._action_record.get("cancel_reason", "")).is_empty(), "Invalid restore must persist a terminal cancelled result in the canonical action record")
+	assert(frank._action_sequence >= int(str(saved_action.get("action_id")).get_slice(":", 1)), "Restore must advance the action sequence to avoid reusing a prior action ID")
+	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Cancelled actions must stop all stale navigation movement")
+	# A matching stable ID is not enough: restore must also revalidate
+	# whether the target still supports the action that was in progress.
+	resume_target.stable_id = "gen28_target_a"
+	frank.state = "collect_food"
+	frank.target = resume_target
+	assert(bool(manager.call("save_snapshot")), "Action-specific target validation fixture must save")
+	var unavailable_action_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+	frank.state = "idle"
+	frank.target = null
+	manager.call("_apply_snapshot", unavailable_action_snapshot)
+	assert(frank.state == "idle" and frank.target == null and str(frank._last_action_cancel_reason).contains("no longer available"), "A stable target that no longer supports the saved action must be safely cancelled")
+	resume_target.queue_free()
+	await process_frame
+	frank.state = "explore"
+	frank.target = null
 	var activity_labels := {
 		"idle": "Idle",
 		"approach_object": "Inspecting a resource",
