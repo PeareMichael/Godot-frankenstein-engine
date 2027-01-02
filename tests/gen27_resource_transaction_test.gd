@@ -6,6 +6,9 @@ const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_sy
 
 class FakePersistenceManager extends Node:
 	var save_calls := 0
+	var world_time := 0.0
+	func get_world_time_seconds() -> float:
+		return world_time
 	func save_snapshot() -> bool:
 		save_calls += 1
 		return true
@@ -130,6 +133,10 @@ func _run() -> void:
 	assert(not bool(fruit_tree.call("interact", actor)), "Out-of-range fruit collection must fail")
 	assert(int(fruit_tree.get("fruit_stock")) == 5, "Out-of-range collection must preserve world stock")
 	fruit_tree.position = Vector3.ZERO
+	# Gen31 fruit harvesting now requires the authoritative Gen26 simulation clock.
+	var fruit_persistence := FakePersistenceManager.new()
+	fruit_persistence.add_to_group("gen26_world_persistence")
+	root.add_child(fruit_persistence)
 	assert(bool(fruit_tree.call("interact", actor)), "Fruit collection should succeed when capacity and reach are valid")
 	assert(int(fruit_tree.get("fruit_stock")) == 4, "Successful fruit collection must decrement world stock once")
 	assert(int(resources.call("get_count", "fruit")) == 99, "Successful fruit collection must increment inventory once")
