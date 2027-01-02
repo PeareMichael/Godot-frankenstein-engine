@@ -1,5 +1,6 @@
 package com.pearemichael.frankenstein.localai
 
+import android.os.Build
 import android.os.StatFs
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
@@ -60,7 +61,16 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName() = BuildConfig.GODOT_PLUGIN_NAME
 
     @UsedByGodot
-    fun runtimeBuildStatus(): String = "LiteRT-LM 0.20.1 / Godot 4.8 bridge"
+    fun runtimeBuildStatus(): String = "LiteRT-LM 0.20.1 / Godot 4.8 bridge (arm64-v8a inference)"
+
+    /**
+     * The published LiteRT-LM Android AAR ships its JNI engine for arm64-v8a.
+     * Keep the Godot game usable on armeabi-v7a, but do not initialise a native
+     * engine whose JNI library is absent; Frank's deterministic reply remains
+     * available as the provider fallback.
+     */
+    @UsedByGodot
+    fun isInferenceSupported(): Boolean = Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
 
     @UsedByGodot
     fun prepareBundledModel() {
