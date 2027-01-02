@@ -1,3 +1,5 @@
+[Shared deferral policy and protected approvals are governed by the [Development Constitution](../DEVELOPMENT_CONSTITUTION.md). This file is the Gen 32-specific tracking register, not a separate policy source.]
+
 # Gen 32 — Deferred-Work Register
 
 **Purpose:** Single traceable register for every nonessential engineering item deliberately deferred from Gen 27–31.
