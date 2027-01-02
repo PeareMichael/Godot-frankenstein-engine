@@ -204,9 +204,6 @@ func _archive_action_record() -> void:
 			return
 	_action_history.append(_action_record.duplicate(true))
 	_cognitive_core.call("record_terminal_outcome", _action_record, bool(_action_record.get("verified_world_effect", false)))
-	if not _cognitive_core.get("decision_cycles").is_empty():
-		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
-		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": action_id, "terminal_result": str(_action_record.get("result", _action_record.get("status", "unknown"))), "dispatch_status": "terminal"})
 	while _action_history.size() > 16:
 		_action_history.pop_front()
 
