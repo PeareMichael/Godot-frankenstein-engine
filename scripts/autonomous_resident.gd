@@ -92,6 +92,7 @@ var _last_action_cancel_reason := ""
 
 var _action_record: Dictionary = {}
 var _action_sequence := 0
+var _action_history: Array[Dictionary] = []
 
 func _action_family(action_state: String) -> String:
 	match action_state:
@@ -134,13 +135,17 @@ func _sync_action_lifecycle() -> void:
 	var prior_target := str(_action_record.get("target_id", ""))
 	if not active:
 		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
-			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else "success")
+			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
 			_action_record["status"] = terminal_result
 			_action_record["result"] = terminal_result
 			_action_record["phase"] = action_state
-			_action_record["cancel_reason"] = _last_action_cancel_reason
+			if terminal_result not in ["success", "failure", "interrupted", "cancelled"]:
+				terminal_result = "completed_unverified"
+			_action_record["cancel_reason"] = _last_action_cancel_reason if not _last_action_cancel_reason.is_empty() else str(_action_record.get("outcome_reason", ""))
+			_archive_action_record()
 		return
-	if _action_record.is_empty() or str(_action_record.get("goal", "")) != family or prior_target != target_id:
+	if _action_record.is_empty() or str(_action_record.get("status", "")) != "active" or str(_action_record.get("goal", "")) != family or prior_target != target_id:
+		_archive_action_record()
 		_action_sequence += 1
 		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
 		_action_record = {
@@ -167,6 +172,35 @@ func _sync_action_lifecycle() -> void:
 		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
 		_action_record["retry_count"] = _travel_recovery_attempts
 		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
+
+func _archive_action_record() -> void:
+	if _action_record.is_empty() or str(_action_record.get("status", "")) == "active":
+		return
+	var action_id := str(_action_record.get("action_id", ""))
+	if action_id.is_empty():
+		return
+	for existing in _action_history:
+		if str(existing.get("action_id", "")) == action_id:
+			return
+	_action_history.append(_action_record.duplicate(true))
+	while _action_history.size() > 16:
+		_action_history.pop_front()
+
+func set_action_result(result: String, reason: String = "") -> bool:
+	if result not in ["success", "failure", "interrupted", "cancelled"]:
+		return false
+	_sync_action_lifecycle()
+	if _action_record.is_empty():
+		return false
+	_action_record["result"] = result
+	_action_record["outcome_reason"] = reason
+	if result in ["failure", "interrupted", "cancelled"]:
+		_action_record["status"] = result
+		_action_record["cancel_reason"] = reason
+	return true
+
+func get_action_history() -> Array[Dictionary]:
+	return _action_history.duplicate(true)
 
 func get_action_record() -> Dictionary:
 	_sync_action_lifecycle()
