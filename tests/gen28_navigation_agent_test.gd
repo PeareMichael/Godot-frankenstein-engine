@@ -60,8 +60,10 @@ func _run() -> void:
 	print("GEN28 NAVIGATION TEST: default_map_cell_size=%.3f cell_height=%.3f mesh_cell_size=%.3f mesh_cell_height=%.3f" % [NavigationServer3D.map_get_cell_size(navigation_map), NavigationServer3D.map_get_cell_height(navigation_map), navigation_mesh.cell_size, navigation_mesh.cell_height])
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
-	world.add_child(region)
+	# Assign the complete mesh before scene-tree registration so the first
+	# map iteration cannot describe an empty region.
 	region.navigation_mesh = navigation_mesh
+	world.add_child(region)
 
 	var obstacle := StaticBody3D.new()
 	obstacle.position = Vector3(0.0, 0.8, 0.0)
