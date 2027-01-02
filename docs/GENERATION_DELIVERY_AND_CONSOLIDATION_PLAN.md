@@ -1,4 +1,4 @@
-> **SUPERSEDED — HISTORICAL REFERENCE ONLY.** The single authoritative source for shared development rules is [docs/DEVELOPMENT_CONSTITUTION.md](../DEVELOPMENT_CONSTITUTION.md). This file is retained for traceability; do not use it as an independent or competing policy. Generation-specific scope and acceptance criteria remain in the relevant generation plan.
+> **SUPERSEDED — HISTORICAL REFERENCE ONLY.** The single authoritative source for shared development rules is [docs/DEVELOPMENT_CONSTITUTION.md](DEVELOPMENT_CONSTITUTION.md). This file is retained for traceability; do not use it as an independent or competing policy. Generation-specific scope and acceptance criteria remain in the relevant generation plan.
 
 # Godot Frankenstein Engine — Generation Delivery and Consolidation Plan
 
