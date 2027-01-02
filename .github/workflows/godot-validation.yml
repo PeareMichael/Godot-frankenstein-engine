@@ -62,7 +62,7 @@ jobs:
             exit 1
           fi
           grep -q "GEN10 WORLD:" /tmp/main-scene.log
-          grep -Eq "GEN28 NAVIGATION: bake_complete polygons=[1-9][0-9]*" /tmp/main-scene.log
+          grep -Eq "GEN28 NAVIGATION: bake_complete source_vertices=[1-9][0-9]* polygons=[1-9][0-9]* map_iteration=[1-9][0-9]*" /tmp/main-scene.log
 
       - name: Verify FRANKENSTEIN, island, rig, controls and interactions
         run: |
