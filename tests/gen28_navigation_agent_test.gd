@@ -1,0 +1,118 @@
+extends SceneTree
+## Gen28 native navigation regression: map synchronisation, obstacle routing,
+## physics-owned movement, and arrival without bypassing collision.
+
+var _vertices := PackedVector3Array()
+var _vertex_indices: Dictionary = {}
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _vertex_index(point: Vector3) -> int:
+	var key := Vector2i(roundi(point.x * 100.0), roundi(point.z * 100.0))
+	if _vertex_indices.has(key):
+		return int(_vertex_indices[key])
+	var index := _vertices.size()
+	_vertices.append(point)
+	_vertex_indices[key] = index
+	return index
+
+func _run() -> void:
+	var world := Node3D.new()
+	world.name = "Gen28NativeNavigationTestWorld"
+	root.add_child(world)
+
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.agent_radius = 0.12
+	navigation_mesh.agent_height = 1.8
+	navigation_mesh.cell_size = 0.2
+	navigation_mesh.cell_height = 0.1
+	# A chain of connected 2 m tiles routes around the missing centre tile.
+	# Shared vertex indices create exact shared polygon edges.
+	var cells: Array[Vector2i] = [
+		Vector2i(-2, 0), Vector2i(-1, 0),
+		Vector2i(-1, -1), Vector2i(-1, -2),
+		Vector2i(0, -2), Vector2i(1, -2),
+		Vector2i(1, -1), Vector2i(1, 0),
+		Vector2i(2, 0)
+	]
+	var polygons: Array[PackedInt32Array] = []
+	for cell in cells:
+		var centre_x := float(cell.x) * 2.0
+		var centre_z := float(cell.y) * 2.0
+		var polygon := PackedInt32Array([
+			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z + 1.0)),
+			_vertex_index(Vector3(centre_x + 1.0, 0.0, centre_z + 1.0)),
+			_vertex_index(Vector3(centre_x + 1.0, 0.0, centre_z - 1.0)),
+			_vertex_index(Vector3(centre_x - 1.0, 0.0, centre_z - 1.0))
+		])
+		polygons.append(polygon)
+	navigation_mesh.vertices = _vertices
+	for polygon in polygons:
+		navigation_mesh.add_polygon(polygon)
+
+	var region := NavigationRegion3D.new()
+	region.name = "NavigationRegion"
+	region.navigation_mesh = navigation_mesh
+	world.add_child(region)
+
+	var obstacle := StaticBody3D.new()
+	obstacle.position = Vector3(0.0, 0.8, 0.0)
+	obstacle.collision_layer = 1
+	var obstacle_shape := CollisionShape3D.new()
+	var obstacle_box := BoxShape3D.new()
+	obstacle_box.size = Vector3(1.8, 1.6, 1.8)
+	obstacle_shape.shape = obstacle_box
+	obstacle.add_child(obstacle_shape)
+	world.add_child(obstacle)
+
+	var actor := CharacterBody3D.new()
+	actor.position = Vector3(-4.0, 0.0, 0.0)
+	actor.collision_layer = 1
+	actor.collision_mask = 1
+	var actor_shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.25
+	capsule.height = 1.7
+	actor_shape.shape = capsule
+	actor.add_child(actor_shape)
+	world.add_child(actor)
+
+	var agent := NavigationAgent3D.new()
+	agent.path_desired_distance = 0.25
+	agent.target_desired_distance = 0.35
+	agent.path_max_distance = 0.8
+	agent.avoidance_enabled = false
+	actor.add_child(agent)
+
+	await physics_frame
+	await physics_frame
+	var map := agent.get_navigation_map()
+	assert(map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0, "Navigation map must synchronise before the first query")
+
+	var target := Vector3(4.0, 0.0, 0.0)
+	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, true)
+	assert(path.size() >= 3, "Native navigation must return a multi-waypoint path around the missing centre tile")
+	var routed_around_obstacle := false
+	for point in path:
+		if point.z < -1.0:
+			routed_around_obstacle = true
+	assert(routed_around_obstacle, "Native route must use the connected detour corridor")
+
+	agent.target_position = target
+	var reached := false
+	for frame in range(900):
+		await physics_frame
+		if agent.is_navigation_finished():
+			reached = agent.is_target_reached()
+			break
+		var next_position := agent.get_next_path_position()
+		var direction := next_position - actor.global_position
+		direction.y = 0.0
+		actor.velocity = direction.normalized() * 2.0 if direction.length_squared() > 0.0025 else Vector3.ZERO
+		actor.move_and_slide()
+	assert(reached, "CharacterBody3D must follow the native path to the target")
+	assert(actor.global_position.x > 3.4 and absf(actor.global_position.z) < 0.6, "Actor must arrive near the target without teleporting")
+
+	print("PASS: Gen28 native NavigationAgent3D map sync, multi-waypoint obstacle detour, physics-owned movement and target arrival")
+	quit()
