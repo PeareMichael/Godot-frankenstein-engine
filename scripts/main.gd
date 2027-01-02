@@ -153,6 +153,10 @@ func _build_island() -> void:
 	var island := StaticBody3D.new()
 	island.name = "IslandTerrain"
 	island.add_to_group("island")
+	# Only the terrain and its coastal cliff mesh are navigation source geometry.
+	# Excluding trees, resource props and elevated collider tops prevents the
+	# runtime bake from creating disconnected walkable islands above the ground.
+	island.add_to_group("gen28_navigation_source_group")
 	var vertices := PackedVector3Array()
 	vertices.append(Vector3(0.0, _terrain_height(Vector2.ZERO), 0.0))
 	for ring in range(1, TERRAIN_RINGS + 1):
@@ -810,9 +814,9 @@ func _build_navigation_region() -> void:
 	navigation_mesh.cell_size = 0.5
 	navigation_mesh.cell_height = 0.25
 	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
-	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
-	navigation_mesh.geometry_collision_mask = 1
+	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_MESH_INSTANCES
+	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	navigation_mesh.geometry_source_group_name = "gen28_navigation_source_group"
 	region.add_to_group("gen28_navigation_region")
 	add_child(region)
 	# Parse from the actual world root, not the NavigationRegion child. The
