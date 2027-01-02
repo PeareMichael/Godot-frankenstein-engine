@@ -7,6 +7,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var world := Node3D.new()
 	world.name = "Gen28ProductionNavigationWorld"
+	world.add_to_group("gen28_production_navigation_test")
 	world.set_script(load("res://scripts/main.gd"))
 	root.add_child(world)
 	var region: NavigationRegion3D
@@ -41,13 +42,14 @@ func _run() -> void:
 			for direction in directions:
 				var start: Vector3 = collision.global_position - direction * 4.0
 				var finish: Vector3 = collision.global_position + direction * 4.0
-				var snapped_start := NavigationServer3D.map_get_closest_point(map, start)
-				var snapped_finish := NavigationServer3D.map_get_closest_point(map, finish)
+				var snapped_start: Vector3 = NavigationServer3D.map_get_closest_point(map, start)
+				var snapped_finish: Vector3 = NavigationServer3D.map_get_closest_point(map, finish)
 				if snapped_start.distance_to(start) > 1.25 or snapped_finish.distance_to(finish) > 1.25:
 					continue
 				if NavigationServer3D.map_get_closest_point_owner(map, snapped_start) != region.get_rid() or NavigationServer3D.map_get_closest_point_owner(map, snapped_finish) != region.get_rid():
 					continue
-				var path := NavigationServer3D.map_get_path(map, snapped_start, snapped_finish, false)
+				var path: PackedVector3Array = NavigationServer3D.map_get_path(map, snapped_start, snapped_finish, false)
+				print("GEN28 PRODUCTION NAV CANDIDATE: body=%s radius=%.2f start_distance=%.2f finish_distance=%.2f path_size=%d path=%s" % [obstacle.name, radius, snapped_start.distance_to(start), snapped_finish.distance_to(finish), path.size(), str(path)])
 				if path.size() < 2:
 					continue
 				var clears_collision := true
