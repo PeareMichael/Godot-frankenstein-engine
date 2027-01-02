@@ -1,12 +1,12 @@
 # Gen 30 — Android Runtime and Performance Assurance
 
-**Status:** Runtime telemetry and persistence instrumentation implemented; repeated lifecycle regression added; full inherited Godot 4.8 validation passed. Android export and owner-device profiling remain pending.  
+**Status:** Runtime telemetry and persistence instrumentation implemented; asynchronous initial-checkpoint test race fixed; full inherited Godot 4.8 validation passed on the current exact source. Gated Android export and owner-device profiling remain pending.  
 **Timebox:** 70 focused engineering minutes / 100 evidence-weighted points. Any continuation block is recorded separately; elapsed time never substitutes for evidence.  
 **Branch:** `feature/gen30-android-runtime-performance-assurance`  
 **Base:** `feature/gen29-unified-cognition-learning`  
 **Starting branch head:** `c1defaeaec1ebabfb725bea2fc7889e3f8b1803e`  
-**Current validated source:** `a699eba101b25d6ee1fb1c3cc3f0255756fd8c86`  
-**Exact-head validation:** run `53308282550`, successful (31 steps).  
+**Current validated source:** `f0590546acf0cf40dbb612662408464b2935a07f`  
+**Exact-head validation:** run `53311009938`, successful (31 steps) on source head `f0590546acf0cf40dbb612662408464b2935a07f`.  
 **Validated Gen29 application tree:** `0e5a3ccf224320c445646827c952e705fd0ffca5`  
 **Gen29 exact-head validation:** run `53305029176`, successful (31/31 steps).  
 **Target device:** Sony Xperia L3 (I3312), Android 8.1. Physical testing remains owner-controlled.
@@ -130,4 +130,4 @@ Potentially deferrable only if profiling shows no current risk: broad architectu
 | Regression/soak validation | Full inherited 31-step suite passed; bounded catch-up and repeated save/load coverage | 17 |
 | Exact-head APK and independent verification | Pending | 0 |
 
-**Current evidence-backed acceptance score: 55/100.** This score includes only the completed CI-backed portions shown in the weighted register. It does not count Android device profiling, APK delivery, measured optimisation or physical acceptance.
+**Latest validation:** [run 53311009938](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53311009938) — all 31 steps successful after correcting the asynchronous persistence-readiness assertion.\n\n**Current evidence-backed acceptance score: 55/100.** This score includes only the completed CI-backed portions shown in the weighted register. It does not count Android device profiling, APK delivery, measured optimisation or physical acceptance.
