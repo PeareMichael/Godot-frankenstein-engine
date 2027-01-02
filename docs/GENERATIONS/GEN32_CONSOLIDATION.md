@@ -1,5 +1,5 @@
 # Gen 32 — Consolidation, Integration & Deferred Engineering
-**Status:** Dedicated planned generation; this is a full deliverable, not a placeholder. **Duration:** Set from evidence-based audit and register; multiple focused sprint blocks are allowed.
+**Status:** Dedicated planned generation; this is a full deliverable, not a placeholder. **Duration:** One 70-minute standard sprint allocation, with additional explicitly planned 70-minute blocks if the evidence-based audit/register demonstrates more work is required; never force incomplete consolidation to fit one block.
 
 ## Objective
 Consolidate actual working results from Gen 27–31, resolve cross-generation integration issues and complete nonessential, disproportionately time-consuming work deliberately deferred from earlier generations.
