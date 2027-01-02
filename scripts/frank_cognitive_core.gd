@@ -287,6 +287,12 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 	if learned_action_ids.has(action_id):
 		return false
 	if result == "success" and not verified_world_effect:
+		update_decision_cycles_for_action(action_id, {
+			"terminal_result": "unverified_success",
+			"learning_applied": false,
+			"outcome_recorded": false,
+			"learning_rejection_reason": "world_effect_not_verified"
+		})
 		return false
 	var outcome := "inconclusive" if result == "cancelled" else result
 	var action := str(action_record.get("learning_action", action_record.get("goal", action_record.get("phase", "unknown"))))
