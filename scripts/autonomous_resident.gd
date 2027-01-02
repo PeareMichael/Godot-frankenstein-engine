@@ -715,7 +715,7 @@ func _choose_goal() -> void:
 					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_goal_dispatched"})
 					return
 			"experiment_material":
-				if _try_autonomous_material_experiment():
+				if _try_autonomous_material_experiment(cycle_id):
 					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_experiment_dispatched"})
 					return
 			"explore":
@@ -801,7 +801,7 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	if direction.length_squared() > 0.001:
 		rotation.y = atan2(-direction.x, -direction.z)
 
-func _try_autonomous_material_experiment() -> bool:
+func _try_autonomous_material_experiment(cycle_id: String = "") -> bool:
 	for stick in get_tree().get_nodes_in_group("natural_resources"):
 		if not is_instance_valid(stick) or str(stick.get_meta("material_kind", "")) != "wood" or bool(stick.get_meta("transformed", false)):
 			continue
@@ -816,7 +816,8 @@ func _try_autonomous_material_experiment() -> bool:
 				continue
 			var result: Dictionary = _material_experiment.call("attempt_sharpen_stick", self, stick, stone)
 			var succeeded := bool(result.get("success", false))
-			_cognitive_core.call("record_experience", "experiment_material", "discover a useful transformation by combining natural materials", str(result.get("result", result.get("reason", "unknown outcome"))), "success" if succeeded else "failure")
+			var outcome_reason := str(result.get("result", result.get("reason", "unknown outcome")))
+			_record_instant_action_outcome("experiment_material", "success" if succeeded else "failure", outcome_reason, succeeded, cycle_id, str(stick.name))
 			if succeeded:
 				say("I worked the stone against the stick. I've made a sharpened tool!")
 				_remember("I discovered that working a hard stone against a wooden stick can make a sharpened stick.")
