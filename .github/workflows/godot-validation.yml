@@ -58,7 +58,7 @@ jobs:
       - name: Run main scene smoke test
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 5 2>&1 | tee /tmp/main-scene.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 240 2>&1 | tee /tmp/main-scene.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/main-scene.log; then
             echo "Main scene emitted a runtime error."
             exit 1
