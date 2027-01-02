@@ -4,6 +4,7 @@ extends RefCounted
 const MAX_KNOWLEDGE := 64
 const MAX_EXPERIENCES := 32
 const MAX_DECISION_CYCLES := 24
+const MAX_DECISION_CANDIDATES := 12
 const MAX_LEARNED_ACTION_IDS := 128
 const COGNITION_SCHEMA_VERSION := 2
 var knowledge: Dictionary = {}
@@ -512,6 +513,8 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		return {}
 	var ranked: Array[Dictionary] = []
 	for value in candidates:
+		if ranked.size() >= MAX_DECISION_CANDIDATES:
+			break
 		if not value is Dictionary:
 			continue
 		var candidate: Dictionary = value.duplicate(true)
