@@ -50,6 +50,53 @@ func _run() -> void:
 	assert(int(resources.call("get_count", "raw_fish")) == 1, "Failed cooking must preserve its raw ingredient")
 	resources.call("remove", "raw_fish", 1)
 
+	# Cooking is a transaction: keep the raw ingredient in the authoritative
+	# inventory until the cooked output can be committed. This also makes an
+	# interrupted process/action a rollback rather than silent resource loss.
+	var cook_actor := Node3D.new()
+	var cook_resources := Node.new()
+	cook_resources.name = "ActorResources"
+	cook_resources.set_script(RESOURCE_SCRIPT)
+	cook_actor.add_child(cook_resources)
+	root.add_child(cook_actor)
+	assert(bool(cook_resources.call("add", "raw_fish", 1)), "Cooking fixture must receive one raw fish")
+	assert(bool(cook_resources.call("add", "cooked_fish", 98)), "Cooking fixture must have one output slot initially")
+	var cooking_fire := StaticBody3D.new()
+	cooking_fire.set_script(INTERACTABLE_SCRIPT)
+	cooking_fire.set("interaction_kind", "campfire")
+	root.add_child(cooking_fire)
+	assert(bool(cooking_fire.call("interact", cook_actor)), "Cooking should begin when both ingredient and output capacity exist")
+	assert(int(cook_resources.call("get_count", "raw_fish")) == 1, "Raw fish must remain owned until cooking commits")
+	assert(bool(cook_resources.call("add", "cooked_fish", 1)), "Test should fill the output stack while cooking")
+	await create_timer(3.2).timeout
+	assert(bool(cooking_fire.get("is_cooking")), "Completed cooking must remain pending while output inventory is full")
+	assert(int(cook_resources.call("get_count", "raw_fish")) == 1, "A full output stack must not consume the reserved raw ingredient")
+	assert(bool(cook_resources.call("remove", "cooked_fish", 1)), "Free one output slot to resume cooking")
+	await create_timer(1.2).timeout
+	assert(not bool(cooking_fire.get("is_cooking")), "Cooking must complete after output capacity becomes available")
+	assert(int(cook_resources.call("get_count", "raw_fish")) == 0 and int(cook_resources.call("get_count", "cooked_fish")) == 99, "Successful cooking must atomically exchange one raw fish for one cooked fish")
+	cooking_fire.queue_free()
+	await process_frame
+
+	var interrupted_fire := StaticBody3D.new()
+	interrupted_fire.set_script(INTERACTABLE_SCRIPT)
+	interrupted_fire.set("interaction_kind", "campfire")
+	root.add_child(interrupted_fire)
+	assert(bool(cook_resources.call("add", "raw_fish", 1)), "Interrupted-cooking fixture must receive another raw fish")
+	assert(bool(interrupted_fire.call("interact", cook_actor)), "Second cooking transaction should begin")
+	assert(int(cook_resources.call("get_count", "raw_fish")) == 1, "An in-progress cooking action must retain its ingredient")
+	var interrupted_snapshot: Dictionary = cook_resources.call("get_inventory_snapshot")
+	interrupted_fire.queue_free()
+	await process_frame
+	var reloaded_resources := Node.new()
+	reloaded_resources.set_script(RESOURCE_SCRIPT)
+	reloaded_resources.call("restore_inventory_snapshot", interrupted_snapshot)
+	assert(int(reloaded_resources.call("get_count", "raw_fish")) == 1, "Restoring inventory after interrupted cooking must preserve the raw ingredient")
+	interrupted_fire = null
+	cook_resources.queue_free()
+	cook_actor.queue_free()
+	await process_frame
+
 	# A failed harvest must not deplete the world object or consume its final hit.
 	var tree := StaticBody3D.new()
 	tree.set_script(INTERACTABLE_SCRIPT)
