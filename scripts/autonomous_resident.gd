@@ -230,7 +230,9 @@ func _process(delta: float) -> void:
 	elif state == "carry_object":
 		_continue_object_carry(delta)
 	elif state == "seek_food":
-		if is_instance_valid(target):
+		# Pause during watchdog backoff without discarding the active survival
+		# action or its still-valid observed target.
+		if is_instance_valid(target) and _food_retry_clock <= 0.0:
 			_move_to_food()
 	elif state == "seek_water":
 		_move_to_resource_target("inland_pond", "collect_water")
@@ -429,7 +431,7 @@ func _choose_goal() -> void:
 	var priorities: Array[Dictionary] = []
 	if hydration <= NEED_WARNING and (bool(_resources.call("has", "water")) or _water_retry_clock <= 0.0):
 		priorities.append({"need": "water", "seconds": maxf(0.0, (hydration - NEED_CRITICAL) / 0.27)})
-	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0):
+	if hunger <= NEED_WARNING and (not _best_food_item().is_empty() or _food_retry_clock <= 0.0 or state == "seek_food"):
 		priorities.append({"need": "food", "seconds": maxf(0.0, (hunger - NEED_CRITICAL) / 0.22)})
 	if energy <= sleep_threshold and _rest_retry_clock <= 0.0:
 		priorities.append({"need": "rest", "seconds": maxf(0.0, (energy - sleep_threshold) / 0.20)})
@@ -764,11 +766,19 @@ func _update_travel_watchdog(delta: float) -> void:
 		return
 	var failed_state := state
 	_clear_navigation_goal()
-	state = "idle"
-	target = null
 	_travel_watch_clock = 0.0
 	_travel_stuck_clock = 0.0
 	_travel_recovery_attempts = 0
+	if failed_state == "seek_food" and is_instance_valid(target):
+		# Do not convert an observed food need into exploration after one failed
+		# recovery cycle. Preserve the target and retry after a short backoff.
+		_food_retry_clock = 2.0
+		velocity.x = 0.0
+		velocity.z = 0.0
+		say("That route is difficult. I'll pause and try reaching the same food again.")
+		return
+	state = "idle"
+	target = null
 	match failed_state:
 		"seek_food":
 			_food_retry_clock = 8.0
