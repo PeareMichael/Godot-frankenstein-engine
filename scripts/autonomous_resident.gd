@@ -142,6 +142,11 @@ func _process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
+	# Zero health is terminal and must not be revived by the model's passive
+	# recovery branch on the next frame.
+	if health <= 0.0:
+		_die_from_deprivation("I died because my health reached zero.")
+		return
 	var movement_speed := Vector2(velocity.x, velocity.z).length()
 	var survival_result: Dictionary = _survival_model.call("advance", delta, hunger, hydration, energy, movement_speed, state == "carry_object", state == "rest", state == "sleep")
 	hunger = float(survival_result.get("hunger", hunger))
@@ -153,6 +158,9 @@ func _process(delta: float) -> void:
 	_rest_retry_clock = maxf(0.0, _rest_retry_clock - delta)
 	curiosity = minf(100.0, curiosity + 0.08 * delta)
 	_object_interest_cooldown = maxf(0.0, _object_interest_cooldown - delta)
+	if health <= 0.0:
+		_die_from_deprivation("I died because my health reached zero.")
+		return
 	if hunger <= 0.0 or hydration <= 0.0:
 		_die_from_deprivation()
 		return
@@ -651,7 +659,7 @@ func _pass_out(reason: String) -> void:
 	say("I have passed out. I need help.")
 	_remember(reason)
 
-func _die_from_deprivation() -> void:
+func _die_from_deprivation(reason: String = "I died because hunger or hydration reached zero.") -> void:
 	health = 0.0
 	_survival_model.call("restore_state", {"health": 0.0})
 	survival_status = "dead"
@@ -659,7 +667,7 @@ func _die_from_deprivation() -> void:
 	velocity = Vector3.ZERO
 	target = null
 	say("I couldn't survive without food or water.")
-	_remember("I died because hunger or hydration reached zero.")
+	_remember(reason)
 	_save_memory()
 
 func _select_food() -> void:
