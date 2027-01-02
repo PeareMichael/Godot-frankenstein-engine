@@ -5,6 +5,7 @@ const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.g
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 const COGNITIVE_CORE_SCRIPT = preload("res://scripts/frank_cognitive_core.gd")
 const PROMPT_CONTEXT_SCRIPT = preload("res://scripts/frank_prompt_context.gd")
+const NAVIGATION_STEERING_SCRIPT = preload("res://scripts/autonomous_navigation_steering.gd")
 const LITERT_PROVIDER_SCRIPT = preload("res://scripts/frank_litert_language_provider.gd")
 const LANGUAGE_UNDERSTANDING_SCRIPT = preload("res://scripts/frank_language_understanding.gd")
 const GRAVITY := 9.8
@@ -482,10 +483,11 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 		return
 	# Keep the survival intent explicit while travelling; arrival changes it to the interaction action.
 	state = "seek_water" if arrival_state == "collect_water" else ("seek_rest" if arrival_state == "sleep" else arrival_state)
-	var direction := offset.normalized()
+	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, nearest, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _try_autonomous_material_experiment() -> bool:
 	for stick in get_tree().get_nodes_in_group("natural_resources"):
@@ -552,10 +554,11 @@ func _move_to_manipulable_object() -> void:
 		velocity.z = 0.0
 		_begin_object_carry(body)
 		return
-	var direction := offset.normalized()
+	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, body, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED * 0.7
 	velocity.z = direction.z * MOVE_SPEED * 0.7
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _begin_object_carry(body: RigidBody3D) -> bool:
 	if not is_instance_valid(body) or not body.has_method("can_be_manipulated_by"):
@@ -714,10 +717,11 @@ func _move_to_food() -> void:
 		velocity.z = 0.0
 		state = "collect_food"
 		return
-	var direction := offset / maxf(distance, 0.001)
+	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, target, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _collect_food_target() -> void:
 	if not is_instance_valid(target):
