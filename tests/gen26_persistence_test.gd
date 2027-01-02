@@ -39,6 +39,8 @@ class FakeResident extends Node3D:
 	var _survival_action_clock := 0.0
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
+var _travel_recovery_attempts := 0
+var _last_action_cancel_reason := ""
 	var target: Node3D = null
 
 	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
@@ -100,6 +102,31 @@ func _run() -> void:
 	var imported_resident: Dictionary = imported_legacy.get_value("world", "resident", {})
 	assert(imported_resident.get("memories", []).size() == 2 and imported_resident.get("world_facts", {}).has("legacy_river") and imported_resident.get("learned_facts", {}).has("legacy_tool"), "First Gen26 snapshot must import already-loaded Gen25 memories, world facts and learning")
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
+	# Gen28: an interrupted supported action may resume only when its target
+	# still exists with the same stable identity.
+	var resume_target := Node3D.new()
+	resume_target.name = "Gen28ResumeTarget"
+	resume_target.set_meta("test_target", true)
+	root.add_child(resume_target)
+	frank.state = "seek_water"
+	frank.target = resume_target
+	assert(bool(manager.call("save_snapshot")), "Active Gen28 action must be included in the durable snapshot")
+	var active_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+	var saved_action: Dictionary = active_snapshot.get("activity_record", {})
+	assert(saved_action.get("action_id") == "seek_water" and saved_action.get("target_name") == "Gen28ResumeTarget" and saved_action.get("status") == "active", "Snapshot must preserve the active action phase and target")
+	frank.state = "idle"
+	frank.target = null
+	manager.call("_apply_snapshot", active_snapshot)
+	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
+	resume_target.name = "Gen28RemovedTarget"
+	frank.state = "idle"
+	frank.target = null
+	manager.call("_apply_snapshot", active_snapshot)
+	assert(frank.state == "idle" and frank.target == null and not str(frank._last_action_cancel_reason).is_empty(), "A missing target must cancel the restored action with an explicit reason")
+	resume_target.queue_free()
+	await process_frame
+	frank.state = "explore"
+	frank.target = null
 	var activity_labels := {
 		"idle": "Idle",
 		"approach_object": "Inspecting a resource",
