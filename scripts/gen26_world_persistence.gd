@@ -330,6 +330,13 @@ func _capture_snapshot() -> Dictionary:
 	return data
 
 func _apply_snapshot(data: Dictionary) -> void:
+	# A restored/cancelled action must never inherit a pre-pause route or
+	# residual body velocity. A valid target will be routed again from the
+	# restored world state on the next action update.
+	if resident.has_method("_clear_navigation_goal"):
+		resident.call("_clear_navigation_goal")
+	if resident is CharacterBody3D:
+		(resident as CharacterBody3D).velocity = Vector3.ZERO
 	for key in ["hunger", "hydration", "energy", "health", "curiosity", "survival_status", "state", "player_name"]:
 		if data.has(key):
 			resident.set(key, data[key])
