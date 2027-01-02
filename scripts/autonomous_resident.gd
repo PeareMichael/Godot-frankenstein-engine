@@ -92,6 +92,7 @@ var _last_action_cancel_reason := ""
 
 var _action_record: Dictionary = {}
 var _action_sequence := 0
+var _action_session_id := ""
 var _action_history: Array[Dictionary] = []
 
 func _action_family(action_state: String) -> String:
@@ -164,7 +165,7 @@ func _sync_action_lifecycle() -> void:
 		_action_sequence += 1
 		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
 		_action_record = {
-			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+			"action_id": "%s:%s:%d" % [stable_actor_id, _action_session_id, _action_sequence],
 			"goal": family,
 			"learning_action": _learning_action_for_state(action_state),
 			"context_key": _cognitive_context_key(),
@@ -211,7 +212,7 @@ func _record_instant_action_outcome(action_name: String, result: String, reason:
 	if result not in ["success", "failure", "interrupted", "cancelled"]:
 		return
 	_action_sequence += 1
-	var action_id := "%s:%d" % [stable_actor_id, _action_sequence]
+	var action_id := "%s:%s:%d" % [stable_actor_id, _action_session_id, _action_sequence]
 	var record := {
 		"action_id": action_id,
 		"goal": action_name,
@@ -328,6 +329,7 @@ func _ready() -> void:
 	up_direction = Vector3.UP
 	floor_snap_length = 0.3
 	_load_memory()
+	_action_session_id = "%d-%d-%d-%d" % [int(Time.get_unix_time_from_system() * 1000.0), OS.get_process_id(), Time.get_ticks_usec(), get_instance_id()]
 	_last_travel_position = global_position
 	_social_intro_clock = 2.5
 	_remember("I woke up alone on a natural island, surrounded by unfamiliar plants, trees, stones and water.")
