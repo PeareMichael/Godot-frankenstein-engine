@@ -394,7 +394,9 @@ func _run() -> void:
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
 	player.global_position = fruit_collection_player_position
-	fruit_tree.call("_process", 45.0)
+	var fruit_regrowth_deadline := float(fruit_tree.get("fruit_next_regrow_time"))
+	assert(fruit_regrowth_deadline > 0.0, "Harvest must establish an authoritative Gen26 simulation-time regrowth deadline")
+	assert(bool(fruit_tree.call("advance_fruit_lifecycle", fruit_regrowth_deadline, 5, 45.0)), "The Gen31 lifecycle must regrow fruit at its authoritative deadline")
 	assert(int(fruit_tree.get("fruit_stock")) == 1, "Fruit stock must naturally regenerate over time")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 1, "Regenerated fruit must become visibly available again")
 	var hydration_before_drinking := float(resident.get("hydration"))
