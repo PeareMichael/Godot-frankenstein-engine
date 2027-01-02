@@ -23,6 +23,7 @@ var _primary_invalid := false
 var _recovery_blocked := false
 var _migration_pending := false
 var _promotion_error_override := OK
+var _promotion_error_injected := false
 var last_diagnostic := "new_world"
 
 func attach_resident(actor: Node) -> void:
@@ -194,7 +195,11 @@ func save_snapshot() -> bool:
 	if promote_error != OK:
 		if FileAccess.file_exists(BACKUP_PATH) and not FileAccess.file_exists(SAVE_PATH):
 			DirAccess.rename_absolute(absolute_backup, absolute_save)
-		push_error("GEN26: snapshot promotion failed: %s" % error_string(promote_error))
+		if _promotion_error_injected:
+			push_warning("GEN26 TEST: injected snapshot promotion failure; previous save restored.")
+			_promotion_error_injected = false
+		else:
+			push_error("GEN26: snapshot promotion failed: %s" % error_string(promote_error))
 		return false
 	_last_accounted_unix = float(validation.get_value("meta", "last_accounted_unix", _last_accounted_unix))
 	_primary_invalid = false
@@ -204,6 +209,7 @@ func _promote_temp_snapshot(absolute_temp: String, absolute_save: String) -> Err
 	# A deterministic override lets the regression suite exercise the final
 	# promotion failure path without depending on filesystem permission races.
 	if _promotion_error_override != OK:
+		_promotion_error_injected = true
 		return _promotion_error_override
 	return DirAccess.rename_absolute(absolute_temp, absolute_save)
 
