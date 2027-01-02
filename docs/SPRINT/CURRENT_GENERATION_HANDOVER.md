@@ -65,3 +65,14 @@ Make the simulation internally consistent, reproducible and truthful about compl
 ## Completion record
 
 Append a dated checkpoint to the Gen27 plan and update this handover after meaningful milestones. Include exact head SHA, workflow run IDs, passed/failed tests, score changes, remaining blockers and artifact identity. Never overwrite earlier evidence history.
+
+
+## Gen27 continuation checkpoint — 2027-01-02 02:04 UTC
+
+- Current application-code/test head: `622ff9db19d00caaadbe77c17981c00a7cb40230`. The subsequent state-map documentation update is `e2eb41d474a619bafb0489858e2fff85975b837e`; no application code changed after the tested head.
+- Exact-head Godot 4.8 validation passed on `622ff9d`: push run [53233158635](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53233158635) and PR run [53233162885](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53233162885). All 24 steps passed, including the Gen20 fruit/freshwater reload regression, Gen27 300-second/5-second partition and RNG replay checks, stale-target bounded retry/replan, player inventory persistence, resource transaction tests, terminal survival checks, separate-process Gen26 persistence and Gen23 graphics regression.
+- New verified coverage includes optional player inventory save/restore, player and Frank manipulated-object transform persistence, immediate inventory checkpoint after fishing-spot collection, deferred interactable restoration and post-snapshot reapplication, plus fresh-world test isolation.
+- Gen27 evidence score: **78/100 (78%)**. Category breakdown is in the latest dated checkpoint in `GEN27_SIMULATION_CORRECTNESS_PLAN.md`.
+- Remaining documented limits: repeated long-run save/load replay is not exhaustive; survival recovery/pass-out grace boundary matrix is incomplete; the two-file Gen19 registry / Gen26 snapshot write sequence is not crash-atomic under a process kill between writes; physical-device acceptance remains separate.
+- PR #34 remains draft/open/unmerged. The exact-head Android debug APK has not yet been built for this code line. The next plan commit will trigger the final APK workflow with exact source SHA, debug certificate, both Android ABIs/native-library checks, embedded model digest and APK checksum verification.
+- No merge, production signing, release, publication, deployment or owner-device installation.
