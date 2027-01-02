@@ -107,6 +107,26 @@ func _run() -> void:
 	recovery_resident.call("_process", 0.001)
 	assert(str(recovery_resident.get("survival_status")) == "unconscious" and str(recovery_resident.get("state")) == "unconscious", "Critical needs must trigger pass-out on the exact grace-expiry step, not one frame later")
 
+	# If needs recover during the grace period, expiry must not cause a stale pass-out.
+	var recovered_resident := CharacterBody3D.new()
+	recovered_resident.set_script(RESIDENT_SCRIPT)
+	root.add_child(recovered_resident)
+	await process_frame
+	recovered_resident.set_process(false)
+	recovered_resident.set_physics_process(false)
+	recovered_resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
+	recovered_resident.set("survival_status", "alive")
+	recovered_resident.set("state", "idle")
+	recovered_resident.set("health", 50.0)
+	recovered_resident.set("hunger", 8.0)
+	recovered_resident.set("hydration", 50.0)
+	recovered_resident.set("_passout_grace_clock", 30.0)
+	recovered_resident.call("_process", 15.0)
+	assert(str(recovered_resident.get("survival_status")) == "alive" and float(recovered_resident.get("_passout_grace_clock")) > 0.0, "Grace period must allow time for survival needs to recover")
+	recovered_resident.set("hunger", 50.0)
+	recovered_resident.call("_process", 15.0)
+	assert(str(recovered_resident.get("survival_status")) == "alive" and is_zero_approx(float(recovered_resident.get("_passout_grace_clock"))), "Recovered needs must keep Frank conscious when the grace period expires")
+
 	# A completed action is recorded only after its authoritative resource mutation succeeds.
 	var action_resident := CharacterBody3D.new()
 	action_resident.set_script(RESIDENT_SCRIPT)
@@ -174,6 +194,7 @@ func _run() -> void:
 	clock_resident.queue_free()
 	retry_resident.queue_free()
 	recovery_resident.queue_free()
+	recovered_resident.queue_free()
 	action_resident.queue_free()
 	failed_food.queue_free()
 	successful_food.queue_free()
