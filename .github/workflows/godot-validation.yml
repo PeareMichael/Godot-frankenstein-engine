@@ -191,6 +191,16 @@ jobs:
           fi
           grep -q "PASS: Gen28 canonical action identity, phase, preconditions, explicit success/failure, interruption and bounded history" /tmp/gen28-action-lifecycle.log
 
+      - name: Verify Gen28 supported-action outcome matrix
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_supported_action_outcome_matrix_test.gd --quit-after 240 2>&1 | tee /tmp/gen28-supported-action-outcomes.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-supported-action-outcomes.log; then
+            echo "Gen28 supported-action outcome matrix emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 supported-action outcome matrix: 39 phase/outcome cases" /tmp/gen28-supported-action-outcomes.log
+
       - name: Verify Gen 26 portrait mobile HUD
         run: |
           set -o pipefail
