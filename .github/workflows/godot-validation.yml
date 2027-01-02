@@ -218,6 +218,16 @@ jobs:
           fi
           grep -q "PASS: Gen27 terminal survival, no resurrection, unconscious countdown and recovery grace-period boundaries" /tmp/gen27-survival-status.log
 
+      - name: Verify Gen 28 native navigation obstacle traversal
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_navigation_agent_test.gd --quit-after 240 2>&1 | tee /tmp/gen28-navigation-agent.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-navigation-agent.log; then
+            echo "Gen 28 native navigation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 native NavigationAgent3D map sync, multi-waypoint obstacle detour, physics-owned movement and target arrival" /tmp/gen28-navigation-agent.log
+
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
