@@ -808,7 +808,7 @@ func _build_navigation_region() -> void:
 	navigation_mesh.agent_max_climb = 0.4
 	navigation_mesh.agent_max_slope = 42.0
 	navigation_mesh.cell_size = 0.5
-	navigation_mesh.cell_height = 0.2
+	navigation_mesh.cell_height = 0.25
 	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
 	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
