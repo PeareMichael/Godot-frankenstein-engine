@@ -823,6 +823,9 @@ func _build_navigation_region() -> void:
 	navigation_mesh.geometry_source_group_name = "gen28_navigation_source_group"
 	# NavigationServer map voxel dimensions must match every region mesh.
 	# Configure the world map before registering this region.
+	# SceneTree-driven headless validation can leave the global NavigationServer inactive.
+	# Autonomous navigation is a core world capability, so explicitly enable it before map setup.
+	NavigationServer3D.set_active(true)
 	var navigation_map := get_world_3d().get_navigation_map()
 	NavigationServer3D.map_set_active(navigation_map, true)
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
@@ -870,7 +873,7 @@ func _build_navigation_region() -> void:
 			if map_closest_point_owner == region.get_rid():
 				break
 	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
-		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
+		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s active_maps=%d map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), NavigationServer3D.get_process_info(NavigationServer3D.INFO_ACTIVE_MAPS), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
 		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
