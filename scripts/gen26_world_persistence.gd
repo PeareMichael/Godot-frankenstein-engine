@@ -6,7 +6,7 @@ extends Node
 const SAVE_PATH := "user://gen26_world_snapshot.cfg"
 const TEMP_PATH := "user://gen26_world_snapshot.tmp"
 const BACKUP_PATH := "user://gen26_world_snapshot.bak"
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const CATCH_UP_STEP_SECONDS := 5.0
 const MAX_CATCH_UP_SECONDS_PER_LAUNCH := 300.0
 const AUTOSAVE_INTERVAL_SECONDS := 30.0
@@ -21,6 +21,8 @@ var _world_time_seconds := 0.0
 var _catching_up := false
 var _primary_invalid := false
 var _recovery_blocked := false
+var _migration_pending := false
+var _promotion_error_override := OK
 var last_diagnostic := "new_world"
 
 func attach_resident(actor: Node) -> void:
@@ -61,6 +63,12 @@ func _restore_and_resume(reset_launch_budget: bool = true) -> void:
 		last_diagnostic = "new_world_snapshot_created"
 		return
 	_apply_snapshot(loaded)
+	if _migration_pending:
+		if not save_snapshot():
+			last_diagnostic = "schema_migration_commit_failed_previous_save_preserved"
+			push_error("GEN26: migrated snapshot could not be committed; previous save retained.")
+			return
+		_migration_pending = false
 	if resident.get("is_thinking") != null:
 		resident.set("is_thinking", false)
 	var now := Time.get_unix_time_from_system()
@@ -182,7 +190,7 @@ func save_snapshot() -> bool:
 			if backup_error != OK:
 				push_error("GEN26: could not preserve previous valid snapshot: %s" % error_string(backup_error))
 				return false
-	var promote_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
+	var promote_error := _promote_temp_snapshot(absolute_temp, absolute_save)
 	if promote_error != OK:
 		if FileAccess.file_exists(BACKUP_PATH) and not FileAccess.file_exists(SAVE_PATH):
 			DirAccess.rename_absolute(absolute_backup, absolute_save)
@@ -192,9 +200,16 @@ func save_snapshot() -> bool:
 	_primary_invalid = false
 	return true
 
+func _promote_temp_snapshot(absolute_temp: String, absolute_save: String) -> Error:
+	# A deterministic override lets the regression suite exercise the final
+	# promotion failure path without depending on filesystem permission races.
+	if _promotion_error_override != OK:
+		return _promotion_error_override
+	return DirAccess.rename_absolute(absolute_temp, absolute_save)
+
 func _is_valid_snapshot(data: Dictionary) -> bool:
 	# Validate authoritative fields before accepting a save or promoting a new one.
-	for required_key in ["actor_id", "position", "rotation", "state", "survival_status", "hunger", "hydration", "energy", "health", "inventory", "cognition", "survival_model"]:
+	for required_key in ["actor_id", "position", "rotation", "state", "survival_status", "hunger", "hydration", "energy", "health", "inventory", "cognition", "survival_model", "activity_record"]:
 		if not data.has(required_key):
 			return false
 	if str(data.get("actor_id", "")).strip_edges().is_empty():
@@ -228,6 +243,7 @@ func _capture_snapshot() -> Dictionary:
 		"position": resident.global_position,
 		"rotation": resident.global_rotation,
 		"state": str(resident.get("state")),
+		"activity_record": {"action_id": str(resident.get("state")), "target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else ""},
 		"survival_status": str(resident.get("survival_status")),
 		"hunger": float(resident.get("hunger")),
 		"hydration": float(resident.get("hydration")),
@@ -329,9 +345,24 @@ func _safe_elapsed_seconds(now_unix: float, saved_unix: float) -> float:
 		return -1.0
 	return maxf(0.0, now_unix - saved_unix)
 
+func _migrate_snapshot(version: int, source: Dictionary) -> Dictionary:
+	# Schema 2 makes the current activity an explicit, stable save record while
+	# retaining schema-1 fields for compatibility with existing runtime code.
+	if version == 1:
+		var migrated := source.duplicate(true)
+		migrated["activity_record"] = {
+			"action_id": str(migrated.get("state", "idle")),
+			"target_name": str(migrated.get("target_name", ""))
+		}
+		return migrated
+	if version == SCHEMA_VERSION:
+		return source.duplicate(true)
+	return {} 
+
 func _load_valid_snapshot() -> Dictionary:
 	_primary_invalid = false
 	_recovery_blocked = false
+	_migration_pending = false
 	for path in [SAVE_PATH, BACKUP_PATH]:
 		var config := ConfigFile.new()
 		if config.load(path) != OK:
@@ -340,6 +371,9 @@ func _load_valid_snapshot() -> Dictionary:
 		if version < 1 or version > SCHEMA_VERSION:
 			continue
 		var data: Variant = config.get_value("world", "resident", {})
+		var original_version := version
+		if data is Dictionary:
+			data = _migrate_snapshot(version, data)
 		var saved_unix := float(config.get_value("meta", "last_accounted_unix", 0.0))
 		var saved_world_time := float(config.get_value("meta", "world_time_seconds", 0.0))
 		var saved_pending := float(config.get_value("meta", "pending_catch_up_seconds", 0.0))
@@ -347,6 +381,8 @@ func _load_valid_snapshot() -> Dictionary:
 			_last_accounted_unix = saved_unix
 			_world_time_seconds = saved_world_time
 			_pending_catch_up_seconds = saved_pending
+			if original_version < SCHEMA_VERSION:
+				_migration_pending = true
 			if path == BACKUP_PATH:
 				_primary_invalid = true
 				last_diagnostic = "primary_save_invalid_restored_from_backup"
