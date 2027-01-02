@@ -1,4 +1,5 @@
 extends Resource
+class_name Gen31LifecycleDefinition
 ## Small validated data contract for one deterministic environment lifecycle.
 
 @export var stable_type_id: String = "fruit_tree"
