@@ -48,6 +48,7 @@ var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
 const PASSOUT_DURATION := 6.0
+const TIMER_EPSILON := 0.000001
 const FOOD_RESTORE := 32.0
 const WATER_RESTORE := 38.0
 const SLEEP_RECOVERY := 5.0
@@ -168,22 +169,23 @@ func _process(delta: float) -> void:
 		_die_from_deprivation()
 		return
 	if survival_status == "unconscious":
-		_passout_clock -= delta
+		_passout_clock = maxf(0.0, _passout_clock - delta)
 		velocity.x = 0.0
 		velocity.z = 0.0
-		if _passout_clock <= 0.0:
+		if _passout_clock <= TIMER_EPSILON:
 			survival_status = "alive"
 			_passout_grace_clock = 30.0
 			state = "idle"
 			say("I'm awake... I need food and water. I must find them quickly.")
 			_remember("I regained consciousness after passing out from severe hunger or thirst.")
 		return
-	if _passout_grace_clock > 0.0:
+	if _passout_grace_clock > TIMER_EPSILON:
 		_passout_grace_clock = maxf(0.0, _passout_grace_clock - delta)
-	# Evaluate eligibility after decrementing the grace clock. Previously, a
-	# frame that landed exactly on expiry left Frank alive until the next frame,
-	# making the transition depend on frame partitioning.
-	if _passout_grace_clock <= 0.0 and (hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL):
+	else:
+		_passout_grace_clock = 0.0
+	# Evaluate eligibility after decrementing the grace clock. The tiny timer
+	# tolerance prevents floating-point residue from delaying exact boundaries.
+	if _passout_grace_clock <= TIMER_EPSILON and (hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL):
 		_pass_out("My hunger or thirst became overwhelming.")
 		return
 	_update_social_curiosity(delta)
