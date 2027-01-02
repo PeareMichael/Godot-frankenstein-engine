@@ -31,6 +31,8 @@ func _run() -> void:
 	])
 	assert(not selected.is_empty(), "A supported candidate should be selected")
 	assert(str(selected.get("action", "")) == "seek_food", "Equal-scoring candidates must use a deterministic lexical tie-break")
+	var ranked_candidates: Array = selected.get("ranked_candidates", [])
+	assert(ranked_candidates.size() == 2 and ranked_candidates[0].has("decision_score") and ranked_candidates[0].has("reason"), "Selection must expose bounded final scores and reasons for every candidate")
 	assert(float(brain.decision_history.back().get("time_unix_seconds", 0.0)) > 1000000000.0, "Persisted decision-history timestamps must use wall-clock time")
 	brain.learn_causal_relation("rain", "wet_ground", "observed", 0.8)
 	assert(float(brain.causal_rules["rain=>wet_ground"].get("updated_at_unix_seconds", 0.0)) > 1000000000.0, "Persisted causal-learning timestamps must use wall-clock time")
@@ -38,6 +40,10 @@ func _run() -> void:
 	var trace: Dictionary = brain.decision_cycles.back()
 	assert(str(trace.get("cycle_id", "")) == cycle_id and not str(trace.get("selected_action", "")).is_empty(), "Decision trace must retain stable identity and selection")
 	assert(float(trace.get("time_unix_seconds", 0.0)) > 1000000000.0, "Persisted decision-cycle timestamps must survive process restarts")
+	var trace_evidence: Array = trace.get("evidence", [])
+	assert(trace_evidence.size() <= 6, "Decision trace evidence must obey the global retrieval ceiling")
+	if not trace_evidence.is_empty():
+		assert(trace_evidence[0].has("evidence_type") and trace_evidence[0].has("confidence") and trace_evidence[0].has("relevance"), "Decision trace evidence must preserve provenance, confidence and relevance")
 
 	# A later deliberation must not steal the terminal outcome of an earlier action.
 	brain.update_decision_cycle(cycle_id, {"action_id": "frank:200", "dispatch_status": "action_active"})
@@ -120,6 +126,9 @@ func _run() -> void:
 	assert(resident_trace.get("candidates", []).size() == 3, "Idle object, experiment and exploration candidates must be captured")
 	assert(not str(resident_trace.get("selected_action", "")).is_empty(), "Resident-selected activity must be recorded in the decision trace")
 	assert(str(resident_trace.get("dispatch_status", "")) != "not_dispatched", "Resident decision trace must report its dispatch/precondition outcome")
+	assert(float(resident_trace.get("selected_score", 0.0)) != 0.0 and not str(resident_trace.get("selection_reason", "")).is_empty(), "Resident trace must retain the final selected score and explanation")
+	var resident_candidates: Array = resident_trace.get("candidates", [])
+	assert(not resident_candidates.is_empty() and resident_candidates[0].has("score") and resident_candidates[0].has("reason"), "Resident trace must preserve ranked candidate scores and reasons")
 	var resident_cycle_id := str(resident_trace.get("cycle_id", ""))
 	resident.call("_record_instant_action_outcome", "experiment_material", "success", "verified sharpened stick created", true, resident_cycle_id, "Test stick")
 	var resident_history: Array = resident.get("_action_history")
