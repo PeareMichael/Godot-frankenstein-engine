@@ -250,6 +250,8 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 	for dictionary_key in ["inventory", "cognition", "survival_model"]:
 		if not data.get(dictionary_key) is Dictionary:
 			return false
+	if data.has("player_inventory") and not data.get("player_inventory") is Dictionary:
+		return false
 	return true
 
 func _capture_snapshot() -> Dictionary:
@@ -259,6 +261,8 @@ func _capture_snapshot() -> Dictionary:
 	var rng: Variant = resident.get("_rng")
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	var world_objects: Dictionary = world_manager.get("_object_states").duplicate(true) if world_manager != null and world_manager.get("_object_states") is Dictionary else {}
+	var player := get_tree().get_first_node_in_group("player")
+	var player_resources: Variant = player.get_node_or_null("ActorResources") if player != null else null
 	var natural_resources: Array[Dictionary] = []
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D and is_instance_valid(item):
@@ -297,6 +301,8 @@ func _capture_snapshot() -> Dictionary:
 		"passout_grace_clock": float(resident.get("_passout_grace_clock")),
 		"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else ""
 	}
+	if player_resources != null:
+		data["player_inventory"] = player_resources.call("get_inventory_snapshot")
 	return data
 
 func _apply_snapshot(data: Dictionary) -> void:
@@ -355,6 +361,10 @@ func _apply_snapshot(data: Dictionary) -> void:
 	var inventory: Variant = resident.get("_resources")
 	if inventory != null and data.get("inventory") is Dictionary:
 		inventory.call("restore_inventory_snapshot", data["inventory"])
+	var player := get_tree().get_first_node_in_group("player")
+	var player_resources: Variant = player.get_node_or_null("ActorResources") if player != null else null
+	if player_resources != null and data.get("player_inventory") is Dictionary:
+		player_resources.call("restore_inventory_snapshot", data["player_inventory"])
 	var cognition: Variant = resident.get("_cognitive_core")
 	if cognition != null and data.get("cognition") is Dictionary:
 		cognition.call("restore_state", data["cognition"])
