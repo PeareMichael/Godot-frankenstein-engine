@@ -14,6 +14,7 @@ const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affordance.gd")
 const WORLD_STATE_MANAGER_SCRIPT = preload("res://scripts/world_state_manager.gd")
+const GEN26_PERSISTENCE_SCRIPT = preload("res://scripts/gen26_world_persistence.gd")
 const NATURAL_RESOURCE_FIELD_SCRIPT = preload("res://scripts/natural_resource_field.gd")
 
 const METRES_PER_UNIT := 1.0
@@ -60,6 +61,12 @@ func _ready() -> void:
 	add_child(player)
 	_player = player
 	_add_first_resident()
+	var gen26_persistence := Node.new()
+	gen26_persistence.name = "Gen26WorldPersistence"
+	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
+	add_child(gen26_persistence)
+	gen26_persistence.add_to_group("gen26_world_persistence")
+	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	player.call("set_recovery_point", player.global_position, player.rotation)

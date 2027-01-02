@@ -1,5 +1,5 @@
 name: Godot 4.8 validation
-# Full inherited Godot 4.8 regression suite for the active Gen13–Gen25 development line.
+# Full inherited Godot 4.8 regression suite for the active Gen13–Gen26 development line.
 
 on:
   workflow_dispatch:
@@ -20,6 +20,7 @@ on:
       - feature/gen24-mobile-world-quality
       - feature/gen25-frank-conversation-repair
       - feature/gen25-consolidated-working-baseline
+      - feature/gen26-persistent-world
   pull_request:
     paths:
       - "project.godot"
@@ -165,6 +166,38 @@ jobs:
             exit 1
           fi
           grep -q "PASS: Gen25 intent parsing, paraphrase topic extraction, why/how classification, follow-up resolution, evidence provenance and persistence" /tmp/gen25-intelligence.log
+
+      - name: Verify Gen 26 persistent world, recovery and offline catch-up
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_persistence_test.gd --quit-after 240 2>&1 | tee /tmp/gen26-persistence.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-persistence.log; then
+            echo "Gen 26 persistence regression emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen26 snapshot round-trip, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection" /tmp/gen26-persistence.log
+
+      - name: Verify Gen 26 portrait mobile HUD
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_mobile_hud_test.gd --quit-after 120 2>&1 | tee /tmp/gen26-mobile-hud.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-mobile-hud.log; then
+            echo "Gen 26 portrait HUD test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen26 portrait HUD fit, non-overlapping touch targets, live activity and urgent needs" /tmp/gen26-mobile-hud.log
+
+      - name: Verify Gen26 persistence across separate Godot processes
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_write_test.gd 2>&1 | tee /tmp/gen26-process-write.log
+          grep -q "PASS: Gen26 process-restart writer committed actor/world state" /tmp/gen26-process-write.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_read_test.gd 2>&1 | tee /tmp/gen26-process-read.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-process-read.log; then
+            echo "Gen26 process-restart reader emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen26 process-restart reader restored committed state across separate Godot processes" /tmp/gen26-process-read.log
 
       - name: Verify Gen 23 deterministic graphics foundation
         run: |

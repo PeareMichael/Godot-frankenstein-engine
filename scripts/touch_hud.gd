@@ -14,6 +14,9 @@ var chat_history := ""
 var _language_provider: RefCounted
 var _chat_request_id := 0
 var _active_chat_request := -1
+var activity_label: Label
+var needs_label: Label
+var _hud_refresh_clock := 0.0
 
 func setup(player: Node) -> void:
 	target_player = player
@@ -37,33 +40,60 @@ func setup(player: Node) -> void:
 	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	joystick.offset_left = 22.0
 	joystick.offset_top = -188.0
-	joystick.offset_right = 188.0
+	var compact_mobile := get_viewport().get_visible_rect().size.x < 600.0
+	joystick.offset_right = 178.0 if compact_mobile else 188.0
 	joystick.offset_bottom = -22.0
 	joystick.mouse_filter = Control.MOUSE_FILTER_STOP
 	joystick.set("deadzone", 0.12)
-	joystick.set("radius", 70.0)
-	joystick.set("knob_radius", 27.0)
+	joystick.set("radius", 62.0 if compact_mobile else 70.0)
+	joystick.set("knob_radius", 25.0 if compact_mobile else 27.0)
 	joystick.connect("vector_changed", Callable(target_player, "set_virtual_joystick_input"))
 	root.add_child(joystick)
-	_add_movement_button(root, "▲", "move_forward", 80.0, -194.0)
-	_add_movement_button(root, "▼", "move_back", 80.0, -50.0)
-	_add_movement_button(root, "◀", "move_left", 8.0, -122.0)
-	_add_movement_button(root, "▶", "move_right", 152.0, -122.0)
+	var dpad_size := 56.0 if compact_mobile else 64.0
+	var dpad_center_x := 68.0 if compact_mobile else 80.0
+	var dpad_right_x := 128.0 if compact_mobile else 152.0
+	_add_movement_button(root, "▲", "move_forward", dpad_center_x, -194.0, dpad_size)
+	_add_movement_button(root, "▼", "move_back", dpad_center_x, -64.0, dpad_size)
+	_add_movement_button(root, "◀", "move_left", 8.0, -122.0, dpad_size)
+	_add_movement_button(root, "▶", "move_right", dpad_right_x, -122.0, dpad_size)
 	_add_action_button(root, "JUMP", -92.0, -112.0, "touch_jump")
 	_add_action_button(root, "GRAB", -176.0, -112.0, "touch_interact")
 	_add_action_button(root, "THROW", -92.0, -192.0, "touch_throw")
+	var activity_panel := PanelContainer.new()
+	activity_panel.name = "FrankActivityPanel"
+	activity_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	activity_panel.offset_left = 12.0
+	activity_panel.offset_top = 12.0
+	activity_panel.offset_right = 222.0
+	activity_panel.offset_bottom = 82.0
+	root.add_child(activity_panel)
+	var activity_column := VBoxContainer.new()
+	activity_column.name = "ActivityColumn"
+	activity_panel.add_child(activity_column)
+	activity_label = Label.new()
+	activity_label.name = "FrankActivityLabel"
+	activity_label.text = "Loading…"
+	activity_label.add_theme_font_size_override("font_size", 14)
+	activity_column.add_child(activity_label)
+	needs_label = Label.new()
+	needs_label.name = "FrankNeedsLabel"
+	needs_label.text = "Needs: loading"
+	needs_label.add_theme_font_size_override("font_size", 13)
+	needs_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	activity_column.add_child(needs_label)
 	var survival_status := Label.new()
 	survival_status.name = "SurvivalStatus"
 	survival_status.add_to_group("survival_status")
 	survival_status.text = "WOOD 0   RAW FISH 0   COOKED 0"
 	survival_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	survival_status.offset_left = 12.0
-	survival_status.offset_top = 12.0
-	survival_status.offset_right = 420.0
-	survival_status.offset_bottom = 38.0
-	survival_status.add_theme_font_size_override("font_size", 14)
+	survival_status.offset_top = 88.0
+	survival_status.offset_right = 222.0
+	survival_status.offset_bottom = 114.0
+	survival_status.add_theme_font_size_override("font_size", 12)
 	root.add_child(survival_status)
 	var settings_button := Button.new()
+	settings_button.name = "SettingsButton"
 	settings_button.text = "SETTINGS"
 	settings_button.focus_mode = Control.FOCUS_NONE
 	settings_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -100,6 +130,43 @@ func setup(player: Node) -> void:
 	mode_picker.item_selected.connect(_on_mode_selected)
 	_apply_movement_mode(mode)
 	_add_chat_ui(root)
+	_update_frank_status()
+
+func _process(delta: float) -> void:
+	_hud_refresh_clock += delta
+	if _hud_refresh_clock >= 0.5:
+		_hud_refresh_clock = 0.0
+		_update_frank_status()
+
+func _update_frank_status() -> void:
+	if activity_label == null or needs_label == null:
+		return
+	var frank := get_tree().get_first_node_in_group("frankenstein_resident")
+	if frank == null:
+		activity_label.text = "Loading…"
+		needs_label.text = "Needs: unavailable"
+		return
+	var manager := get_tree().get_first_node_in_group("gen26_world_persistence")
+	var activity := ""
+	var current_state := str(frank.get("state"))
+	if current_state == "dead":
+		activity = "Dead"
+	elif current_state == "unconscious":
+		activity = "Unconscious"
+	elif bool(frank.get("is_thinking")):
+		activity = "Thinking…"
+	elif manager != null and manager.has_method("get_activity_label"):
+		activity = str(manager.call("get_activity_label"))
+	else:
+		var fallback_labels := {"explore": "Exploring", "eat": "Eating", "drink": "Drinking", "sleep": "Sleeping", "rest": "Resting", "collect_food": "Gathering food", "collect_water": "Collecting water", "approach_object": "Inspecting a resource", "approach_player": "Approaching you", "carry_object": "Moving an object", "seek_food": "Searching for food", "seek_water": "Searching for water", "seek_rest": "Finding a place to rest"}
+		activity = str(fallback_labels.get(current_state, "Activity unavailable"))
+	activity_label.text = activity
+	var hunger := int(round(float(frank.get("hunger"))))
+	var thirst := int(round(float(frank.get("hydration"))))
+	var energy := int(round(float(frank.get("energy"))))
+	var health := int(round(float(frank.get("health"))))
+	var warning := "  ! NEEDS URGENT" if minf(float(hunger), minf(float(thirst), float(energy))) <= 20.0 or health <= 30 else ""
+	needs_label.text = "Food %d Water %d\nEnergy %d Health %d%s" % [hunger, thirst, energy, health, " ! URGENT" if not warning.is_empty() else ""]
 
 func _on_mode_selected(index: int) -> void:
 	var mode: String = ["joystick", "dpad", "swipe"][index]
@@ -115,15 +182,17 @@ func _apply_movement_mode(mode: String) -> void:
 		button.visible = mode == "dpad"
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 
-func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float) -> void:
+func _add_movement_button(root: Control, caption: String, action: String, x: float, y: float, button_size: float = 64.0) -> void:
 	var button := Button.new()
 	button.text = caption
+	button.name = "Movement_" + action
+	button.add_to_group("touch_movement_button")
 	button.focus_mode = Control.FOCUS_NONE
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.offset_left = x
 	button.offset_top = y
-	button.offset_right = x + 64.0
-	button.offset_bottom = y + 64.0
+	button.offset_right = x + button_size
+	button.offset_bottom = y + button_size
 	button.button_down.connect(func() -> void: Input.action_press(action))
 	button.button_up.connect(func() -> void: Input.action_release(action))
 	movement_buttons.append(button)
@@ -133,6 +202,8 @@ func _add_action_button(root: Control, caption: String, x: float, y: float, meth
 	var button := Button.new()
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
+	button.name = "Action_" + caption
+	button.add_to_group("touch_action_button")
 	if caption == "GRAB":
 		button.add_to_group("context_action_button")
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -149,24 +220,24 @@ func _add_chat_ui(root: Control) -> void:
 	chat_button.text = "CHAT"
 	chat_button.focus_mode = Control.FOCUS_NONE
 	chat_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	chat_button.offset_left = -226.0
-	chat_button.offset_top = 12.0
-	chat_button.offset_right = -128.0
-	chat_button.offset_bottom = 54.0
+	chat_button.offset_left = -116.0
+	chat_button.offset_top = 62.0
+	chat_button.offset_right = -12.0
+	chat_button.offset_bottom = 104.0
 	root.add_child(chat_button)
 	chat_panel = PanelContainer.new()
 	chat_panel.name = "FrankChatPanel"
 	chat_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	chat_panel.offset_left = -320.0
-	chat_panel.offset_top = 62.0
+	chat_panel.offset_top = 112.0
 	chat_panel.offset_right = -12.0
-	chat_panel.offset_bottom = 310.0
+	chat_panel.offset_bottom = 360.0
 	chat_panel.visible = false
 	root.add_child(chat_panel)
 	var column := VBoxContainer.new()
 	chat_panel.add_child(column)
 	var title := Label.new()
-	title.text = "FRANKENSTEIN  •  CHAT"
+	title.text = "FRANKENSTEIN  •  PROFILE & CHAT"
 	column.add_child(title)
 	chat_history_label = Label.new()
 	chat_history_label.text = "FRANK: Hello. You can talk to me here."
@@ -237,6 +308,8 @@ func _send_chat() -> void:
 			_language_provider.call("cancel", _active_chat_request)
 		_chat_request_id += 1
 		_active_chat_request = _chat_request_id
+		if resident != null and resident.get("is_thinking") != null:
+			resident.set("is_thinking", true)
 		var context: Dictionary = resident.call("build_local_ai_context") if resident.has_method("build_local_ai_context") else {}
 		_append_chat("YOU: %s\nFRANK: Thinking..." % message)
 		_language_provider.call("generate_async", _active_chat_request, message, context, resident)
@@ -247,12 +320,18 @@ func _on_provider_response(request_id: int, response: String, provider_id: Strin
 	if request_id != _active_chat_request:
 		return
 	_active_chat_request = -1
+	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
+	if resident != null and resident.get("is_thinking") != null:
+		resident.set("is_thinking", false)
 	_append_chat("FRANK (%s): %s" % [provider_id, response])
 
 func _on_provider_error(request_id: int, reason: String) -> void:
 	if request_id != _active_chat_request:
 		return
 	_active_chat_request = -1
+	var resident := get_tree().get_first_node_in_group("frankenstein_resident")
+	if resident != null and resident.get("is_thinking") != null:
+		resident.set("is_thinking", false)
 	_append_chat("FRANK: I couldn't respond: %s" % reason)
 
 func _append_chat(entry: String) -> void:
