@@ -37,6 +37,12 @@ var _material_cache: Dictionary = {}
 var _player: CharacterBody3D
 var _navigation_terrain_faces := PackedVector3Array()
 var _navigation_source_transform := Transform3D.IDENTITY
+var _gen28_navigation_map_to_watch := RID()
+var _gen28_navigation_map_changed := false
+
+func _on_gen28_navigation_map_changed(changed_map: RID) -> void:
+	if changed_map == _gen28_navigation_map_to_watch:
+		_gen28_navigation_map_changed = true
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
@@ -851,6 +857,9 @@ func _build_navigation_region() -> void:
 	region.navigation_mesh = navigation_mesh
 	region.add_to_group("gen28_navigation_region")
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
+	_gen28_navigation_map_to_watch = navigation_map
+	_gen28_navigation_map_changed = false
+	NavigationServer3D.map_changed.connect(_on_gen28_navigation_map_changed)
 	add_child(region)
 	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
@@ -858,9 +867,10 @@ func _build_navigation_region() -> void:
 		await get_tree().physics_frame
 		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
-		if map_iteration > map_iteration_before_registration and region_iteration > 0:
+		if _gen28_navigation_map_changed and map_iteration > map_iteration_before_registration and region_iteration > 0:
 			break
-	if map_iteration <= map_iteration_before_registration or region_iteration == 0:
+	NavigationServer3D.map_changed.disconnect(_on_gen28_navigation_map_changed)
+	if not _gen28_navigation_map_changed or map_iteration <= map_iteration_before_registration or region_iteration == 0:
 		push_error("GEN28 NAVIGATION: populated region failed to synchronise with its world map")
 		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
