@@ -96,7 +96,10 @@ func _ready() -> void:
 	_navigation_agent = NavigationAgent3D.new()
 	_navigation_agent.name = "NavigationAgent3D"
 	_navigation_agent.path_desired_distance = 0.45
-	_navigation_agent.target_desired_distance = 1.45
+	# Action approach goals sit just outside an interactable collision footprint.
+	# A large target tolerance can mark that offset goal complete while Frank is
+	# still outside the authoritative interaction radius of the actual target.
+	_navigation_agent.target_desired_distance = 0.2
 	_navigation_agent.path_max_distance = 1.5
 	_navigation_agent.avoidance_enabled = false
 	add_child(_navigation_agent)
