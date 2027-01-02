@@ -65,6 +65,9 @@ func _run() -> void:
 	frank.call("_move_to_food")
 	assert(str(frank.get("state")) == "collect_food", "Frank must approach a known edible natural source")
 	var stock_before := int(fruit_tree.get("fruit_stock"))
+	var world_state_manager := world.get_node("WorldStateManager")
+	assert(bool(world_state_manager.call("save_interactable", fruit_tree)), "Initial fruit stock must be present in the legacy registry before transaction-failure simulation")
+	world_state_manager.set("_registry_write_error_override", ERR_CANT_CREATE)
 	frank.call("_collect_food_target")
 	assert(int(fruit_tree.get("fruit_stock")) == stock_before - 1, "Gathering food must deplete the source")
 	assert(int(inventory.call("get_count", "fruit")) == 1, "Gathered fruit must enter inventory")
@@ -90,21 +93,25 @@ func _run() -> void:
 	frank.set_physics_process(false)
 	var saved_fruit_stock := int(fruit_tree.get("fruit_stock"))
 	var saved_water_stock := int(pond.get("fresh_water_stock"))
-	var world_state_manager := world.get_node("WorldStateManager")
-	assert(bool(world_state_manager.call("save_interactable", fruit_tree)), "The fruit stock checkpoint must be committed before teardown")
 	var persistence := get_nodes_in_group("gen26_world_persistence")[0]
 	assert(bool(persistence.call("save_snapshot")), "The final actor/world checkpoint must be committed before teardown")
+	# Simulate a second resource-state write while the shared Gen26 commit is
+	# failing. The Gen19 mirror must not advance when its atomic source fails.
+	persistence.set("_promotion_error_override", ERR_CANT_CREATE)
+	assert(not bool(world_state_manager.call("save_interactable", fruit_tree)), "A failed Gen26 snapshot must prevent the Gen19 registry mirror from advancing")
+	persistence.set("_promotion_error_override", OK)
+	world_state_manager.set("_registry_write_error_override", OK)
 	var world_registry_config := ConfigFile.new()
-	assert(world_registry_config.load("user://frankenstein_world_gen19.cfg") == OK, "Resource collection must write the persistent world registry")
+	assert(world_registry_config.load("user://frankenstein_world_gen19.cfg") == OK, "The previous Gen19 registry checkpoint must remain readable")
 	var world_registry_states: Dictionary = world_registry_config.get_value("objects", "states", {})
 	var fruit_registry_state: Dictionary = world_registry_states.get("interactable:fruit_tree_apple_01", {})
-	assert(int(fruit_registry_state.get("fruit_stock", -1)) == saved_fruit_stock, "Fruit collection must commit its stock to the Gen19 registry")
+	assert(int(fruit_registry_state.get("fruit_stock", -1)) == stock_before, "A failed legacy mirror write must leave the previous registry value intact")
 	var gen26_snapshot_config := ConfigFile.new()
 	assert(gen26_snapshot_config.load("user://gen26_world_snapshot.cfg") == OK, "Resource collection must commit the shared Gen26 snapshot")
 	var gen26_snapshot: Dictionary = gen26_snapshot_config.get_value("world", "resident", {})
 	var snapshot_world_states: Dictionary = gen26_snapshot.get("world_objects", {})
 	var snapshot_fruit_state: Dictionary = snapshot_world_states.get("interactable:fruit_tree_apple_01", {})
-	assert(int(snapshot_fruit_state.get("fruit_stock", -1)) == saved_fruit_stock, "Fruit collection and actor inventory must be committed together in the Gen26 snapshot")
+	assert(int(snapshot_fruit_state.get("fruit_stock", -1)) == saved_fruit_stock, "Gen26 must commit the new fruit stock and actor inventory before the legacy mirror")
 	world.queue_free()
 	await process_frame
 
@@ -122,6 +129,10 @@ func _run() -> void:
 	assert(int(reloaded_pond.get("fresh_water_stock")) == saved_water_stock, "Freshwater depletion must persist across world reload")
 	assert(int(reloaded_fruit_state.get("fruit_stock", -1)) == saved_fruit_stock, "The reloaded world registry must retain fruit depletion")
 	assert(fruit_after_reload == saved_fruit_stock, "Fruit depletion must restore automatically without a manual repair call")
+	var reloaded_registry_config := ConfigFile.new()
+	assert(reloaded_registry_config.load("user://frankenstein_world_gen19.cfg") == OK, "Schema-3 restore must repair the legacy world registry mirror")
+	var reloaded_registry_states: Dictionary = reloaded_registry_config.get_value("objects", "states", {})
+	assert(int(reloaded_registry_states.get("interactable:fruit_tree_apple_01", {}).get("fruit_stock", -1)) == saved_fruit_stock, "Snapshot-authoritative reload must repair a stale Gen19 registry mirror")
 
 	var player: Node3D = get_nodes_in_group("player")[0] as Node3D
 	player.global_position = reloaded_pond.global_position
