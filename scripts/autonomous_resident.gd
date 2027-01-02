@@ -207,6 +207,36 @@ func _archive_action_record() -> void:
 	while _action_history.size() > 16:
 		_action_history.pop_front()
 
+func _record_instant_action_outcome(action_name: String, result: String, reason: String, verified_world_effect: bool, cycle_id: String, target_name: String = "") -> void:
+	if result not in ["success", "failure", "interrupted", "cancelled"]:
+		return
+	_action_sequence += 1
+	var action_id := "%s:%d" % [stable_actor_id, _action_sequence]
+	var record := {
+		"action_id": action_id,
+		"goal": action_name,
+		"learning_action": action_name,
+		"phase": action_name,
+		"status": result,
+		"result": result,
+		"context_key": _cognitive_context_key(),
+		"started_at_unix": Time.get_unix_time_from_system(),
+		"completed_at_unix": Time.get_unix_time_from_system(),
+		"elapsed_seconds": 0.0,
+		"target_name": target_name,
+		"preconditions": {"target_available": not target_name.is_empty(), "actor_alive": survival_status == "alive"},
+		"outcome_reason": reason,
+		"verified_world_effect": verified_world_effect
+	}
+	_action_history.append(record.duplicate(true))
+	if not cycle_id.is_empty():
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"action_id": action_id, "selected_action": action_name, "dispatch_status": "action_dispatched"})
+	_cognitive_core.call("record_terminal_outcome", record, verified_world_effect)
+	if not cycle_id.is_empty():
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "terminal"})
+	while _action_history.size() > 16:
+		_action_history.pop_front()
+
 func set_action_result(result: String, reason: String = "", verified_world_effect: bool = false) -> bool:
 	if result not in ["success", "failure", "interrupted", "cancelled"]:
 		return false
