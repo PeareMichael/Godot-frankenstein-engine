@@ -360,6 +360,20 @@ func _capture_snapshot() -> Dictionary:
 		data["player_inventory"] = player_resources.call("get_inventory_snapshot")
 	return data
 
+func _cancel_restored_action(reason: String) -> void:
+	resident.set("state", "idle")
+	resident.set("_last_action_cancel_reason", reason)
+	resident.set("_travel_recovery_attempts", 0)
+	if resident.get("_action_record") is Dictionary:
+		var cancelled_record: Dictionary = resident.get("_action_record").duplicate(true)
+		cancelled_record["status"] = "cancelled"
+		cancelled_record["result"] = "cancelled"
+		cancelled_record["cancel_reason"] = reason
+		var preconditions: Dictionary = cancelled_record.get("preconditions", {})
+		preconditions["target_available"] = false
+		cancelled_record["preconditions"] = preconditions
+		resident.set("_action_record", cancelled_record)
+
 func _apply_snapshot(data: Dictionary) -> void:
 	# A restored/cancelled action must never inherit a pre-pause route or
 	# residual body velocity. A valid target will be routed again from the
@@ -382,6 +396,9 @@ func _apply_snapshot(data: Dictionary) -> void:
 	var activity_record: Dictionary = data.get("activity_record", {})
 	if resident.get("_action_record") is Dictionary:
 		resident.set("_action_record", activity_record.duplicate(true))
+		var saved_action_id := str(activity_record.get("action_id", ""))
+		if saved_action_id.contains(":"):
+			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
 		var saved_action_id := str(activity_record.get("action_id", ""))
 		if saved_action_id.contains(":"):
 			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
