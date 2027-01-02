@@ -399,9 +399,6 @@ func _apply_snapshot(data: Dictionary) -> void:
 		var saved_action_id := str(activity_record.get("action_id", ""))
 		if saved_action_id.contains(":"):
 			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
-		var saved_action_id := str(activity_record.get("action_id", ""))
-		if saved_action_id.contains(":"):
-			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
 	var target_name := str(activity_record.get("target_name", data.get("target_name", "")))
 	resident.set("target", null)
 	resident.set("_last_action_cancel_reason", "")
