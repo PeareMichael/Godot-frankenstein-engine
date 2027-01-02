@@ -825,16 +825,18 @@ func _move_to_explore_target(delta: float) -> void:
 	var offset := _explore_target - global_position
 	offset.y = 0.0
 	if offset.length() < 0.8:
+		_clear_navigation_goal()
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
 		state = "idle"
 		curiosity = maxf(0.0, curiosity - 12.0)
 		_remember("I explored a nearby part of the island.")
 		return
-	var direction := offset.normalized()
+	var direction := _navigation_direction_to_position(_explore_target)
 	velocity.x = direction.x * MOVE_SPEED * 0.65
 	velocity.z = direction.z * MOVE_SPEED * 0.65
-	rotation.y = atan2(-direction.x, -direction.z)
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func _move_toward_player() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
