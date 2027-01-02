@@ -172,12 +172,5 @@ func _run() -> void:
 	assert(str(completed_origin.get("terminal_result", "")) == "success" and bool(completed_origin.get("learning_applied", false)), "Canonical resident terminal success must update and learn from its originating cycle")
 	assert(str(still_pending.get("cycle_id", "")) == resident_later_cycle_id and str(still_pending.get("action_id", "")).is_empty(), "Terminal learning must not contaminate a newer unrelated cycle")
 	assert(int(resident_brain.action_outcomes["seek_food"]["success"]) == 1, "Resident-verified action success must update the selected goal's learned score exactly once")
-	assert(resident.call("set_action_result", "success", "test verified food collection", true), "Resident must accept a verified canonical action result")
-	assert(not resident_brain.action_outcomes.has("seek_food"), "Active action must not be learned before its terminal lifecycle transition")
-	resident.set("state", "idle")
-	resident.call("_sync_action_lifecycle")
-	assert(int(resident_brain.action_outcomes.get("seek_food", {}).get("success", 0)) == 1, "Verified canonical resident terminal outcome must enter learning exactly once")
-	var terminal_origin_trace: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
-	assert(str(terminal_origin_trace.get("terminal_result", "")) == "success" and bool(terminal_origin_trace.get("learning_applied", false)), "Canonical resident terminal outcome must close its originating decision trace")
 	print("PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, canonical terminal learning, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility")
 	quit()
