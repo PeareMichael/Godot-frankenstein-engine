@@ -19,6 +19,7 @@ func _run() -> void:
 	assert(not resources.call("can_add", "unknown_item", 1), "Unknown inventory items must not be addable")
 	assert(not resources.call("can_add", "fruit", 0), "Zero-sized inventory additions must be rejected")
 	assert(bool(resources.call("add", "fruit", 99)), "A stack should accept its defined maximum")
+	assert(bool(resources.call("add", "wood", 99)), "Wood stack should be filled for the harvest failure case")
 	assert(not resources.call("can_add", "fruit", 1), "A full stack must report no remaining capacity")
 
 	# A failed harvest must not deplete the world object or consume its final hit.
