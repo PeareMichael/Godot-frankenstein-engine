@@ -161,3 +161,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective application commit `f3489f1e77d38e292103b09dddb72abbe7781e30` now supplies the navigation baker directly with the exact upward-wound procedural terrain triangles already used to create `IslandCollision`, via `NavigationMeshSourceGeometryData3D.add_faces()`. This removes runtime RenderingServer mesh parsing and excludes cliff/resource/elevated geometry from the navigation source.
 - Next exact-head validation must confirm Godot 4.8 accepts the direct face source and produces a nonempty, connected navmesh; then inspect Frank's path and fruit collection. Do not award points or build the deliverable APK until the full inherited and Gen28 suite passes.
 - Acceptance remains 0/100. PR #35 remains draft/open/unmerged. Protected approval boundaries remain unchanged.
+
+
+## Smart Continue — procedural navigation winding correction — 2027-01-02
+
+- Validation run 1253 (`53245102570`) passed project import but failed the main-scene navigation-bake assertion. The direct terrain-face source contained 20,448 vertices but still baked zero polygons. It also logged `!is_inside_tree()` because the source transform was read from `island.global_transform` before the island entered the tree.
+- Consulted the official Godot 4.8 `NavigationMeshSourceGeometryData3D.add_faces()` API documentation. It explicitly requires clockwise input winding. The existing island collision faces are intentionally upward-wound; passing them unchanged caused the navigation source to be reversed by the API and rejected as non-walkable. This is the demonstrated reason for the zero-polygon bake.
+- Corrective application commit `4d976e4955957f715d0818c8cfb790c552c00cc5`: reverse each triangle only for the navigation source, retaining the original upward-wound faces for terrain collision/rendering; use the island's local transform instead of querying a global transform before tree entry.
+- Next exact-head validation must establish nonzero navigation polygons and inspect the fruit path/collection diagnostic. Then run all remaining inherited and Gen28 tests. No acceptance points credited and no APK accepted yet.
+- PR #35 remains draft/open/unmerged; protected boundaries remain unchanged.
