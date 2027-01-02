@@ -416,21 +416,13 @@ func _apply_snapshot(data: Dictionary) -> void:
 				if _is_restored_action_target_valid(restored_action_state, restored_target):
 					resident.set("target", restored_target)
 				else:
-					resident.set("state", "idle")
-					resident.set("_last_action_cancel_reason", "Target is no longer available for the saved action; action safely cancelled.")
-					resident.set("_travel_recovery_attempts", 0)
+					_cancel_restored_action("Target is no longer available for the saved action; action safely cancelled.")
 			else:
-				resident.set("state", "idle")
-				resident.set("_last_action_cancel_reason", "Target identity changed while the world was unloaded; action safely cancelled.")
-				resident.set("_travel_recovery_attempts", 0)
+				_cancel_restored_action("Target identity changed while the world was unloaded; action safely cancelled.")
 		else:
-			resident.set("state", "idle")
-			resident.set("_last_action_cancel_reason", "Target no longer exists after restore; action safely cancelled.")
-			resident.set("_travel_recovery_attempts", 0)
+			_cancel_restored_action("Target no longer exists after restore; action safely cancelled.")
 	elif _restored_action_requires_target(restored_action_state):
-		resident.set("state", "idle")
-		resident.set("_last_action_cancel_reason", "Saved action requires a target, but none was restored; action safely cancelled.")
-		resident.set("_travel_recovery_attempts", 0)
+		_cancel_restored_action("Saved action requires a target, but none was restored; action safely cancelled.")
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
 	for key in ["_memories", "_world_facts", "_learned_facts"]:
