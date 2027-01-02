@@ -218,8 +218,25 @@ func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed
 	record["source"] = source
 	record["evidence_type"] = _evidence_type_for_source(source)
 	record["epistemic_state"] = record["evidence_type"]
-	record["confidence"] = clampf(confidence, 0.0, 1.0)
-	record["status"] = "known" if confidence >= 0.75 else "suspected"
+	var safe_confidence := clampf(confidence, 0.0, 1.0)
+	match str(record["evidence_type"]):
+		"dialogue_memory":
+			safe_confidence = minf(safe_confidence, 0.25)
+			record["status"] = "dialogue"
+		"hypothesis":
+			safe_confidence = minf(safe_confidence, 0.5)
+			record["status"] = "hypothesis"
+		"inference":
+			safe_confidence = minf(safe_confidence, 0.65)
+			record["status"] = "inferred"
+		"teaching":
+			record["status"] = "taught"
+		"observation", "confirmed_outcome":
+			record["status"] = "known" if safe_confidence >= 0.75 else "suspected"
+		_:
+			safe_confidence = minf(safe_confidence, 0.49)
+			record["status"] = "unverified"
+	record["confidence"] = safe_confidence
 	record["observed_at_unix_seconds"] = Time.get_unix_time_from_system()
 	record["revision"] = int(previous.get("revision", 0)) + 1
 	knowledge[fact_id] = record
@@ -237,7 +254,7 @@ func _evidence_type_for_source(source: String) -> String:
 			return "inference"
 		"dialogue_memory", "provider", "model_output":
 			return "dialogue_memory"
-		"confirmed_outcome":
+		"experienced", "confirmed_outcome":
 			return "confirmed_outcome"
 		_:
 			return "unclassified"
