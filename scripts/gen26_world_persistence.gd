@@ -341,6 +341,14 @@ func _apply_snapshot(data: Dictionary) -> void:
 				var latest_value: Variant = already_loaded[object_key]
 				merged_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
 		world_manager.set("_object_states", merged_world_objects)
+		# Interactables enter the scene before this snapshot is restored. Reapply
+		# the merged authoritative registry now so snapshot-only state is not
+		# left unapplied to already-instantiated natural resources.
+		for interactable in get_tree().get_nodes_in_group("survival_interactables"):
+			if is_instance_valid(interactable) and world_manager.has_method("restore_interactable"):
+				world_manager.call("restore_interactable", interactable)
+				if interactable.has_method("_sync_stock_visuals"):
+					interactable.call_deferred("_sync_stock_visuals")
 	var resources_by_id: Dictionary = {}
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D:
