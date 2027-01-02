@@ -136,11 +136,11 @@ func _sync_action_lifecycle() -> void:
 	if not active:
 		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
 			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
+			if terminal_result not in ["success", "failure", "interrupted", "cancelled"]:
+				terminal_result = "completed_unverified"
 			_action_record["status"] = terminal_result
 			_action_record["result"] = terminal_result
 			_action_record["phase"] = action_state
-			if terminal_result not in ["success", "failure", "interrupted", "cancelled"]:
-				terminal_result = "completed_unverified"
 			_action_record["cancel_reason"] = _last_action_cancel_reason if not _last_action_cancel_reason.is_empty() else str(_action_record.get("outcome_reason", ""))
 			_archive_action_record()
 		return
@@ -197,6 +197,7 @@ func set_action_result(result: String, reason: String = "") -> bool:
 	if result in ["failure", "interrupted", "cancelled"]:
 		_action_record["status"] = result
 		_action_record["cancel_reason"] = reason
+		_archive_action_record()
 	return true
 
 func get_action_history() -> Array[Dictionary]:
