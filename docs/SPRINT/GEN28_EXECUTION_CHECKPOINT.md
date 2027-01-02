@@ -153,3 +153,11 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective follow-up application commit `034480c6d0059509f3c9c71e7c5bf1e4013f909b` changes the isolated island source parser to include both mesh instances and static colliders. The source remains restricted to the dedicated island terrain/cliff group, so unrelated resource/tree collider geometry stays excluded.
 - Next exact-head run must establish a nonempty connected walkable navmesh, then inspect fruit route path points, actual collection, inherited tests and the standalone obstacle traversal test. No further code change until that evidence is available.
 - Acceptance remains 0/100; APK remains outstanding. PR #35 remains draft/open/unmerged and all protected boundaries remain in force.
+
+
+## Smart Continue — procedural terrain source correction — 2027-01-02
+
+- Validation run 1252 (`53244956332`) passed import/resource validation but failed main-scene startup: the island-only mesh-plus-collider parser produced 42,048 source vertices and zero walkable polygons. This establishes that broad scene parsing is not producing usable walkable geometry for the current generated island.
+- Corrective application commit `f3489f1e77d38e292103b09dddb72abbe7781e30` now supplies the navigation baker directly with the exact upward-wound procedural terrain triangles already used to create `IslandCollision`, via `NavigationMeshSourceGeometryData3D.add_faces()`. This removes runtime RenderingServer mesh parsing and excludes cliff/resource/elevated geometry from the navigation source.
+- Next exact-head validation must confirm Godot 4.8 accepts the direct face source and produces a nonempty, connected navmesh; then inspect Frank's path and fruit collection. Do not award points or build the deliverable APK until the full inherited and Gen28 suite passes.
+- Acceptance remains 0/100. PR #35 remains draft/open/unmerged. Protected approval boundaries remain unchanged.
