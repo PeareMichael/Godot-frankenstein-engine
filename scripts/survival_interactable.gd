@@ -120,6 +120,11 @@ func collect_fresh_water(actor: Node) -> bool:
 	return true
 
 func interact(actor: Node) -> bool:
+	if not actor is Node3D:
+		return false
+	var reach := 3.7 if actor.is_in_group("player") else 2.1
+	if (actor as Node3D).global_position.distance_to(global_position) > reach:
+		return false
 	if interaction_kind == "pond_fishing" and not can_interact(actor) and can_collect_fresh_water(actor):
 		return collect_fresh_water(actor)
 	if not can_interact(actor):
