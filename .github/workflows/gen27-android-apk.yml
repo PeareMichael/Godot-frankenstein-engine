@@ -25,6 +25,8 @@ on:
       - "scripts/actor_resources.gd"
       - "scripts/frank_cognitive_core.gd"
       - "scripts/main.gd"
+      - "scripts/player.gd"
+      - "scripts/material_experiment_system.gd"
       - "scripts/natural_resource_field.gd"
       - "scripts/natural_resource.gd"
       - "export_presets.cfg"
