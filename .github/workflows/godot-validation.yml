@@ -229,6 +229,16 @@ jobs:
           fi
           grep -q "PASS: Gen28 native NavigationAgent3D map sync, multi-waypoint obstacle detour, physics-owned movement and target arrival" /tmp/gen28-navigation-agent.log
 
+      - name: Verify Gen28 local steering fallback and blocked-corridor safety
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_navigation_steering_test.gd --quit-after 120 2>&1 | tee /tmp/gen28-navigation-steering.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-navigation-steering.log; then
+            echo "Gen28 local steering fallback test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 collision-aware direct steering, deterministic obstacle detour, blocked-corridor stop and invalid-target safety" /tmp/gen28-navigation-steering.log
+
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
