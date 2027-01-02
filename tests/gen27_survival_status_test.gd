@@ -70,7 +70,12 @@ func _run() -> void:
 	unconscious_snapshot["survival_status"] = "alive"
 	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An alive status with a dead action state must be rejected")
 	unconscious_snapshot["survival_status"] = "dead"
-	assert(bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A coherent dead state must remain persistable")
+	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A dead status with positive health must be rejected")
+	unconscious_snapshot["health"] = 0.0
+	assert(bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A coherent zero-health dead state must remain persistable")
+	unconscious_snapshot["survival_status"] = "alive"
+	unconscious_snapshot["state"] = "idle"
+	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An alive status with zero health must be rejected")
 
 	resident.queue_free()
 	clock_resident.queue_free()
