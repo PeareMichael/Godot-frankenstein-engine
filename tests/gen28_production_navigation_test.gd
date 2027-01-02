@@ -1,0 +1,68 @@
+extends SceneTree
+## Production-world validation that baked paths respect real interactable colliders.
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var world := Node3D.new()
+	world.name = "Gen28ProductionNavigationWorld"
+	world.set_script(load("res://scripts/main.gd"))
+	root.add_child(world)
+	var region: NavigationRegion3D
+	for _frame in range(240):
+		await physics_frame
+		region = get_first_node_in_group("gen28_navigation_region") as NavigationRegion3D
+		if region != null and NavigationServer3D.map_get_iteration_id(region.get_navigation_map()) > 0:
+			break
+	assert(region != null, "Production world must publish its native navigation region")
+	var map := region.get_navigation_map()
+	var obstacles := get_nodes_in_group("gen28_navigation_obstacle_group")
+	assert(not obstacles.is_empty(), "Production scene must register real collision geometry as navigation obstacles")
+	var validated := false
+	for obstacle in obstacles:
+		if not obstacle is Node3D:
+			continue
+		var collision_nodes := obstacle.find_children("*", "CollisionShape3D", true, false)
+		for collision_node in collision_nodes:
+			var collision := collision_node as CollisionShape3D
+			if collision == null or collision.shape == null:
+				continue
+			var radius := 0.0
+			if collision.shape is SphereShape3D:
+				radius = (collision.shape as SphereShape3D).radius
+			elif collision.shape is CapsuleShape3D:
+				radius = (collision.shape as CapsuleShape3D).radius
+			elif collision.shape is CylinderShape3D:
+				radius = (collision.shape as CylinderShape3D).radius
+			if radius <= 0.2:
+				continue
+			for direction in [Vector3.RIGHT, Vector3.FORWARD]:
+				var start := collision.global_position - direction * 4.0
+				var finish := collision.global_position + direction * 4.0
+				var snapped_start := NavigationServer3D.map_get_closest_point(map, start)
+				var snapped_finish := NavigationServer3D.map_get_closest_point(map, finish)
+				if snapped_start.distance_to(start) > 1.25 or snapped_finish.distance_to(finish) > 1.25:
+					continue
+				if NavigationServer3D.map_get_closest_point_owner(map, snapped_start) != region.get_rid() or NavigationServer3D.map_get_closest_point_owner(map, snapped_finish) != region.get_rid():
+					continue
+				var path := NavigationServer3D.map_get_path(map, snapped_start, snapped_finish, false)
+				if path.size() < 2:
+					continue
+				var clears_collision := true
+				for point in path:
+					var horizontal := Vector2(point.x - collision.global_position.x, point.z - collision.global_position.z).length()
+					if horizontal < radius + 0.25:
+						clears_collision = false
+						break
+				if clears_collision:
+					validated = true
+					print("GEN28 PRODUCTION NAV: obstacle=", obstacle.name, " radius=", radius, " path_points=", path.size())
+					break
+			if validated:
+				break
+		if validated:
+			break
+	assert(validated, "Production navmesh must route a representative path around a real collision-backed interactable")
+	print("PASS: Gen28 production-world navigation carving routes around real interactable collision geometry")
+	quit()
