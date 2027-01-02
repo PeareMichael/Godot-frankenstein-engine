@@ -34,7 +34,8 @@ This map distinguishes simulation authority from presentation state and identifi
 9. Physical reach is checked at the world mutation boundary, not only by UI prompts or goal selection.
 10. A coherent unconscious state survives snapshot validation; contradictory state/status pairs are rejected.
 11. Offline debt is bounded, checkpointed and applied once per committed catch-up chunk; unfinished debt remains persisted.
-12. Seeded authoritative decisions restore from the saved RNG state rather than silently reseeding after a reload.\n13. World-object changes and actor inventories commit together in the Gen26 snapshot before the Gen19 registry mirror advances; schema-3 snapshots are authoritative on recovery.
+12. Seeded authoritative decisions restore from the saved RNG state rather than silently reseeding after a reload.
+13. World-object changes and actor inventories commit together in the Gen26 snapshot before the Gen19 registry mirror advances; schema-3 snapshots are authoritative on recovery.
 
 ## Audit notes and remaining verification
 
@@ -65,9 +66,11 @@ The current schema is version 3. The snapshot is written through a temporary fil
 | `memories`, `world_facts`, `learned_facts` | Episodic memory and grounded knowledge | Deep-copied on save/restore; bounded cognitive structures are trimmed by their owners |
 | `knows_sleep_restores_stamina`, `asked_player_name` | Durable learning and social-state flags | Restored as booleans |
 | `inventory` | Frank's resident-owned item counts | Dictionary required; each item is restored only as a finite non-negative integer and capped at its item-specific stack limit |
-| `player_inventory` (optional for older snapshots) | Player-owned item counts | Captured from the real Player `ActorResources` node and restored when the Player exists; each item is sanitised by the same item-specific stack limits |\n| `cognition` | Cognitive core knowledge, experiences, decisions, working memory, causal rules, plans, dialogue and vocabulary | Dictionary required; cognitive core restores bounded collections and trims over-limit history |
+| `player_inventory` (optional for older snapshots) | Player-owned item counts | Captured from the real Player `ActorResources` node and restored when the Player exists; each item is sanitised by the same item-specific stack limits |
+| `cognition` | Cognitive core knowledge, experiences, decisions, working memory, causal rules, plans, dialogue and vocabulary | Dictionary required; cognitive core restores bounded collections and trims over-limit history |
 | `survival_model` | Survival integrator state, including model health | Dictionary required; restored separately from the resident's top-level survival values |
-| `world_objects`, `natural_resources` | Manipulated object and natural-material state | Deep-copied in the schema-3 shared commit; pre-schema-3 migration merges the legacy registry once before promoting the snapshot |\n| `world_objects_authoritative` | Commit-authority marker | True only when the world registry was captured; schema-3 restore prefers this snapshot over a stale registry mirror |
+| `world_objects`, `natural_resources` | Manipulated object and natural-material state | Deep-copied in the schema-3 shared commit; pre-schema-3 migration merges the legacy registry once before promoting the snapshot |
+| `world_objects_authoritative` | Commit-authority marker | True only when the world registry was captured; schema-3 restore prefers this snapshot over a stale registry mirror |
 | `rng_state` | Deterministic resident random stream | Saved and restored to the resident RNG so the next draw continues the saved sequence |
 | `explore_target`, `explore_clock`, `sleep_clock`, `eat_clock`, `survival_action_clock`, `passout_clock`, `passout_grace_clock` | Active simulation/action timing | Restored as the saved target and clocks; negative/non-finite frame deltas are rejected before clocks advance |
 
@@ -102,7 +105,9 @@ The following values are not part of the authoritative saved snapshot: fishing c
 | Equivalent elapsed-time partitions and invalid-delta rejection | `tests/gen27_simulation_correctness_test.gd`; bounded catch-up and RNG restore in `tests/gen26_persistence_test.gd` |
 | Zero-health terminal transition, no passive resurrection and coherent alive/unconscious/dead snapshots | `tests/gen27_survival_status_test.gd` |
 | Offline terminal health transition committed in the same snapshot | `tests/gen26_persistence_test.gd` |
-| Inventory bounds, malformed counts, range checks, immediate fishing inventory save and resource conservation | `tests/gen27_resource_transaction_test.gd` |\n| Player inventory snapshot/restore and manipulated-object transform persistence | `tests/gen26_persistence_test.gd` |\n| Fruit/freshwater stock persistence across a real main-scene reload | `tests/gen20_independent_survival_cycle_test.gd` |
+| Inventory bounds, malformed counts, range checks, immediate fishing inventory save and resource conservation | `tests/gen27_resource_transaction_test.gd` |
+| Player inventory snapshot/restore and manipulated-object transform persistence | `tests/gen26_persistence_test.gd` |
+| Fruit/freshwater stock persistence across a real main-scene reload | `tests/gen20_independent_survival_cycle_test.gd` |
 | Cooking interruption and output-capacity rollback | `tests/gen27_resource_transaction_test.gd` |
 | Inherited action watchdog/retry and interaction regressions | `tests/smoke_test.gd` plus the full Godot 4.8 validation workflow |
 | Save migration, backup recovery, interrupted-write safety, restart/background catch-up and deterministic RNG continuation | `tests/gen26_persistence_test.gd` and the separate-process persistence workflow step |
