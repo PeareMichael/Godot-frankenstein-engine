@@ -39,6 +39,7 @@ func _run() -> void:
 	resources.call("restore_inventory_snapshot", {"fruit": 99, "wood": 99})
 
 	# Cooking must not consume raw fish when the cooked-food stack is full.
+	assert(bool(resources.call("add", "cooked_fish", 99)), "Fill cooked-food inventory before the cooking capacity test")
 	assert(bool(resources.call("add", "raw_fish", 1)), "Raw fish should fit before the cooking capacity test")
 	var campfire := StaticBody3D.new()
 	campfire.set_script(INTERACTABLE_SCRIPT)
