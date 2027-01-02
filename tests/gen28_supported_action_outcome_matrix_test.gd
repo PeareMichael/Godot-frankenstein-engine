@@ -17,6 +17,20 @@ func _run() -> void:
 	root.add_child(target)
 	await process_frame
 
+	# Target acquisition and phase changes must remain one canonical goal.
+	frank.set("state", "seek_food")
+	frank.set("target", null)
+	frank.call("_sync_action_lifecycle")
+	var seeking_food: Dictionary = frank.call("get_action_record")
+	frank.set("state", "collect_food")
+	frank.set("target", target)
+	frank.call("_sync_action_lifecycle")
+	var collecting_food: Dictionary = frank.call("get_action_record")
+	assert(collecting_food.get("action_id") == seeking_food.get("action_id"), "Food search and collection must retain one canonical action ID as the target becomes known")
+	assert(collecting_food.get("phase") == "collect_food" and collecting_food.get("target_available", true), "Action phase must advance while target details are refreshed")
+	frank.set("state", "idle")
+	frank.call("get_action_record")
+
 	var phases := [
 		{"state": "seek_food", "goal": "food"},
 		{"state": "collect_food", "goal": "food"},
