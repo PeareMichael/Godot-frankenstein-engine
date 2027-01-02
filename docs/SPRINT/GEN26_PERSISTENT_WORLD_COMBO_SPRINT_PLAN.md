@@ -209,3 +209,13 @@ The sprint is complete only when the 100-point evidence ledger is updated, all c
 - Keep the Gen26 PR draft/open and unmerged.
 - No merge, production signing, release, publication, deployment or owner-device installation without explicit owner approval.
 - Physical-device acceptance remains separate from CI evidence.
+
+
+## Continuation checkpoint — 2027-01-02
+
+- Current implementation head at continuation start: `d731b0994c4dfe643f18f15ac252531924eb42c5`.
+- Godot 4.8 pull-request validation on that head passed (run 53219736233).
+- The Gen26 Android APK push workflow for the immediately preceding push was skipped because the commit did not carry the required `[build-gen26-apk]` marker. Therefore the earlier APK at `b5409bee2300b4e12fe90918c1a3aa75d326f5d1` is not accepted as proof for the current head.
+- Next required evidence: trigger the dedicated Android APK workflow from the updated final head, then verify the artifact and record its source SHA, package/version, SDK levels, ABIs, debug signature, model hash, size and checksum.
+- Remaining unverified acceptance work includes explicit schema-migration/promotion fault injection, real Android process-kill/resume testing, physical-device HUD usability, and any full-world-state relaunch coverage not already represented by the existing tests. CI tests may close the software-verifiable items; physical-device items remain owner acceptance and must not be claimed complete.
+- Current evidence ledger remains 92/100 until new evidence justifies a change. No physical-device acceptance is inferred.
