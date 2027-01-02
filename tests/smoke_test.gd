@@ -214,7 +214,9 @@ func _run() -> void:
 	assert(player.held_body == prop, "Player must be able to grab a prop through the camera ray")
 	player.touch_throw()
 	assert(player.held_body == null, "Player must be able to release and throw a grabbed prop")
-	player.position = Vector3(3.5, float(world.call("_terrain_height", Vector2(3.5, -5.5))) + 0.06, -5.5)
+	# The resource-only Gen19 world moved the harvest trees away from the old Gen10 fixture coordinates.
+	# Stand beside the actual first oak so the legacy harvest regression tests the interaction, not stale placement.
+	player.global_position = tree.global_position + Vector3(0.0, 0.06, 1.5)
 	player.rotation.y = PI
 	player.camera_pivot.rotation.x = deg_to_rad(-16.0)
 	await physics_frame
