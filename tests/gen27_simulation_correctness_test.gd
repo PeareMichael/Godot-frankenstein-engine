@@ -69,8 +69,8 @@ func _run() -> void:
 	# state through ConfigFile after every period. Compare every checkpoint with
 	# an uninterrupted reference simulation; this catches cumulative drift that
 	# a single save/load smoke test cannot expose.
-	var replay_reference := model_script.new()
-	var replay_restored := model_script.new()
+	var replay_reference: RefCounted = model_script.new()
+	var replay_restored: RefCounted = model_script.new()
 	replay_reference.health = 87.0
 	replay_restored.health = 87.0
 	var reference_rng := RandomNumberGenerator.new()
