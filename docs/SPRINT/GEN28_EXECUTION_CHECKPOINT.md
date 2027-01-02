@@ -198,3 +198,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Test-only correction `23d97d89f067c61114d794e6081f8195efb63c26`: allow two physics frames after submitting the object goal, invoke the movement update again, and print route/velocity diagnostics before asserting approach movement. This preserves the real asynchronous navigation lifecycle rather than weakening the movement requirement.
 - Next exact-head validation must inspect the object diagnostic and continue through all inherited and Gen28 tests. Acceptance remains 0/100 until the full suite passes; APK remains outstanding.
 - PR #35 remains draft/open/unmerged; protected boundaries remain unchanged.
+
+
+## Smart Continue — inherited Gen20 empty-map fallback correction — 2027-01-02
+
+- Validation run 1257 (`53245628408`) passed the full inherited FRANKENSTEIN/Gen7–14 smoke test, Gen16 survival/material tests, Gen17 cognitive tests, both Gen18 provider tests, and Gen19 resource-only world test. It then failed the Gen20 distant-water discovery scenario before later checks could run.
+- Root cause: the isolated Gen20 fixture has no NavigationRegion3D. Godot's default navigation map can still be valid and have a positive iteration ID while containing no regions. Gen28 readiness logic incorrectly treated that empty map as usable, queued a native goal that could never produce a path, and returned zero velocity instead of using the intended local-steering fallback.
+- Corrective application commit `19c3af5806657bdb8d3e9ce5f2fd9f9c2e3274b2`: `_navigation_map_is_ready()` now also requires at least one region in the map. A genuinely baked world uses NavigationAgent3D; an empty/unconfigured map uses the existing bounded local-steering fallback.
+- Next exact-head validation must pass Gen20 freshwater discovery, then continue Gen20 survival, Gen21–27 inherited checks, Gen28 native obstacle traversal and persistence checks. Acceptance remains 0/100 pending complete evidence. APK remains outstanding.
+- PR #35 remains draft/open/unmerged. Protected boundaries remain unchanged.
