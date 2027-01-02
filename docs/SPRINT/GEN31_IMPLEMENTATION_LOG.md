@@ -21,19 +21,29 @@
 
 ## Validation evidence
 
-- Pre-change baseline: first full run had an inherited autonomous-resident smoke assertion failure; retry of the same unchanged application commit passed all 31 steps. This establishes an intermittent baseline test issue, not a Gen31 regression.
-- Baseline retry run: [53315038790](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53315038790) — success, attempt 2, source head `b010a77530fa19dca4523221522bbe38546a4c34`.
-- Current validation run is being executed for the Gen31 implementation and lifecycle regression. Record its final result and exact head here after completion.
+- Pre-change baseline retry: [53315038790](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53315038790) — success, attempt 2, source head `b010a77530fa19dca4523221522bbe38546a4c34`.
+- First Gen31 integration run exposed an inherited resident navigation dead zone; a deterministic fix aligned navigation's terminal-path fallback with the true interaction radius. The smoke test then passed without weakening its assertion.
+- The inherited Gen27 transaction test initially lacked the Gen26 clock provider required by the new fruit lifecycle. Its fixture was updated to use a clock-capable fake persistence provider; production behaviour was not relaxed.
+- Final exact-head validation: [53317427638](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317427638) — **success**, push event, all 30 steps passed, source head `8f9b81eb56f569d04a058901c60401756055714e`.
+- Matching pull-request validation: [53317431449](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317431449) — **success**, same exact source head, all 30 steps passed.
+- The passing suite includes Godot 4.8 import, main-scene smoke, inherited Gen10–Gen30 regressions, Gen27 transaction/correctness tests, Gen28 navigation/action tests, Gen26 persistence including separate processes, and the dedicated Gen31 lifecycle test.
+- The final Gen31 lifecycle test additionally verifies rejection of empty type IDs, zero capacity and zero intervals, plus rollback after failed regrowth persistence.
+
 
 ## Protected boundaries
 
 PR #39 remains draft and unmerged. No production signing, release, publication, deployment, distribution, or physical-device installation has been performed or is authorised. The Android package workflow may produce only a temporary-key CI validation artifact after its exact-head gate is satisfied. Physical-device profiling and acceptance remain owner-controlled.
 
-## Remaining work
+## Final review and remaining work
 
-1. Complete current exact-head Godot 4.8 validation; fix demonstrated failures only.
-2. Review lifecycle ordering, save failure behavior, legacy compatibility, offline policy, and bounded coordinator processing.
-3. Complete inherited regressions and focused Gen31 tests on the final application/test source head.
-4. Complete the protected final review phase and record exact source SHA + successful validation run.
-5. Create the reviewed APK gate record and build/independently verify the temporary-key Gen31 Android debug APK.
-6. Record the final evidence, limitations, and genuinely nonessential Gen32 deferred items.
+- Protected final code review completed and recorded in `GEN31_70_MINUTE_IMPLEMENTATION_PLAN.md`.
+- Reviewed 18 changed files. No third-party runtime dependency, paid service, external runtime network dependency, renderer change, Android minimum-version change, or project-identity change was introduced.
+- The coordinator is timer-driven at 0.5 seconds and processes only registered weak references; fruit catch-up is capped by the finite stock capacity. Gen26 simulation time remains the only lifecycle clock.
+- Gen26 schema 3 remains the authoritative actor/world snapshot; the Gen19 registry is only a compatibility mirror. Harvest and regrowth failures restore in-memory inventory/stock/deadline state.
+- Android package settings remain `com.pearemichael.godotfrankensteinengine`, `0.31.0` / version code `32`, min SDK `24`, target SDK `35`, ARMv7 + ARM64, Godot 4.8 GL Compatibility.
+
+Remaining gated work:
+1. Create the reviewed `docs/SPRINT/GEN31_ANDROID_APK_GATE.md` with validated source SHA `8f9b81eb56f569d04a058901c60401756055714e` and successful validation run ID `53317427638`.
+2. Trigger and complete the temporary-debug-key Android APK workflow; independently verify package metadata, SDK levels, both ABIs, debug signature, embedded model/native assets, archive integrity, exact source SHA and SHA-256.
+3. Record artifact evidence and Gen32 handoff. Do not install on the owner's device.
+
