@@ -197,7 +197,10 @@ func _sync_action_lifecycle() -> void:
 	# to a newer, unrelated decision cycle.
 	if started_new_action and not _cognitive_core.get("decision_cycles").is_empty():
 		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
-		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": str(_action_record.get("action_id", "")), "dispatch_status": "action_active"})
+		var selected_action := str(latest_cycle.get("selected_action", ""))
+		var action_learning_goal := str(_action_record.get("learning_action", _action_record.get("goal", "")))
+		if not selected_action.is_empty() and selected_action == action_learning_goal:
+			_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": str(_action_record.get("action_id", "")), "dispatch_status": "action_active"})
 
 func _archive_action_record() -> void:
 	if _action_record.is_empty() or str(_action_record.get("status", "")) == "active":
