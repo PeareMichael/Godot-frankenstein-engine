@@ -33,6 +33,16 @@ func _run() -> void:
 	var trace: Dictionary = brain.decision_cycles.back()
 	assert(str(trace.get("cycle_id", "")) == cycle_id and not str(trace.get("selected_action", "")).is_empty(), "Decision trace must retain stable identity and selection")
 
+	# A later deliberation must not steal the terminal outcome of an earlier action.
+	brain.update_decision_cycle(cycle_id, {"action_id": "frank:200", "dispatch_status": "action_active"})
+	var later_cycle_id: String = brain.begin_decision_cycle({"hunger": 20.0}, "food")
+	var delayed_failure := {"action_id": "frank:200", "goal": "seek_food", "result": "failure", "outcome_reason": "target disappeared"}
+	assert(brain.record_terminal_outcome(delayed_failure), "A delayed terminal outcome should be learned")
+	var original_cycle: Dictionary = brain.decision_cycles[0]
+	var later_cycle: Dictionary = brain.decision_cycles.back()
+	assert(str(original_cycle.get("cycle_id", "")) == cycle_id and str(original_cycle.get("terminal_result", "")) == "failure", "Terminal result must attach to the cycle that dispatched its action")
+	assert(str(later_cycle.get("cycle_id", "")) == later_cycle_id and str(later_cycle.get("terminal_result", "")) == "pending", "A newer unrelated decision cycle must remain pending")
+
 	var failure := {"action_id": "frank:100", "goal": "seek_water", "result": "failure", "outcome_reason": "target unavailable"}
 	assert(brain.record_terminal_outcome(failure), "A canonical failure should be learned once")
 	assert(not brain.record_terminal_outcome(failure), "Replayed terminal action must not be learned twice")
@@ -62,7 +72,7 @@ func _run() -> void:
 	assert(int(saved.get("cognition_schema_version", 0)) == 2, "New cognition state must carry a schema version")
 	var restored = script.new()
 	restored.restore_state(saved)
-	assert(restored.decision_cycles.size() == 1, "Decision trace must survive save and restore")
+	assert(restored.decision_cycles.size() == 3, "Decision traces must survive save and restore")
 	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
 	for cycle_index in range(30):
 		restored.begin_decision_cycle({"cycle": cycle_index}, "freshwater")
