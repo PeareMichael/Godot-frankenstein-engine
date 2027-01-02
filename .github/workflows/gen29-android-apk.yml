@@ -137,7 +137,7 @@ jobs:
           export_status=$?
           set -e
           cat build/android/godot-export.log
-          test -s build/android/Gen28-Godot-Frankenstein-Engine.apk
+          test -s build/android/Gen29-Godot-Frankenstein-Engine.apk
           if [ "$export_status" -ne 0 ]; then
             grep -q "Build complete." build/android/godot-export.log
             echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
@@ -146,7 +146,7 @@ jobs:
       - name: Verify Gen 29 APK contents, model integrity and signature
         run: |
           set -euo pipefail
-          APK="build/android/Gen28-Godot-Frankenstein-Engine.apk"
+          APK="build/android/Gen29-Godot-Frankenstein-Engine.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee build/android/apk-signature.txt
           grep -q "CN=Android Debug" build/android/apk-signature.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
@@ -167,15 +167,15 @@ jobs:
           test "$SOURCE_SHA" = "$GITHUB_SHA"
           printf '%s\n' "$SOURCE_SHA" | tee build/android/source-commit.txt
           stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
-          sha256sum "$APK" | tee build/android/Gen28-Godot-Frankenstein-Engine.apk.sha256
+          sha256sum "$APK" | tee build/android/Gen29-Godot-Frankenstein-Engine.apk.sha256
 
       - name: Upload installable Gen 29 Android APK
         uses: actions/upload-artifact@v4
         with:
           name: Gen29-Godot-Frankenstein-Engine-Android
           path: |
-            build/android/Gen28-Godot-Frankenstein-Engine.apk
-            build/android/Gen28-Godot-Frankenstein-Engine.apk.sha256
+            build/android/Gen29-Godot-Frankenstein-Engine.apk
+            build/android/Gen29-Godot-Frankenstein-Engine.apk.sha256
             build/android/apk-badging.txt
             build/android/apk-contents.txt
             build/android/apk-model-sha256.txt
