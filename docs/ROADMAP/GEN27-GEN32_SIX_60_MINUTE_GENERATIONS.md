@@ -1,3 +1,8 @@
+> **SUPERSEDED DRAFT — DO NOT USE AS THE CURRENT GENERATION ORDER.**  
+> The active Gen 27–32 plan is maintained on `main` at [docs/GENERATIONS/README.md](https://github.com/PeareMichael/Godot-frankenstein-engine/blob/main/docs/GENERATIONS/README.md). The current sequence is Gen 27 Simulation Correctness; Gen 28 Autonomous Navigation & Action Reliability; Gen 29 Unified Cognition & Learning; Gen 30 Android Runtime & Performance Assurance; Gen 31 Expandable Scientific World Foundation; Gen 32 Consolidation, Integration & Deferred Engineering. Each generation requires working features and an exact-final-commit Android APK. Gen 32 audits and consolidates Gen 27–31 and receives tracked nonessential deferred work.
+>
+> This file and its linked per-generation sprint plans are retained as historical planning material only. The main-branch specifications take precedence.
+>
 # Gen27–Gen32: Six 60-Minute Foundation Generations
 
 **Status:** Prepared sprint specifications; implementation not started by this planning change.  
