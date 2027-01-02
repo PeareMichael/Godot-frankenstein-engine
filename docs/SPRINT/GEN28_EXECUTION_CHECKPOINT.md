@@ -74,3 +74,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Earlier runs were repeatedly superseded by follow-up commits. Run 1231 remains in progress on an older head and is not accepted as latest-head evidence.
 - The dedicated Gen28 APK workflow was skipped on ordinary pushes by design; this checkpoint commit includes its documented `[build-gen28-apk]` trigger marker so packaging starts from the new exact head.
 - Acceptance-point accounting remains 0/100 until complete, current-head evidence is green. Implementation work is present but not credited as accepted solely on code inspection.
+
+
+## Fruit-interaction regression diagnosis and correction — 2027-01-02
+
+- Exact-head validation run 1238 (53241073248) failed the inherited fruit survival assertion. Logs show Frank entered seek_food, exhausted the native navigation path, then the watchdog performed a bounded re-path while Frank remained outside interaction range. The assertion failed because fruit was not collected and hunger was not restored.
+- Diagnosis: a navigation path can finish at the nearest walkable navmesh endpoint while the interactable's pivot remains outside the baked walkable surface. Treating is_navigation_finished() as a zero-direction terminal condition stranded Frank before the interaction range.
+- Corrective change committed as de44787ee4ed3d131b38a14cb4742df7e3d3f0ca: when a native path finishes but a live Node3D interaction target remains beyond the authoritative interaction distance, use the existing short-range collision-aware steering helper for the final approach. Native navmesh remains primary for global routing; the helper is limited to this endpoint/final-approach gap. It does not report arrival or commit interaction effects; existing range and interaction contracts still decide completion.
+- Exact-head Godot 4.8 validation run 1239 (53241516421) is now in progress on de44787ee4ed3d131b38a14cb4742df7e3d3f0ca. The previous fruit assertion is not yet considered fixed until this run passes.
+- Android APK workflow run 10 (53241512342) was skipped because the explicit APK build marker was not present on this corrective commit. Do not count APK delivery; retrigger only after final application-code head and complete validation pass.
+- Acceptance points remain uncredited pending the new exact-head evidence. No protected action has been taken.
