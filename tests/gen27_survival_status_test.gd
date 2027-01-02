@@ -117,6 +117,7 @@ func _run() -> void:
 
 	resident.queue_free()
 	clock_resident.queue_free()
+	retry_resident.queue_free()
 	await process_frame
 	print("PASS: Gen27 zero-health terminal transition and no passive resurrection")
 	quit()
