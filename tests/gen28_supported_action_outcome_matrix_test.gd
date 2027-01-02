@@ -27,7 +27,7 @@ func _run() -> void:
 	frank.call("_sync_action_lifecycle")
 	var collecting_food: Dictionary = frank.call("get_action_record")
 	assert(collecting_food.get("action_id") == seeking_food.get("action_id"), "Food search and collection must retain one canonical action ID as the target becomes known")
-	assert(collecting_food.get("phase") == "collect_food" and collecting_food.get("target_available", true), "Action phase must advance while target details are refreshed")
+	assert(collecting_food.get("phase") == "collect_food" and collecting_food.get("preconditions", {}).get("target_available", false), "Action phase must advance while target details are refreshed")
 	frank.set("state", "idle")
 	frank.call("get_action_record")
 
