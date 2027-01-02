@@ -1,6 +1,6 @@
 # Gen 31 — Expandable Scientific World Foundation
 
-**Status:** Prepared sprint proposal; implementation has not started.  
+**Status:** Implementation and final code review complete; exact-head Godot 4.8 validation passed; temporary-key APK gate pending.  
 **Allocation:** 70 minutes total (60-minute implementation/verification block + protected 10-minute final review).  
 **Scoring:** 100 evidence-weighted points; the timebox is not a quality waiver.  
 **Engine/target:** Godot 4.8, GL Compatibility, Android-first; preserve Android 8.1 / API 24 floor and Xperia L3 compatibility.  
@@ -201,17 +201,29 @@ Do not use backup tasks to add weather, new resource types, new AI abilities, or
 
 ## 11. Protected boundaries and completion state
 
-This document prepares the sprint only. It does not start implementation, approve a merge, or authorise production signing, release, publication, deployment, or physical-device installation.
+Implementation and final code review are complete. Exact-head Godot 4.8 validation passed on `8f9b81eb56f569d04a058901c60401756055714e` (push run `53317427638` and pull-request run `53317431449`). The remaining Gen31 hard gate is the reviewed, temporary-debug-key Android APK build and independent verification. This does not authorise PR merge, production signing, release, publication, deployment, distribution, or physical-device installation.
 
-Gen31 is complete only when its working feature, hard gates, evidence-weighted acceptance and exact-final-commit APK requirements are met. Report CI validation separately from Xperia L3 owner-device acceptance. Any nonessential deferral must be recorded immediately in Gen32's deferred-work register; essential defects remain Gen31 work.
+Report CI validation separately from Xperia L3 owner-device acceptance. Owner-device profiling and installation remain owner-controlled. Any nonessential deferral must be recorded in Gen32's deferred-work register; essential defects remain Gen31 work.
 
-## 12. Sprint start checklist
+## 12. Sprint start and execution checklist
 
-- [ ] Owner confirms the Gen31 scope and sprint start.
-- [ ] Gen30 base branch head re-fetched and verified.
-- [ ] Gen30 final handover and exact APK evidence checked.
-- [ ] No conflicting active Gen31 implementation branch/work is present.
-- [ ] Gen31 validation and APK workflows are ready to be implemented.
-- [ ] Baseline tests pass before changing application code.
-- [ ] 70-minute allocation and 10-minute final review are recorded.
-- [ ] Protected approval boundaries are unchanged.
+- [x] Owner confirms the Gen31 scope and sprint start.
+- [x] Gen30 base branch head re-fetched and verified against `d140c291245bfe10ee87910f7589c7d027c254fb`.
+- [x] Gen30 final handover and exact APK evidence reviewed during sprint preparation.
+- [x] No competing Gen31 implementation branch was used; work remains on the dedicated branch and draft PR #39.
+- [x] Gen31 validation and exact-head gated APK workflows prepared.
+- [x] Baseline retry passed before implementation (`53315038790`).
+- [x] Protected approval boundaries preserved.
+
+## 13. Final code review record
+
+- Reviewed the complete 18-file PR diff, including runtime integration, Gen26 persistence, stable-ID world registry, tests, Android export settings and both workflows.
+- The coordinator uses one 0.5-second Godot Timer and visits only explicitly registered lifecycle resources; each resource processes at most its finite stock capacity per due tick. No per-rendered-frame whole-world scan or third-party runtime dependency was introduced.
+- Lifecycle deadlines use the existing Gen26 simulation clock. Offline passive-survival catch-up freezes environment time and the coordinator suspends lifecycle processing during catch-up.
+- Gen26 schema 3 remains authoritative for actor inventory and world-object state. The legacy Gen19 registry is a mirror; failed authoritative saves roll back inventory, fruit stock and deadlines.
+- The inherited autonomous-resident test exposed a reproducible interaction-distance dead zone. Navigation fallback tolerance was aligned with the actual interaction reach; the existing smoke test now passes without weakening its recovery assertion.
+- The Gen27 transaction fixture now supplies the Gen26 clock required by Gen31 fruit harvesting. The Gen31 focused test also covers invalid type/capacity/interval definitions and failed-regrowth persistence rollback.
+- Godot 4.8 resource import, main-scene smoke, all inherited regressions, dedicated Gen31 lifecycle, navigation tests and separate-process persistence all passed on the exact final application/test source SHA above.
+- Android identity and compatibility settings remain unchanged: package `com.pearemichael.godotfrankensteinengine`, version `0.31.0` / code `32`, min SDK `24`, target SDK `35`, ARMv7 and ARM64, Godot 4.8 GL Compatibility.
+- APK workflow review: no manual dispatch; build is triggered only by a reviewed gate-record commit with `[build-gen31-apk]`, checks the successful validation run and exact source SHA, and rejects changes to application/test/export inputs between validation and build. Temporary debug signing only.
+- No PR merge, production signing, release, publication, deployment, distribution, or owner-device installation has occurred.
