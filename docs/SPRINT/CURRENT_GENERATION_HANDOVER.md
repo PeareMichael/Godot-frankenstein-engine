@@ -7,10 +7,19 @@
 **Branch:** `feature/gen27-simulation-correctness`  
 **Base branch:** `feature/gen26-persistent-world`  
 **Base SHA recorded on PR:** `99af348b78c2e48efa7ced93ba44e713ef4c54d0`  
-**PR head at this handover:** `d9fd2c9f0d378c6e167c9529e5a37efc3116c8e8`
+**PR head at this handover:** `f6cb392b323bb07b98c93440979d08bbd4b93bae`
 
 
 > Always re-fetch PR #34 and workflow runs before continuing. The head above is a snapshot, not a permanent assertion that the branch has not advanced.
+
+## Latest Gen27 verification checkpoint — 2027-01-02
+
+- Exact reviewed source commit: `d6c2c5738cef38d1b8fc6d6e87b4ca15de143d25`.
+- Godot 4.8 validation passed on that exact source head: push workflow [53231221815](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53231221815) and pull-request workflow [53231226296](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53231226296); all 24 steps passed.
+- Gen27 evidence score: **69/100 (69%)**; see the dated deep-review checkpoint in `GEN27_SIMULATION_CORRECTNESS_PLAN.md` for the category breakdown and remaining gaps.
+- Deep review is complete and the dedicated exact-head APK workflow has been triggered by plan commit `f6cb392b323bb07b98c93440979d08bbd4b93bae` (commit message contains `[build-gen27-apk]`). The intended APK source SHA is that commit. Verify the workflow and artifact before awarding the final 10 points.
+- The following handover commit is documentation-only; it does not alter application code. If the APK workflow completes from the plan commit above, it remains the exact application-code build for the current branch state.
+- Sprint remains incomplete pending verified APK artifact. No owner-device installation is authorised. PR #34 remains draft/open/unmerged; no merge, production signing, release, publication or deployment.
 
 ## Latest documentation checkpoint — 2027-01-02
 
