@@ -16,7 +16,7 @@ const HEALTH_CRITICAL_RATE := 0.08
 var health := 100.0
 
 func advance(delta: float, hunger: float, hydration: float, stamina: float, movement_speed: float, carrying: bool, resting: bool, sleeping: bool) -> Dictionary:
-	var step := maxf(0.0, delta)
+	var step := maxf(0.0, delta) if is_finite(delta) else 0.0
 	var active := movement_speed > 0.15
 	var activity_scale := clampf(movement_speed / 1.9, 0.0, 1.5) if active else 0.0
 	var hunger_rate := HUNGER_BASE_RATE + HUNGER_ACTIVITY_RATE * activity_scale
