@@ -124,3 +124,15 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Hardened the resident-level simulation boundary against negative, NaN and infinite frame deltas. The survival model already treated these as zero elapsed time, but downstream retry, pass-out, cognition and action clocks previously still received the invalid raw delta. The resident now sanitizes once before any simulation subsystem runs; a regression test verifies pass-out time and status remain unchanged.
 
 - Tightened the cooking capacity regression fixture so it explicitly fills the cooked-food stack before asserting that cooking is blocked without consuming raw fish.
+
+
+## Approved continuation checkpoint — 2027-01-02 01:36 UTC
+
+- Owner explicitly approved all remaining safe, in-scope Gen27 engineering, implementation, fixes, testing and exact-head APK verification. Protected exclusions remain unchanged: no production signing, release, publication, deployment, merge or installation.
+- Current application-code head validated: `fc2917dbcb6970081840844436beae9aaaecc715`.
+- Latest Godot 4.8 validation workflow [53230260817](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53230260817) completed successfully on that exact head.
+- All 24 workflow steps passed, including the full inherited Gen16–Gen26 smoke/regression sequence, Gen27 simulation correctness, Gen27 resource transaction conservation, Gen27 terminal survival status, separate-process Gen26 persistence and Gen23 graphics regression.
+- Evidence score: **43/100 (43%)**. Awarded: inherited regression/Godot 4.8 validation 10/10; deterministic advancement 4/20 (60-second versus sixty 1-second steps only; bounded 5-second/300-second catch-up equivalence and RNG reproducibility remain open); survival correctness 10/20 (threshold and invalid-delta tests plus terminal death/no-resurrection and coherent survival-state persistence; full rate matrix and recovery/grace-period boundaries remain open); action preconditions/outcomes 7/15 (reach enforcement and audited action paths; complete retry/replan and stale-target coverage remain open); resource/inventory conservation 12/15 (capacity preflight, collection/harvest/fishing/cooking/material-experiment conservation and malformed-count tests; broader save/reload transaction coverage remains open); state map/invariant catalogue 0/10 (not yet delivered as a complete evidence-backed map); exact-head APK 0/10 (not yet built or independently verified).
+- The Android packaging workflow was skipped on this commit because its guard requires the commit message token `[build-gen27-apk]` or a manual workflow dispatch. This checkpoint commit deliberately carries that token to start the dedicated packaging run on the same source tree.
+- Do not treat the successful validation workflow as APK evidence. Await packaging, then independently verify APK versionCode 28/versionName 0.27.0, debug signature, embedded model digest, both ARM ABIs, artifact checksum and exact source SHA.
+- PR #34 remains draft/open/unmerged. No owner-device installation is authorised or included.
