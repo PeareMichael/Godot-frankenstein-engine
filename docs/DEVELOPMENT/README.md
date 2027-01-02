@@ -24,4 +24,4 @@ This directory is the entry point for continuing the Godot Frankenstein Engine c
 
 ## Standard sprint controls
 
-The exact labels, meanings and display rules for **Smart Development**, **Start Sprint**, **Smart Continue**, **Approve All Remaining Work**, **Continue Sprint**, and **Possible Future Problems & Fixes** are defined in the [Canonical Operating Context](FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md#8a-standard-sprint-control-presentation). Use that contract consistently in every generation.
+The project-wide **Smart Continue** and **Approve All Remaining Work** controls remain available whether a sprint is active or not. Their exact meanings, resume behaviour and protected approval boundaries are defined in the [Canonical Operating Context](FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md#8-project-wide-continuation-controls). Use that contract consistently in every generation and whenever the owner asks to continue the project.
