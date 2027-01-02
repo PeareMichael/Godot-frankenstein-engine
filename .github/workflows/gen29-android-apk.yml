@@ -2,8 +2,8 @@ name: Gen 29 Android APK
 
 on:
   # The installable debug APK is deliberately gated until the final deep review
-  # and exact-head Godot regression have passed. Commit the gate record to start
-  # the automatic build, or use workflow_dispatch for an explicit rerun.
+  # and exact-head Godot regression have passed. Only a reviewed gate-record
+  # commit with the explicit build marker can start packaging.
   push:
     branches:
       - feature/gen29-unified-cognition-learning
