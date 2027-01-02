@@ -164,7 +164,10 @@ func interact(actor: Node) -> bool:
 				remaining_hits -= 1
 			return true
 		"campfire":
-			if not bool(resources.call("remove", "raw_fish", 1)):
+			# Keep the ingredient in inventory until the output can be committed.
+			# If the process exits mid-cook, the unfinished action is rolled back
+			# naturally instead of losing a raw fish that was removed too early.
+			if not bool(resources.call("has", "raw_fish", 1)):
 				return false
 			is_cooking = true
 			cooking_actor = weakref(actor)
@@ -184,16 +187,29 @@ func _finish_cooking() -> void:
 	if is_instance_valid(actor):
 		var resources: Node = actor.get_node_or_null("ActorResources")
 		if resources != null:
-			# Keep the completed meal pending until the actor has room. Never
-			# silently destroy the cooked result because its stack filled mid-cook.
+			# The raw ingredient remains owned by the actor until this commit point.
+			# A full output stack pauses cooking without consuming or losing it.
+			if not bool(resources.call("has", "raw_fish", 1)):
+				is_cooking = false
+				cooking_actor = null
+				return
 			if not bool(resources.call("can_add", "cooked_fish", 1)):
 				if cooking_timer != null:
 					cooking_timer.start(1.0)
+				return
+			if not bool(resources.call("remove", "raw_fish", 1)):
+				is_cooking = false
+				cooking_actor = null
 				return
 			if bool(resources.call("add", "cooked_fish", 1)):
 				is_cooking = false
 				cooking_actor = null
 				return
+			# Defensive rollback if the output add unexpectedly fails after preflight.
+			resources.call("add", "raw_fish", 1)
+			if cooking_timer != null:
+				cooking_timer.start(1.0)
+			return
 	is_cooking = false
 	cooking_actor = null
 
