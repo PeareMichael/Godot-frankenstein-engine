@@ -830,7 +830,7 @@ func _build_navigation_region() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
-		source_geometry.get_vertices().size() / 3,
+		int(source_geometry.get_vertices().size() / 3),
 		navigation_mesh.get_polygon_count(),
 		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 	])
