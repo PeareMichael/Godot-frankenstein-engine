@@ -153,6 +153,7 @@ func _sync_action_lifecycle() -> void:
 		_action_record = {
 			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
 			"goal": family,
+			"context_key": _cognitive_context_key(),
 			"phase": action_state,
 			"status": "active",
 			"result": "pending",
@@ -563,6 +564,9 @@ func _scan_world() -> void:
 	while _world_facts.size() > MAX_WORLD_FACTS:
 		_world_facts.erase(_world_facts.keys()[0])
 
+func _cognitive_context_key() -> String:
+	return "h%d:w%d:e%d" % [int(floor(hunger / 15.0)), int(floor(hydration / 15.0)), int(floor(energy / 15.0))]
+
 func _choose_goal() -> void:
 	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
@@ -585,7 +589,7 @@ func _choose_goal() -> void:
 	var cycle_id := str(_cognitive_core.call("begin_decision_cycle", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()}, "food water rest survival"))
 	for priority in priorities:
 		priority["action"] = "seek_" + str(priority.get("need", ""))
-	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5))})
+	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5)), "context_key": _cognitive_context_key()})
 	if not selected_goal.is_empty():
 		var candidate_trace: Array[Dictionary] = []
 		for candidate in priorities:
@@ -644,7 +648,7 @@ func _choose_goal() -> void:
 			{"action": "experiment_material", "score": 37.0, "feasibility": 1.0, "risk": 0.10 + caution * 0.08, "novelty": 1.0},
 			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
 		]
-		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size()})
+		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size(), "context_key": _cognitive_context_key()})
 		match str(selected_activity.get("action", "explore")):
 			"move_object":
 				if free_object_available:
