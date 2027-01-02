@@ -45,6 +45,11 @@ func _run() -> void:
 			for direction in directions:
 				var start: Vector3 = collision.global_position - direction * 4.0
 				var finish: Vector3 = collision.global_position + direction * 4.0
+				# Interactable collision centres can be well above the walkable surface.
+				# Query the native navmesh at the actual terrain elevation instead of
+				# asking it to project from the object's elevated centre.
+				start.y = float(world.call("_terrain_height", Vector2(start.x, start.z))) + 0.1
+				finish.y = float(world.call("_terrain_height", Vector2(finish.x, finish.z))) + 0.1
 				var snapped_start: Vector3 = NavigationServer3D.map_get_closest_point(map, start)
 				var snapped_finish: Vector3 = NavigationServer3D.map_get_closest_point(map, finish)
 				var start_snap_distance := snapped_start.distance_to(start)
