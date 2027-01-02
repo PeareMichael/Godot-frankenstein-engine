@@ -578,10 +578,15 @@ func _choose_goal() -> void:
 	var current_goal := str(priorities[0]["need"]) if not priorities.is_empty() else state
 	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()})
 	_cognitive_core.call("remember_working_item", "active_goal", current_goal.replace("_", " "), 0.95)
+	var cycle_id := str(_cognitive_core.call("begin_decision_cycle", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()}, "food water rest survival"))
 	for priority in priorities:
 		priority["action"] = "seek_" + str(priority.get("need", ""))
 	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5))})
 	if not selected_goal.is_empty():
+		var candidate_trace: Array[Dictionary] = []
+		for candidate in priorities:
+			candidate_trace.append({"action": str(candidate.get("action", "")), "score": float(candidate.get("score", 0.0)), "seconds_to_critical": float(candidate.get("seconds", 0.0))})
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"candidates": candidate_trace, "selected_action": str(selected_goal.get("action", "")), "dispatch_status": "resident_precondition_check"})
 		for index in range(priorities.size()):
 			if "seek_" + str(priorities[index].get("need", "")) == str(selected_goal.get("action", "")):
 				var chosen_goal: Dictionary = priorities[index]
@@ -595,6 +600,7 @@ func _choose_goal() -> void:
 			target = null
 		if is_instance_valid(held_body):
 			release_held_object(false)
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"selected_action": str(priorities[0].get("action", "")), "dispatch_status": "resident_goal_dispatched"})
 		match str(priorities[0]["need"]):
 			"water":
 				if bool(_resources.call("has", "water")):
