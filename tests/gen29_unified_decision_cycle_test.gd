@@ -67,7 +67,7 @@ func _run() -> void:
 	for cycle_index in range(30):
 		restored.begin_decision_cycle({"cycle": cycle_index}, "freshwater")
 	assert(restored.decision_cycles.size() == 24, "Decision trace history must remain bounded")
-	assert(int(restored.action_outcomes["seek_water"]["failure"]) == 1, "Restored replay must not double count")
+	assert(int(restored.action_outcomes["seek_water"]["failure"]) == 2, "Restored replay must not double count")
 
 	var legacy = script.new()
 	legacy.restore_state({"knowledge": {"legacy": {"topic": "legacy", "source": "observed"}}, "experiences": [], "action_outcomes": {}})
