@@ -34,7 +34,7 @@ For each of Gen 27–31:
 Do not undertake speculative rewrites or optimisation without evidence and acceptance criteria. Gen 32 is not a dumping ground for broken features. Essential correctness, security, data integrity, compatibility and build-integrity defects must be resolved before the affected feature can be called delivered.
 
 ## Deferred-work register
-Every deferral must have: unique ID; originating generation; description/reason; evidence/current impact; priority/risk; dependencies/affected systems; proposed Gen 32 action; final disposition (completed, deferred beyond Gen 32 with rationale, or rejected as unnecessary); verification evidence. No deferral may disappear. Incomplete features cannot be reclassified as harmless technical debt.
+The live register is maintained in [GEN32_DEFERRED_WORK_REGISTER.md](GEN32_DEFERRED_WORK_REGISTER.md). Every deferral must have: unique ID; originating generation; description/reason; evidence/current impact; priority/risk; dependencies/affected systems; proposed Gen 32 action; final disposition (completed, deferred beyond Gen 32 with rationale, or rejected as unnecessary); verification evidence. No deferral may disappear. Incomplete features cannot be reclassified as harmless technical debt.
 
 ## Acceptance
 - [ ] Evidence-based audits completed for Gen 27, 28, 29, 30 and 31.
