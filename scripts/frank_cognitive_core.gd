@@ -366,9 +366,10 @@ func answer_follow_up(message: String) -> String:
 	return answer_knowledge_question(topic)
 
 func save_state() -> Dictionary:
-	return {"cognition_schema_version": COGNITION_SCHEMA_VERSION, "decision_cycles": decision_cycles.duplicate(true), "learned_action_ids": learned_action_ids.duplicate(true), "failure_cooldowns": failure_cooldowns.duplicate(true), "knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
+	return {"cognition_schema_version": COGNITION_SCHEMA_VERSION, "decision_cycles": decision_cycles.duplicate(true), "learned_action_ids": learned_action_ids.duplicate(true), "failure_cooldowns": failure_cooldowns.duplicate(true), "decision_cycle_sequence": _decision_cycle_sequence, "knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
 
 func restore_state(data: Dictionary) -> void:
+	_decision_cycle_sequence = maxi(0, int(data.get("decision_cycle_sequence", 0)))
 	var saved_cycles: Variant = data.get("decision_cycles", [])
 	if saved_cycles is Array:
 		decision_cycles.clear()
