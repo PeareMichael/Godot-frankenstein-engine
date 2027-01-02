@@ -22,12 +22,21 @@ func _run() -> void:
 	assert(int(gen30_telemetry.call("get_frame_sample_count")) == 300, "Gen30 frame history must remain bounded to 300 samples")
 	var bounded_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
 	assert(float(bounded_snapshot.get("frame_time_p95_ms", 0.0)) >= 15.0, "Gen30 frame-time percentile must reflect deterministic synthetic samples")
-	for _frame in range(6):
+	var gen26_persistence: Node = null
+	var persistence_metrics: Dictionary = {}
+	# World navigation is built asynchronously before persistence attaches, and
+	# its first checkpoint is deferred once the resident is registered. Wait for
+	# that real readiness condition instead of assuming six physics ticks are enough.
+	for _frame in range(600):
+		gen26_persistence = world.get_node_or_null("Gen26WorldPersistence")
+		if gen26_persistence != null:
+			persistence_metrics = gen26_persistence.call("get_runtime_metrics")
+			if int(persistence_metrics.get("save_successes", 0)) >= 1:
+				break
+		await process_frame
 		await physics_frame
-
-	var gen26_persistence := world.get_node_or_null("Gen26WorldPersistence")
 	assert(gen26_persistence != null, "Gen26 persistence must attach after navigation becomes ready")
-	var persistence_metrics: Dictionary = gen26_persistence.call("get_runtime_metrics")
+	persistence_metrics = gen26_persistence.call("get_runtime_metrics")
 	for metric in ["save_attempts", "save_successes", "save_failures", "last_save_duration_ms", "last_save_size_bytes", "catch_up_chunks_processed", "pending_catch_up_seconds"]:
 		assert(persistence_metrics.has(metric), "Gen30 persistence telemetry must expose %s" % metric)
 	assert(int(persistence_metrics.get("save_successes", 0)) >= 1, "Initial world checkpoint must be measured as a successful save")
