@@ -136,15 +136,25 @@ jobs:
         run: |
           set -euo pipefail
           APK="build/android/Gen27-Godot-Frankenstein-Engine.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee build/android/apk-signature.txt
+          grep -q "CN=Android Debug" build/android/apk-signature.txt
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee build/android/apk-badging.txt
           grep -q "versionCode='28' versionName='0.27.0'" build/android/apk-badging.txt
+          grep -q "native-code: 'arm64-v8a' 'armeabi-v7a'" build/android/apk-badging.txt
           unzip -Z1 "$APK" > build/android/apk-contents.txt
           grep -Fx "assets/models/SmolLM2_135M_Instruct.litertlm" build/android/apk-contents.txt
           grep -Fx "lib/arm64-v8a/liblitertlm_jni.so" build/android/apk-contents.txt
           grep -Fx "lib/arm64-v8a/libLiteRt.so" build/android/apk-contents.txt
+          grep -Fx "lib/arm64-v8a/libgodot_android.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/libLiteRt.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/liblitert_jni.so" build/android/apk-contents.txt
+          grep -Fx "lib/armeabi-v7a/libgodot_android.so" build/android/apk-contents.txt
+          echo "LiteRT-LM JNI inference is arm64-v8a only in the published AAR; armeabi-v7a keeps the Godot runtime and uses Frank's deterministic language fallback."
           unzip -p "$APK" assets/models/SmolLM2_135M_Instruct.litertlm | sha256sum | tee build/android/apk-model-sha256.txt
           grep -q "ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37" build/android/apk-model-sha256.txt
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          printf '%s\n' "$SOURCE_SHA" | tee build/android/source-commit.txt
           stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
           sha256sum "$APK" | tee build/android/Gen27-Godot-Frankenstein-Engine.apk.sha256
 
@@ -159,6 +169,8 @@ jobs:
             build/android/apk-contents.txt
             build/android/apk-model-sha256.txt
             build/android/apk-size.txt
+            build/android/apk-signature.txt
+            build/android/source-commit.txt
           if-no-files-found: error
           retention-days: 30
 
