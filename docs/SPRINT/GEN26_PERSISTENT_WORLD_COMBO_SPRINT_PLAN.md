@@ -1,6 +1,6 @@
 # Gen 26 — Advanced Persistent World, Offline Simulation & Practical HUD Combo Sprint
 
-**Status:** Latest code validation, separate-process persistence tests and final-code-head Android APK build passed; 92/100 evidence points verified. Physical-device acceptance remains separate. Sprint started 2027-01-01 23:07 UTC.  
+**Status:** Engineering closeout complete at 95/100 evidence points; full Godot 4.8 regression, schema migration/failure-injection tests and exact-application-code-head Android APK all passed. Physical-device acceptance remains separate and outstanding. Sprint started 2027-01-01 23:07 UTC.  
 **Sprint duration:** 70 minutes.  
 **Progress model:** 100 evidence-weighted acceptance points; percentage only counts verified work.  
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
