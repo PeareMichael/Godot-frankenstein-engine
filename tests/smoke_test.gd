@@ -225,6 +225,8 @@ func _run() -> void:
 	assert(resources.call("get_count", "wood") == 2, "Depleted tree must yield two wood")
 	assert(not resources.call("remove", "wood", 999) and resources.call("get_count", "wood") == 2, "Inventory must reject underflow")
 	assert(not tree.call("interact", player), "Depleted tree must not be harvestable again")
+	# Keep the isolated cooking fixture within the same enforced actor reach boundary.
+	campfire.global_position = player.global_position + Vector3(0.0, 0.0, 1.5)
 	assert(campfire.call("interact", player), "Ready-lit campsite fire must accept raw fish")
 	assert(not campfire.call("interact", player), "Campfire must prevent overlapping cooking")
 	await create_timer(3.2).timeout
@@ -236,6 +238,7 @@ func _run() -> void:
 	transient_resources.call("add", "raw_fish", 1)
 	transient_actor.add_child(transient_resources)
 	root.add_child(transient_actor)
+	transient_actor.global_position = campfire.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(campfire.call("interact", transient_actor), "A second actor must be able to use the shared campfire")
 	transient_actor.queue_free()
 	await create_timer(3.2).timeout
