@@ -168,6 +168,19 @@ Move only nonessential work to Gen32. Every deferral must record origin (Gen29),
 - Current source head at this log update: `6a565790e63242cbf204b5c773cecf56ce3bdfa8`.
 - No production signing, release, publication, deployment, merge or owner-device installation has been performed.
 
+## Live implementation log
+
+- Sprint started after the cleared Gen28 gate. Fresh preparation-head validation [53299560517](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53299560517) passed; the earlier Gen28 smoke failure remains documented and was not waived.
+- Added schema-v2 persistence for bounded decision traces, action-ID idempotency keys, bounded failure cooldowns and a saved cycle sequence. Cooldowns now preserve wall-clock expiry safely across process restarts; legacy tick-only cooldowns expire safely.
+- Integrated resident need selection, evidence retrieval, candidate scoring, action dispatch and Gen28 action IDs into bounded traces. Terminal outcomes are attached to the originating trace(s), not whichever cycle happens to be newest.
+- Canonical action-family outcomes map back to learned goal actions. Success learning requires an explicit resident-verified effect; cancellation remains inconclusive; duplicate action IDs are ignored.
+- Added explicit observation/teaching/hypothesis/inference/dialogue/confirmed-outcome provenance, included it in read-only provider context, capped retrieval at six and made tie-breaking deterministic.
+- Added Gen29 tests for retrieval bounds, provenance, deterministic selection, delayed terminal attribution, idempotency, verified success, cooldown recovery and process-restart persistence. The suite is wired into the full Godot workflow.
+- Updated Android metadata to `0.29.0` / code `30`, Gen29 artifact names and debug keystore path. The APK workflow is now intentionally gated by `docs/SPRINT/GEN29_ANDROID_APK_GATE.md` or explicit workflow dispatch, so routine implementation pushes cannot start packaging before final deep review.
+- Validation history: main-scene smoke and inherited Gen19–Gen26 tests passed on run `53300953684`, but that run exposed a strict-typing error in the new Gen29 test; a subsequent run exposed a stale restored-count assertion. Both test issues were corrected. Delayed-trace attribution and cooldown restart cases were then added. These later changes still require a fresh passing exact-head run; no Gen29 acceptance pass is claimed yet.
+- Draft PR [#37](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/37) is open and unmerged. No merge, production signing, release, publication, deployment or owner-device installation has occurred.
+- Current source head at this log update: `29e4f102092210865a71d5b2852c144e93263d6e`.
+
 ## Handoff
 
 Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retrieval cost, memory growth, action-selection frequency and local provider startup/fallback. Gen32 receives only explicitly registered nonessential deferred work.
