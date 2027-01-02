@@ -1,5 +1,5 @@
 # Gen 30 — Android Runtime & Performance Assurance
-**Duration:** 60-minute focused sprint.
+**Duration:** 70-minute focused sprint.
 
 ## Objective
 Establish repeatable performance/stability measurements for the Android-first project, define evidence-based budgets and address one measured high-impact bottleneck.
