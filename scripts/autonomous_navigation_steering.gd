@@ -39,7 +39,12 @@ static func direction_to(actor: CharacterBody3D, target: Node3D, stop_distance: 
 		var endpoint := origin + candidate * travel_distance
 		if not _corridor_is_clear(space, origin, endpoint, actor.collision_mask, exclusions):
 			continue
-		var remaining := Vector2(endpoint.x - (target.global_position.x), endpoint.z - (target.global_position.z)).length()
+		var remaining := Vector2(endpoint.x - target.global_position.x, endpoint.z - target.global_position.z).length()
+		# A sideways ray can be collision-free while moving no closer to the
+		# target. Reject it rather than allowing a lateral walk that the watchdog
+		# later has to classify as stuck.
+		if remaining >= distance - 0.1:
+			continue
 		var score := remaining + absf(angle) * 0.08
 		if score < best_score:
 			best_score = score
