@@ -24,6 +24,12 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
+	# Resident creation follows native navigation-map readiness in production.
+	# Synchronize on that dependency instead of racing it with a fixed frame count.
+	for _frame in range(180):
+		if world.get_node_or_null("FirstAutonomousResident") != null:
+			break
+		await physics_frame
 
 	var frank := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
 	var pond := world.get_node_or_null("InlandPond") as StaticBody3D
