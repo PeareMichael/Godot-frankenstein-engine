@@ -326,7 +326,12 @@ func _navigation_map_is_ready() -> bool:
 	if _navigation_agent == null:
 		return false
 	var map := _navigation_agent.get_navigation_map()
-	return map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) <= 0:
+		return false
+	# The engine's default navigation map can be valid and synchronised while
+	# containing no NavigationRegion3D at all. Treat that empty map as unavailable
+	# so isolated fixtures/startup states retain the bounded local-steering fallback.
+	return not NavigationServer3D.map_get_regions(map).is_empty()
 
 func _clear_navigation_goal() -> void:
 	_navigation_goal_active = false
