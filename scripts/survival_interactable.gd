@@ -16,10 +16,16 @@ var pond_fish_stock := 6
 var fresh_water_stock := 24
 
 func _ready() -> void:
+	# The main scene constructs its manager and world interactables dynamically
+	# during _ready(). Defer restoration until the complete scene tree is ready
+	# so the manager's group membership and loaded registry are authoritative.
+	call_deferred("_restore_persistent_state")
+
+func _restore_persistent_state() -> void:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("restore_interactable"):
 		world_state_manager.call("restore_interactable", self)
-	call_deferred("_sync_stock_visuals")
+	_sync_stock_visuals()
 
 func _process(delta: float) -> void:
 	if interaction_kind != "fruit_tree" or fruit_stock >= 5:
