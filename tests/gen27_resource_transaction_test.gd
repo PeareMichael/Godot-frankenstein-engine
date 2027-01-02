@@ -70,7 +70,11 @@ func _run() -> void:
 	# Once capacity is available, collection succeeds and both sides of the transaction change once.
 	resources.call("remove", "fruit", 1)
 	assert(bool(fruit_tree.call("can_interact", actor)), "Fruit collection should become available after capacity is freed")
-	assert(bool(fruit_tree.call("interact", actor)), "Fruit collection should succeed when capacity is available")
+	fruit_tree.position = Vector3(10.0, 0.0, 0.0)
+	assert(not bool(fruit_tree.call("interact", actor)), "Out-of-range fruit collection must fail")
+	assert(int(fruit_tree.get("fruit_stock")) == 5, "Out-of-range collection must preserve world stock")
+	fruit_tree.position = Vector3.ZERO
+	assert(bool(fruit_tree.call("interact", actor)), "Fruit collection should succeed when capacity and reach are valid")
 	assert(int(fruit_tree.get("fruit_stock")) == 4, "Successful fruit collection must decrement world stock once")
 	assert(int(resources.call("get_count", "fruit")) == 99, "Successful fruit collection must increment inventory once")
 
