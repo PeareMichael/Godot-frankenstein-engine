@@ -48,7 +48,7 @@ func can_interact(actor: Node) -> bool:
 		"harvest_tree":
 			return not depleted and (remaining_hits > 1 or bool(resources.call("can_add", "wood", 2)))
 		"campfire":
-			return not is_cooking and bool(resources.call("has", "raw_fish"))
+			return not is_cooking and bool(resources.call("has", "raw_fish")) and bool(resources.call("can_add", "cooked_fish", 1))
 	return false
 
 func get_interaction_prompt(actor: Node) -> String:
@@ -173,15 +173,24 @@ func interact(actor: Node) -> bool:
 	return false
 
 func _finish_cooking() -> void:
-	is_cooking = false
 	var actor: Node = null
 	if cooking_actor != null:
 		actor = cooking_actor.get_ref() as Node
-	cooking_actor = null
 	if is_instance_valid(actor):
 		var resources: Node = actor.get_node_or_null("ActorResources")
 		if resources != null:
-			resources.call("add", "cooked_fish", 1)
+			# Keep the completed meal pending until the actor has room. Never
+			# silently destroy the cooked result because its stack filled mid-cook.
+			if not bool(resources.call("can_add", "cooked_fish", 1)):
+				if cooking_timer != null:
+					cooking_timer.start(1.0)
+				return
+			if bool(resources.call("add", "cooked_fish", 1)):
+				is_cooking = false
+				cooking_actor = null
+				return
+	is_cooking = false
+	cooking_actor = null
 
 func _hide_one_stock_visual(prefix: String) -> void:
 	for child in get_children():
