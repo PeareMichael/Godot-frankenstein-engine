@@ -15,14 +15,17 @@ const MAX_STACK_SIZE := 99
 
 var counts: Dictionary = {"wood": 0, "fruit": 0, "water": 0, "raw_fish": 0, "cooked_fish": 0, "fishing_rod": 0, "sharpened_stick": 0}
 
-func add(resource: String, amount: int = 1) -> bool:
+func can_add(resource: String, amount: int = 1) -> bool:
 	if not ITEM_DEFINITIONS.has(resource) or amount <= 0:
 		return false
 	var current := int(counts.get(resource, 0))
 	var maximum := MAX_STACK_SIZE if bool(ITEM_DEFINITIONS[resource]["stackable"]) else 1
-	if current + amount > maximum:
+	return current >= 0 and current <= maximum and current + amount <= maximum
+
+func add(resource: String, amount: int = 1) -> bool:
+	if not can_add(resource, amount):
 		return false
-	counts[resource] = current + amount
+	counts[resource] = int(counts.get(resource, 0)) + amount
 	return true
 
 func has(resource: String, amount: int = 1) -> bool:
