@@ -58,6 +58,7 @@ func _run() -> void:
 	# Match the synthetic mesh voxel dimensions before registering its region.
 	var navigation_map := world.get_world_3d().get_navigation_map()
 	print("GEN28 NAVIGATION TEST: default_map_cell_size=%.3f cell_height=%.3f mesh_cell_size=%.3f mesh_cell_height=%.3f" % [NavigationServer3D.map_get_cell_size(navigation_map), NavigationServer3D.map_get_cell_height(navigation_map), navigation_mesh.cell_size, navigation_mesh.cell_height])
+	NavigationServer3D.map_set_active(navigation_map, true)
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
 	# Keep this isolated topology test deterministic while the server merges its
@@ -106,9 +107,12 @@ func _run() -> void:
 		# Wait until the merged map itself can resolve a point to this region;
 		# positive iteration IDs alone do not prove its polygons are queryable.
 		map = region.get_navigation_map()
-		map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(map, actor.global_position)
-		if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0 and map_closest_point_owner == region.get_rid():
-			break
+		var map_iteration := NavigationServer3D.map_get_iteration_id(map)
+		var region_iteration := NavigationServer3D.region_get_iteration_id(region.get_rid())
+		if map.is_valid() and map_iteration > 0 and region_iteration > 0:
+			map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(map, actor.global_position)
+			if map_closest_point_owner == region.get_rid():
+				break
 		await physics_frame
 	map = region.get_navigation_map()
 	assert(map_closest_point_owner == region.get_rid(), "Synchronized navigation map must own the actor start through the populated region")
