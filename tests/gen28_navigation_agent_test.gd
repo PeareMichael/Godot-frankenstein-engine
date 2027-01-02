@@ -67,9 +67,9 @@ func _run() -> void:
 	# Assign the complete mesh before scene-tree registration so the first
 	# map iteration cannot describe an empty region.
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
-	world.add_child(region)
-	region.set_navigation_map(navigation_map)
 	region.navigation_mesh = navigation_mesh
+	region.set_navigation_map(navigation_map)
+	world.add_child(region)
 
 	var obstacle := StaticBody3D.new()
 	obstacle.position = Vector3(0.0, 0.8, 0.0)
