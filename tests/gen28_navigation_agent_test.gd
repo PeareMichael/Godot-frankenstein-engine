@@ -104,7 +104,9 @@ func _run() -> void:
 	assert(agent.get_navigation_map() == map, "NavigationAgent3D and its region must share the same navigation map")
 
 	var target := Vector3(4.0, 0.0, 0.0)
-	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, true)
+	# Keep the polygon-corridor waypoints visible in this topology assertion. The
+	# agent movement check below independently exercises its normal optimised path.
+	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, false)
 	assert(path.size() >= 3, "Native navigation must return a multi-waypoint path around the missing centre tile")
 	assert(path[0].distance_to(actor.global_position) < 1.0, "Native route must begin at the actor's reachable start")
 	assert(path[path.size() - 1].distance_to(target) < 1.0, "Native route must terminate near the reachable target")
