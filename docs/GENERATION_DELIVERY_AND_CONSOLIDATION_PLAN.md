@@ -9,7 +9,11 @@ Every generation from Gen 27 onward must deliver working, integrated features an
 
 Each generation must leave the project in a demonstrably usable state and provide a verified APK representing that generation's completed work.
 
-## 2. Mandatory generation closeout
+## 2. Standard sprint allocation
+
+Each generation from Gen 27 through Gen 32 receives a **70-minute standard sprint allocation**, governed by `docs/development/GENERATION_SPRINT_STANDARD.md`. The allocation is a planning and execution timebox, not a quality waiver. If essential acceptance criteria remain incomplete at 70 minutes, record the evidence and continue through an explicitly authorised follow-on block; never mark incomplete work complete or defer essential correctness, safety/security, compatibility, build integrity, or feature-critical work. Gen 32 may require multiple 70-minute blocks based on its evidence-based audit and deferred-work register.
+
+## 3. Mandatory generation closeout
 
 Every generation must:
 
@@ -24,7 +28,7 @@ Every generation must:
 
 An APK built from an earlier or different commit does not satisfy the exact-final-commit requirement. If a required verification cannot be performed, report it honestly as unverified; do not claim a pass.
 
-## 3. Delivery-first scope control for Gen 27–31
+## 4. Delivery-first scope control for Gen 27–31
 
 Gen 27–31 must prioritise delivering their own working features and verified Android APKs. Avoid allowing nonessential engineering overhead to delay those deliverables.
 
@@ -45,7 +49,7 @@ Do not defer work that is essential to:
 
 Deferrals must be deliberate, justified, and recorded with their rationale, impact, dependencies, and intended resolution in Gen 32's deferred-work register. A deferred item must not be represented as a completed feature.
 
-## 4. Gen 32 — dedicated consolidation generation
+## 5. Gen 32 — dedicated consolidation generation
 
 Gen 32 must be actively created and prepared as a full generation deliverable. It is not merely a placeholder or an informal reserve for later work.
 
@@ -71,7 +75,7 @@ Gen 32's consolidation scope includes, as justified by the audits:
 
 Gen 32 is not a dumping ground for broken or incomplete features. Essential functionality, correctness, security, compatibility, build integrity, and acceptance requirements must be completed in the generation that needs them. Gen 32 may address cross-generation defects discovered by its audits, but earlier generations must not knowingly ship broken features as completed.
 
-## 5. Evidence and truthfulness rules
+## 6. Evidence and truthfulness rules
 
 - Acceptance is based on observed evidence, not assumed completion.
 - Distinguish implemented, tested, verified, and owner-device-accepted states.
@@ -80,11 +84,11 @@ Gen 32 is not a dumping ground for broken or incomplete features. Essential func
 - Never infer successful installation or runtime behaviour solely from a successful build.
 - Keep a traceable record of deferred work so it is not lost between generations.
 
-## 6. Protected approval boundaries
+## 7. Protected approval boundaries
 
 This plan does not grant permission for production signing, release, publication, deployment, repository merging, or device installation. Those actions remain subject to the existing project approval rules and require explicit authorisation where applicable. APK production for generation validation must use the permitted non-production validation process and must not expose or use production signing credentials without approval.
 
-## 7. Restructuring work required
+## 8. Restructuring work required
 
 The generation-plan restructuring must:
 1. Review and define the deliverable scope and acceptance criteria for Gen 27–31.
