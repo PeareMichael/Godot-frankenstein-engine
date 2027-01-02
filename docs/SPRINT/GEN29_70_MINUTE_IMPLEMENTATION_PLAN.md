@@ -184,3 +184,14 @@ Move only nonessential work to Gen32. Every deferral must record origin (Gen29),
 ## Handoff
 
 Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retrieval cost, memory growth, action-selection frequency and local provider startup/fallback. Gen32 receives only explicitly registered nonessential deferred work.
+
+## Gen29 continuation checkpoint — 2027-01-02 13:10 UTC
+
+- Created draft PR #37 against the Gen28 navigation/action candidate branch; it remains open and unmerged.
+- Exact reviewed change set includes the decision-cycle instrumentation, provenance-aware retrieval, action-outcome learning bridge, Android export metadata/workflow and Gen29 deterministic tests.
+- Deep review found a trace-attribution defect: a delayed terminal action could be written to whichever decision cycle happened to be newest, rather than the cycle that dispatched that action. The cognitive core now updates traces by their bound canonical action ID; resident terminal handling no longer overwrites the newest cycle. Added a regression with a second, newer pending cycle while the first action completes.
+- Deep review also found that same-context failure cooldown deadlines were stored as monotonic process ticks and therefore could be stale after restart. Cooldown expiry now carries a wall-clock deadline and is rebased to current monotonic ticks on restore, with a 30-second clamp. Legacy tick-only cooldowns expire safely; malformed entries are discarded. Tests cover restart persistence, legacy expiry and malformed records.
+- Persisted observation, experience, causal-rule, plan and decision-cycle timestamps now use Unix wall-clock seconds rather than process-relative monotonic ticks.
+- The first exact-head Gen29 validation run 53301097457 exposed a Gen29 test failure in the initial implementation; it was cancelled after later fixes. The next validation attempt 53301402236 passed the Gen29 test and all earlier checks through Gen28 native navigation, then was cancelled by subsequent commits before completing the final inherited checks. Do not count either as full exact-head regression evidence.
+- Current source head after the latest test-hardening commit: 706fe105b92282d3acfd461cf7c123ba3685d06d. Exact-head Godot validation and debug APK workflows are pending; APK packaging was automatically triggered by the existing path filter before the final deep review was complete. This is a CI debug artifact only, not production signing or release.
+- No merge, production signing, release, publication, deployment or owner-device installation.
