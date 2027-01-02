@@ -135,6 +135,7 @@ func _run() -> void:
 	# to a later, unrelated decision cycle.
 	resident.set("state", "seek_food")
 	var origin_cycle := str(resident_brain.begin_decision_cycle({"state": "seek_food"}, "food"))
+	resident_brain.call("update_decision_cycle", origin_cycle, {"selected_action": "seek_food"})
 	resident.call("_sync_action_lifecycle")
 	var active_action: Dictionary = resident.get("_action_record")
 	assert(not str(active_action.get("action_id", "")).is_empty(), "Starting a resident action must create a canonical action ID")
