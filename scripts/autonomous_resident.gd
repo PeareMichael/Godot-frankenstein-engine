@@ -359,12 +359,14 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
 			water_collected = bool(target.call("collect_fresh_water", self))
 		if water_collected:
+			set_action_result("success", "Fresh water collected into inventory.")
 			_cognitive_core.call("record_experience", "collect_water", "collect fresh water from an observed pond", "fresh water added to inventory", "success")
 			state = "drink"
 			_survival_action_clock = 0.0
 			say("I've collected fresh water. I can carry this and drink when I need it.")
 			_remember("I collected fresh water from the pond and stored it in my inventory.")
 		else:
+			set_action_result("failure", "The target did not provide collectable fresh water.")
 			target = null
 			state = "seek_water"
 			_water_retry_clock = 4.0
@@ -373,6 +375,7 @@ func _process(delta: float) -> void:
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
+				set_action_result("success", "Consumed carried fresh water and restored hydration.")
 				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
 				_cognitive_core.call("learn_causal_relation", "drink fresh water", "hydration restoration", "observed", 0.9)
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
@@ -382,6 +385,7 @@ func _process(delta: float) -> void:
 				say("That fresh water helped. I feel better.")
 				_remember("I drank fresh water from my inventory to restore hydration.")
 			else:
+				set_action_result("failure", "No carried water was available to drink.")
 				state = "idle"
 				target = null
 				_water_retry_clock = 2.0
@@ -394,6 +398,7 @@ func _process(delta: float) -> void:
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
+			set_action_result("success", "Sleep restored stamina.")
 			_knows_sleep_restores_stamina = true
 			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
 			_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
@@ -413,8 +418,11 @@ func _process(delta: float) -> void:
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
+				set_action_result("success", "Consumed %s and restored hunger." % food_item)
 				_remember("I used food from my inventory to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
+			if food_item.is_empty():
+				set_action_result("failure", "No edible food remained in inventory.")
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
 		_move_to_explore_target(delta)
@@ -422,6 +430,7 @@ func _process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
 		energy = minf(100.0, energy + SLEEP_RECOVERY)
+		set_action_result("success", "Rest restored stamina.")
 		state = "idle"
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
@@ -1002,6 +1011,7 @@ func _move_to_explore_target(delta: float) -> void:
 		_clear_navigation_goal()
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
+		set_action_result("success", "Exploration destination reached.")
 		state = "idle"
 		curiosity = maxf(0.0, curiosity - 12.0)
 		_remember("I explored a nearby part of the island.")
@@ -1025,6 +1035,7 @@ func _move_toward_player() -> void:
 	if offset.length() <= 2.6:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		set_action_result("success", "Reached the player and completed the approach.")
 		state = "idle"
 		if player_name.is_empty() and not _asked_player_name:
 			_asked_player_name = true
