@@ -82,10 +82,22 @@ var _object_carry_duration := 1.8
 var _held_object_was_frozen := false
 var _held_object_direction := Vector3.FORWARD
 var _held_object_start := Vector3.ZERO
+var _navigation_agent: NavigationAgent3D
+var _navigation_goal_active := false
+var _navigation_goal_position := Vector3.ZERO
+var _navigation_goal_target_id := 0
+var _navigation_direction := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("autonomous_ai")
 	add_to_group("frankenstein_resident")
+	_navigation_agent = NavigationAgent3D.new()
+	_navigation_agent.name = "NavigationAgent3D"
+	_navigation_agent.path_desired_distance = 0.45
+	_navigation_agent.target_desired_distance = 1.45
+	_navigation_agent.path_max_distance = 1.5
+	_navigation_agent.avoidance_enabled = false
+	add_child(_navigation_agent)
 	_rng.seed = 110031
 	_survival_model = SURVIVAL_MODEL_SCRIPT.new()
 	_cognitive_core = COGNITIVE_CORE_SCRIPT.new()
@@ -299,8 +311,62 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -0.1
+	_update_navigation_path()
 	move_and_slide()
 	_update_held_object_transform()
+
+func _navigation_map_is_ready() -> bool:
+	if _navigation_agent == null:
+		return false
+	var map := _navigation_agent.get_navigation_map()
+	return map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
+
+func _clear_navigation_goal() -> void:
+	_navigation_goal_active = false
+	_navigation_goal_target_id = 0
+	_navigation_direction = Vector3.ZERO
+
+func _navigation_direction_to_target(destination: Node3D, stop_distance: float) -> Vector3:
+	if not is_instance_valid(destination):
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	var offset := destination.global_position - global_position
+	offset.y = 0.0
+	if offset.length() <= stop_distance + 0.05:
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	# Keep the existing local collision-aware steering only during navigation
+	# map startup. Once native data is synchronised, never mix two route owners.
+	if not _navigation_map_is_ready():
+		_clear_navigation_goal()
+		return NAVIGATION_STEERING_SCRIPT.direction_to(self, destination, stop_distance)
+	return _navigation_direction_to_position(destination.global_position, destination.get_instance_id())
+
+func _navigation_direction_to_position(destination: Vector3, target_id: int = 0) -> Vector3:
+	if not _navigation_map_is_ready():
+		_clear_navigation_goal()
+		return Vector3.ZERO
+	if not _navigation_goal_active or _navigation_goal_target_id != target_id or _navigation_goal_position.distance_to(destination) > 0.4:
+		_navigation_agent.target_position = destination
+		_navigation_goal_position = destination
+		_navigation_goal_target_id = target_id
+		_navigation_goal_active = true
+		_navigation_direction = Vector3.ZERO
+	return _navigation_direction
+
+func _update_navigation_path() -> void:
+	if not _navigation_goal_active or not _navigation_map_is_ready():
+		_navigation_direction = Vector3.ZERO
+		return
+	# Godot requires exactly one path-follow update per physics frame while
+	# active. Never call this after the agent reports navigation finished.
+	if _navigation_agent.is_navigation_finished():
+		_navigation_direction = Vector3.ZERO
+		return
+	var next_path_position := _navigation_agent.get_next_path_position()
+	var offset := next_path_position - global_position
+	offset.y = 0.0
+	_navigation_direction = offset.normalized() if offset.length_squared() > 0.0025 else Vector3.ZERO
 
 func _scan_world() -> void:
 	var seen := 0
@@ -483,7 +549,7 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 		return
 	# Keep the survival intent explicit while travelling; arrival changes it to the interaction action.
 	state = "seek_water" if arrival_state == "collect_water" else ("seek_rest" if arrival_state == "sleep" else arrival_state)
-	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, nearest, INTERACTION_DISTANCE)
+	var direction: Vector3 = _navigation_direction_to_target(nearest, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	if direction.length_squared() > 0.001:
@@ -554,7 +620,7 @@ func _move_to_manipulable_object() -> void:
 		velocity.z = 0.0
 		_begin_object_carry(body)
 		return
-	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, body, INTERACTION_DISTANCE)
+	var direction: Vector3 = _navigation_direction_to_target(body, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED * 0.7
 	velocity.z = direction.z * MOVE_SPEED * 0.7
 	if direction.length_squared() > 0.001:
@@ -730,7 +796,7 @@ func _move_to_food() -> void:
 		velocity.z = 0.0
 		state = "collect_food"
 		return
-	var direction: Vector3 = NAVIGATION_STEERING_SCRIPT.direction_to(self, target, INTERACTION_DISTANCE)
+	var direction: Vector3 = _navigation_direction_to_target(target, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED
 	velocity.z = direction.z * MOVE_SPEED
 	if direction.length_squared() > 0.001:
