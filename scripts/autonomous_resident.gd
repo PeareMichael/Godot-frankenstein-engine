@@ -632,7 +632,8 @@ func release_held_object(remember_result: bool = true) -> bool:
 	return true
 
 func _update_travel_watchdog(delta: float) -> void:
-	if state not in ["seek_food", "seek_water", "seek_rest"]:
+	var monitored_states := ["seek_food", "seek_water", "seek_rest", "approach_object", "approach_player", "explore"]
+	if state not in monitored_states:
 		_travel_watch_clock = 0.0
 		_travel_stuck_clock = 0.0
 		_last_travel_position = global_position
@@ -641,7 +642,11 @@ func _update_travel_watchdog(delta: float) -> void:
 	if _travel_watch_clock < 2.0:
 		return
 	_travel_watch_clock = 0.0
-	if global_position.distance_to(_last_travel_position) < 0.25:
+	# Measure real horizontal displacement. Small animation/vertical changes
+	# must not disguise a blocked route.
+	var previous_position := Vector2(_last_travel_position.x, _last_travel_position.z)
+	var current_position := Vector2(global_position.x, global_position.z)
+	if current_position.distance_to(previous_position) < 0.25:
 		_travel_stuck_clock += 2.0
 	else:
 		_travel_stuck_clock = 0.0
@@ -651,15 +656,23 @@ func _update_travel_watchdog(delta: float) -> void:
 	var failed_state := state
 	state = "idle"
 	target = null
+	_travel_watch_clock = 0.0
 	_travel_stuck_clock = 0.0
-	if failed_state == "seek_food":
-		_food_retry_clock = 8.0
-	elif failed_state == "seek_water":
-		_water_retry_clock = 8.0
-	else:
-		_rest_retry_clock = 8.0
-	_cognitive_core.call("record_experience", failed_state, "reach the selected resource", "travel watchdog detected no progress", "failure")
-	say("I can't reach that place right now. I'll reconsider what to do.")
+	match failed_state:
+		"seek_food":
+			_food_retry_clock = 8.0
+		"seek_water":
+			_water_retry_clock = 8.0
+		"seek_rest":
+			_rest_retry_clock = 8.0
+		"approach_object":
+			_object_interest_cooldown = 8.0
+		"approach_player":
+			_social_intro_clock = maxf(_social_intro_clock, 4.0)
+		"explore":
+			_explore_clock = maxf(_explore_clock, 3.0)
+	_cognitive_core.call("record_experience", failed_state, "make navigation progress toward the active goal", "travel watchdog detected no horizontal progress for four seconds", "failure")
+	say("I'm blocked from reaching that place. I'll try a different task for now.")
 
 func _pass_out(reason: String) -> void:
 	if survival_status != "alive":
