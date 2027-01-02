@@ -11,6 +11,7 @@ on:
       - "docs/SPRINT/GEN29_ANDROID_APK_GATE.md"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -27,6 +28,24 @@ jobs:
     steps:
       - name: Check out Gen 29
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify reviewed source and exact-head validation gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          GATE_FILE="docs/SPRINT/GEN29_ANDROID_APK_GATE.md"
+          VALIDATED_SHA="$(awk -F': ' '$1 == "validated_source_sha" {print $2}' "$GATE_FILE")"
+          VALIDATION_RUN_ID="$(awk -F': ' '$1 == "validation_run_id" {print $2}' "$GATE_FILE")"
+          test -n "$VALIDATED_SHA"
+          test -n "$VALIDATION_RUN_ID"
+          git cat-file -e "$VALIDATED_SHA^{commit}"
+          git diff --quiet "$VALIDATED_SHA" HEAD -- project.godot export_presets.cfg scripts tests addons android assets
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VALIDATION_RUN_ID" > /tmp/gen29-validation-run.json
+          jq -e --arg sha "$VALIDATED_SHA" '.conclusion == "success" and .head_sha == $sha' /tmp/gen29-validation-run.json > /dev/null
+          printf 'validated_source_sha=%s\nvalidation_run_id=%s\n' "$VALIDATED_SHA" "$VALIDATION_RUN_ID" | tee build-gate-verification.txt
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -95,6 +114,21 @@ jobs:
       - name: Import project resources and enable Android plugin
         run: |
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Run exact-head Gen29 decision-cycle preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen29_unified_decision_cycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen29-decision-cycle-preflight.log
+          grep -q "PASS: Gen29 unified decision trace, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen29-decision-cycle-preflight.log
+
+      - name: Run exact-head application smoke preflight
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd --quit-after 2400 2>&1 | tee /tmp/gen29-smoke-preflight.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen29-smoke-preflight.log; then
+            echo "Gen29 exact-head smoke preflight emitted an error."
+            exit 1
+          fi
 
       - name: Install Android Gradle template
         run: |
