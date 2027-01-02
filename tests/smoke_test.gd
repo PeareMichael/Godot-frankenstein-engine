@@ -42,6 +42,7 @@ func _run() -> void:
 	assert(float(world.call("_terrain_height", Vector2(0.0, -40.0))) < 0.5, "Coastal terrain must slope toward sea level")
 
 	var player := world.get_node("Player") as CharacterBody3D
+	var player_spawn_position := player.global_position
 	assert(player != null and player.is_in_group("player"), "Player must exist")
 	assert(player.up_direction.is_equal_approx(Vector3.UP), "Player must use world-up gravity")
 	assert(player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") != null, "Third-person camera must exist")
@@ -298,6 +299,9 @@ func _run() -> void:
 	var frank_save := ConfigFile.new()
 	assert(frank_save.load("user://frankenstein_memory_gen19.cfg") == OK, "Frank's Gen19 memory save must be readable")
 	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 6, "Frank's Gen22 cognitive, survival and social-learning save must use schema version 6")
+	# Earlier interaction regressions move the player between distant resources; restore the original spawn before spawn/ground-contact assertions.
+	player.global_position = player_spawn_position
+	await physics_frame
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
 	assert(player.is_on_floor(), "Player must establish physical ground contact after spawn")
