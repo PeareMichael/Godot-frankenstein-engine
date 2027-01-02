@@ -100,7 +100,6 @@ func _run() -> void:
 	recovery_resident.call("_process", 5.999)
 	assert(str(recovery_resident.get("survival_status")) == "unconscious", "Frank must remain unconscious immediately before the recovery boundary")
 	recovery_resident.call("_process", 0.001)
-	print("GEN27_BOUNDARY_DEBUG status=%s state=%s passout=%.9f grace=%.9f health=%.4f hunger=%.4f" % [str(recovery_resident.get("survival_status")), str(recovery_resident.get("state")), float(recovery_resident.get("_passout_clock")), float(recovery_resident.get("_passout_grace_clock")), float(recovery_resident.get("health")), float(recovery_resident.get("hunger"))])
 	assert(str(recovery_resident.get("survival_status")) == "alive" and is_equal_approx(float(recovery_resident.get("_passout_grace_clock")), 30.0), "The exact pass-out duration boundary must wake Frank and start one 30-second grace period")
 	recovery_resident.set("hunger", 8.0)
 	recovery_resident.call("_process", 29.999)
