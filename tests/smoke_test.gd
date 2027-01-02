@@ -157,7 +157,7 @@ func _run() -> void:
 	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
 	var player_test_position := player.global_position
-	player.global_position = Vector3(fruit_tree.global_position.x, player.global_position.y, fruit_tree.global_position.z + 1.5)
+	player.global_position = fruit_tree.global_position + Vector3(0.0, 0.0, 1.5)
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract when within reach")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 4, "Collecting fruit must visibly deplete one fruit mesh")
