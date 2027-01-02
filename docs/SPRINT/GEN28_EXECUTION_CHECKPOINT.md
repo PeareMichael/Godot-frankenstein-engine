@@ -189,3 +189,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Test-only correction `22efc4214fd3037a7d0f796fa576c3f5272c4f40`: explicitly assert that the first stuck detection preserves `seek_water` and records exactly one recovery attempt, then provide the additional observation interval before asserting safe abandonment and cooldown.
 - This aligns the regression with the implemented two-stage watchdog lifecycle; it does not weaken the recovery requirement. Next exact-head run must pass this assertion and continue through all remaining inherited and Gen28 tests.
 - Acceptance remains 0/100 pending full suite evidence. APK remains outstanding. PR #35 remains draft/open/unmerged; protected boundaries unchanged.
+
+
+## Smart Continue — fruit, watchdog and native object-approach regression — 2027-01-02
+
+- Validation run 1256 (`53245468993`) confirms the inherited fruit survival scenario now passes: hunger reached 59.10, fruit stock fell from 5 to 3, and Frank completed the food task. The revised watchdog regression also progressed past its prior assertion, confirming one bounded re-path is preserved before final abandonment.
+- The next inherited smoke assertion failed in the Gen15 object-approach fixture. The test invoked `_move_to_manipulable_object()` immediately after assigning a new target and synchronously expected nonzero velocity. Under Gen28's event-driven NavigationAgent3D integration, that first call only submits the goal; the path direction is produced during the physics-step `_update_navigation_path()`. The test therefore asserted before the navigation system had one physics update to publish a route.
+- Test-only correction `23d97d89f067c61114d794e6081f8195efb63c26`: allow two physics frames after submitting the object goal, invoke the movement update again, and print route/velocity diagnostics before asserting approach movement. This preserves the real asynchronous navigation lifecycle rather than weakening the movement requirement.
+- Next exact-head validation must inspect the object diagnostic and continue through all inherited and Gen28 tests. Acceptance remains 0/100 until the full suite passes; APK remains outstanding.
+- PR #35 remains draft/open/unmerged; protected boundaries remain unchanged.
