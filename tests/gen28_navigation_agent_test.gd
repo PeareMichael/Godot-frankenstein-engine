@@ -93,6 +93,8 @@ func _run() -> void:
 	var target := Vector3(4.0, 0.0, 0.0)
 	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, true)
 	assert(path.size() >= 3, "Native navigation must return a multi-waypoint path around the missing centre tile")
+	assert(path[0].distance_to(actor.global_position) < 1.0, "Native route must begin at the actor's reachable start")
+	assert(path[path.size() - 1].distance_to(target) < 1.0, "Native route must terminate near the reachable target")
 	var routed_around_obstacle := false
 	for point in path:
 		if point.z < -1.0:
