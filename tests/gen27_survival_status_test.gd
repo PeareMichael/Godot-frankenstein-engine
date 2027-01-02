@@ -2,6 +2,7 @@ extends SceneTree
 
 const RESIDENT_SCRIPT = preload("res://scripts/autonomous_resident.gd")
 const SURVIVAL_MODEL_SCRIPT = preload("res://scripts/survival_capability_model.gd")
+const PERSISTENCE_SCRIPT = preload("res://scripts/gen26_world_persistence.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -23,6 +24,28 @@ func _run() -> void:
 	resident.call("_process", 60.0)
 	assert(str(resident.get("survival_status")) == "dead", "A dead resident must not be passively resurrected")
 	assert(str(resident.get("state")) == "dead", "A dead resident must remain in the dead action state")
+
+	# Gen26 snapshot validation must accept a coherent unconscious state so
+	# process restart cannot silently convert it into an alive actor.
+	var persistence = PERSISTENCE_SCRIPT.new()
+	var unconscious_snapshot := {
+		"actor_id": "resident_frankenstein_001",
+		"position": Vector3.ZERO,
+		"rotation": Vector3.ZERO,
+		"state": "unconscious",
+		"survival_status": "unconscious",
+		"hunger": 5.0,
+		"hydration": 5.0,
+		"energy": 10.0,
+		"health": 40.0,
+		"inventory": {},
+		"cognition": {},
+		"survival_model": {},
+		"activity_record": {}
+	}
+	assert(bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A coherent unconscious state must be persistable")
+	unconscious_snapshot["state"] = "idle"
+	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An unconscious status with an idle state must be rejected")
 
 	print("PASS: Gen27 zero-health terminal transition and no passive resurrection")
 	quit()
