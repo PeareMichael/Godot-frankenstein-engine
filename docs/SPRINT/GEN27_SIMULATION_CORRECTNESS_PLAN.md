@@ -210,3 +210,31 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - **Resource persistence limitation:** the Gen19 world registry and Gen26 actor/world snapshot are written sequentially. Normal reload and matching persisted values are tested, but a process kill in the narrow interval between those writes is not covered by a transaction journal. Do not claim cross-file crash atomicity.
 - This commit triggers the fresh Gen27 Android debug APK workflow from the exact resulting source SHA. Verify its completed run and artifact before considering the sprint complete. A skipped, cancelled, stale-head or partial run earns no APK points.
 - PR #34 remains draft/open/unmerged. Owner-device acceptance remains separate. No production signing, merge, release, publication, deployment or installation.
+
+
+## Schema-3 transaction and final-build checkpoint — 2027-01-02 02:20 UTC
+
+- Latest application-code/test head: 85381234550b97d6280e1da4add99f17a5a50578. Documentation updates through cd2126088f7e1386d9e4bc50e6952a9c85cfe86d do not alter application code.
+- Exact application-head Godot 4.8 validation passed: push run [53234784195](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234784195) and PR run [53234787665](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234787665). The latest documentation-updated head also passed [53234966476](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234966476).
+- **Resource transaction atomicity is now covered and implemented:**
+  - Gen26 snapshot schema 3 carries the shared actor-inventory/world-object commit and an authority marker.
+  - world_state_manager.save_interactable() and save_object() commit the Gen26 snapshot before advancing the legacy Gen19 registry mirror.
+  - If the snapshot commit fails, the registry mirror is not advanced. If the mirror write fails after snapshot success, schema-3 restore prefers the snapshot, reapplies interactable state and repairs the mirror.
+  - Schema-1 and schema-2 snapshots merge the latest legacy registry once during migration, then promote to schema 3.
+  - The Gen20 main-scene regression injects both failure directions and verifies that a fresh process restores the committed fruit stock and repairs the stale registry.
+- Deep-review checklist additions:
+  - [x] Verified schema-1 and schema-2 migration to schema 3 with backup preservation.
+  - [x] Simulated Gen19 mirror-write failure after a successful Gen26 commit; verified reload restores the committed world state and repairs the mirror.
+  - [x] Simulated Gen26 snapshot-promotion failure; verified the Gen19 mirror does not advance.
+  - [x] Re-ran the complete inherited and Gen27 validation suite on the exact application head; all 24 steps passed.
+  - [ ] Fresh exact-head Android APK from the schema-3 code line remains pending.
+- Evidence score: **79/100 (79%)**:
+  - Authoritative state map and invariant evidence: **10/10**.
+  - Deterministic advancement: **18/20** — 60-second/1-second and 300-second/5-second partition equivalence, offline debt/restart and RNG continuation pass; exhaustive repeated long-run save/load replay remains open.
+  - Survival correctness: **16/20** — rate matrix, threshold integration, invalid deltas, terminal death/no-resurrection, offline death checkpoint and coherent status snapshots pass; recovery/pass-out grace-period boundary matrix remains open.
+  - Action preconditions/outcomes/retry: **10/15** — reach enforcement, missing/stale target recovery, bounded retry/replan and no fabricated resource pass; broader action-outcome coverage remains open.
+  - Resource/inventory conservation: **15/15** — capacity, malformed counts, harvesting/fishing/cooking/material transformation, resident/player inventory persistence, world reload and both cross-file commit-failure directions pass.
+  - Inherited regressions/Godot 4.8 validation: **10/10** — all 24 steps passed on the exact application head.
+  - Fresh exact-head Android APK: **0/10** — the previous candidate from 722b1 is superseded by schema 3 and earns no points for this code line.
+- This commit triggers the fresh Gen27 Android debug APK workflow from the exact resulting source SHA. Verify the completed run and artifact before awarding the final 10 points.
+- PR #34 remains draft/open/unmerged. Owner-device acceptance remains separate. No production signing, merge, release, publication, deployment or installation.
