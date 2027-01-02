@@ -42,7 +42,6 @@ func _run() -> void:
 	manager.set_script(load("res://scripts/gen26_world_persistence.gd"))
 	root.add_child(manager)
 	manager.set_process(false)
-	manager.set_process(false)
 	manager.call("attach_resident", resident)
 	for _frame in range(120):
 		if str(manager.get("last_diagnostic")) != "new_world":
