@@ -76,7 +76,9 @@ func capture_snapshot() -> Dictionary:
 		"frame_time_p99_ms": _percentile_frame_ms(0.99),
 		"process_time_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
 		"physics_time_ms": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.01),
+		"navigation_time_ms": snappedf(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, 0.01),
 		"static_memory_bytes": int(Performance.get_monitor(Performance.MEMORY_STATIC)),
+		"video_memory_bytes": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
 		"object_count": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"node_count": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"resource_count": int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
@@ -84,8 +86,15 @@ func capture_snapshot() -> Dictionary:
 		"render_objects": int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
 		"render_primitives": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"sample_count": _sample_count,
-		"lifecycle": _lifecycle_counts.duplicate(true)
+		"lifecycle": _lifecycle_counts.duplicate(true),
+		"persistence": _get_persistence_metrics()
 	}
+
+func _get_persistence_metrics() -> Dictionary:
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if is_instance_valid(persistence) and persistence.has_method("get_runtime_metrics"):
+		return persistence.call("get_runtime_metrics")
+	return {}
 
 func get_frame_sample_count() -> int:
 	return _frame_samples.size()
