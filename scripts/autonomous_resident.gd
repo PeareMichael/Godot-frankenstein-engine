@@ -669,7 +669,7 @@ func _die_from_deprivation(reason: String = "I died because hunger or hydration 
 	state = "dead"
 	velocity = Vector3.ZERO
 	target = null
-	say("I couldn't survive without food or water.")
+	say(reason)
 	_remember(reason)
 	_save_memory()
 
