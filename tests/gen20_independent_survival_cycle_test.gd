@@ -117,13 +117,11 @@ func _run() -> void:
 	var reloaded_fruit_tree := reloaded_world.get_node("FruitTree")
 	var reloaded_world_manager := reloaded_world.get_node("WorldStateManager")
 	var reloaded_states: Dictionary = reloaded_world_manager.get("_object_states")
-	var fruit_before_manual_restore := int(reloaded_fruit_tree.get("fruit_stock"))
-	print("GEN20 RELOAD: saved_fruit=%d fruit_before_manual=%d equal=%s stable_id=%s registry_state=%s" % [saved_fruit_stock, fruit_before_manual_restore, str(fruit_before_manual_restore == saved_fruit_stock), str(reloaded_fruit_tree.get("stable_id")), str(reloaded_states.get("interactable:fruit_tree_apple_01", {}))])
-	var manual_fruit_restore := bool(reloaded_world_manager.call("restore_interactable", reloaded_fruit_tree))
-	print("GEN20 RELOAD: manual_restore=%s fruit_after_manual=%d" % [str(manual_fruit_restore), int(reloaded_fruit_tree.get("fruit_stock"))])
+	var reloaded_fruit_state: Dictionary = reloaded_states.get("interactable:fruit_tree_apple_01", {})
+	var fruit_after_reload := int(reloaded_fruit_tree.get("fruit_stock"))
 	assert(int(reloaded_pond.get("fresh_water_stock")) == saved_water_stock, "Freshwater depletion must persist across world reload")
-	assert(fruit_before_manual_restore == saved_fruit_stock, "Fruit depletion must persist across world reload without a manual restore")
-	assert(manual_fruit_restore and int(reloaded_fruit_tree.get("fruit_stock")) == saved_fruit_stock, "The registry must remain capable of restoring fruit depletion explicitly")
+	assert(int(reloaded_fruit_state.get("fruit_stock", -1)) == saved_fruit_stock, "The reloaded world registry must retain fruit depletion")
+	assert(fruit_after_reload == saved_fruit_stock, "Fruit depletion must restore automatically without a manual repair call")
 
 	var player: Node3D = get_nodes_in_group("player")[0] as Node3D
 	player.global_position = reloaded_pond.global_position
