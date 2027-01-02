@@ -68,7 +68,8 @@ func _run() -> void:
 	# 24 bounded 300-second periods, round-tripping needs, model health and RNG
 	# state through ConfigFile after every period. Compare every checkpoint with
 	# an uninterrupted reference simulation; this catches cumulative drift that
-	# a single save/load smoke test cannot expose.
+	# a single save/load smoke test cannot expose. The on-disk ConfigFile is
+	# re-opened for every period so the test exercises the actual serializer.
 	var replay_reference: RefCounted = model_script.new()
 	var replay_restored: RefCounted = model_script.new()
 	replay_reference.health = 87.0
