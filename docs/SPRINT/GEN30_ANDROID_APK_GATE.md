@@ -1,11 +1,11 @@
 # Gen30 Android Debug APK Gate
 
-validated_source_sha: a699eba101b25d6ee1fb1c3cc3f0255756fd8c86
-validation_run_id: 53308282550
+validated_source_sha: f0590546acf0cf40dbb612662408464b2935a07f
+validation_run_id: 53311009938
 
 **Gate status:** APPROVED — temporary-key Android debug APK build and independent verification only.  
-**Validated source:** `a699eba101b25d6ee1fb1c3cc3f0255756fd8c86`  
-**Exact-head Godot 4.8 validation:** run `53308282550` — successful, all 31 steps.  
+**Validated source:** `f0590546acf0cf40dbb612662408464b2935a07f`  
+**Exact-head Godot 4.8 validation:** run `53311009938` — successful, all 31 steps on exact source head.  
 **PR:** #38 — remains open, draft and unmerged.
 
 ## Final review checklist
