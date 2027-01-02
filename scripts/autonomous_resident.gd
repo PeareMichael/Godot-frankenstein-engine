@@ -339,7 +339,7 @@ func _navigation_direction_to_target(destination: Node3D, stop_distance: float) 
 		return Vector3.ZERO
 	var offset := destination.global_position - global_position
 	offset.y = 0.0
-	if offset.length() <= stop_distance + 0.05:
+	if offset.length() <= stop_distance + 0.001:
 		_clear_navigation_goal()
 		return Vector3.ZERO
 	# Interactable pivots commonly sit inside the resource/object collision
