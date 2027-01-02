@@ -821,13 +821,13 @@ func _build_navigation_region() -> void:
 	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_BOTH
 	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
 	navigation_mesh.geometry_source_group_name = "gen28_navigation_source_group"
-	region.add_to_group("gen28_navigation_region")
-	add_child(region)
 	# NavigationServer map voxel dimensions must match every region mesh.
-	# Configure the world map before publishing this region's baked mesh.
+	# Configure the world map before registering this region.
 	var navigation_map := get_world_3d().get_navigation_map()
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
+	region.add_to_group("gen28_navigation_region")
+	add_child(region)
 	# Parse from the actual world root, not the NavigationRegion child. The
 	# region's convenience bake uses its own node hierarchy and would miss the
 	# procedurally-created island geometry in this runtime-built scene.
