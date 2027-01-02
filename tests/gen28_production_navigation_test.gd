@@ -36,6 +36,9 @@ func _run() -> void:
 				radius = (collision.shape as CapsuleShape3D).radius
 			elif collision.shape is CylinderShape3D:
 				radius = (collision.shape as CylinderShape3D).radius
+			elif collision.shape is BoxShape3D:
+				var box_size: Vector3 = (collision.shape as BoxShape3D).size
+				radius = maxf(box_size.x, box_size.z) * 0.5
 			if radius <= 0.2:
 				continue
 			var directions: Array[Vector3] = [Vector3.RIGHT, Vector3.FORWARD]
