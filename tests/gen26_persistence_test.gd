@@ -11,6 +11,9 @@ class FakeWorldStateManager extends Node:
 		_object_states[object_id] = {"position": body.position, "rotation": body.rotation}
 		return true
 
+class FakeTarget extends Node3D:
+	var stable_resource_id := "gen28_target_a"
+
 class FakeResident extends Node3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
@@ -104,9 +107,8 @@ func _run() -> void:
 	assert(manager.call("get_activity_label") == "Exploring", "Activity label must reflect Frank's actual action state")
 	# Gen28: an interrupted supported action may resume only when its target
 	# still exists with the same stable identity.
-	var resume_target := Node3D.new()
+	var resume_target := FakeTarget.new()
 	resume_target.name = "Gen28ResumeTarget"
-	resume_target.set_meta("test_target", true)
 	root.add_child(resume_target)
 	frank.state = "seek_water"
 	frank.target = resume_target
@@ -118,7 +120,7 @@ func _run() -> void:
 	frank.target = null
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
-	resume_target.name = "Gen28RemovedTarget"
+	resume_target.stable_resource_id = "gen28_target_b"
 	frank.state = "idle"
 	frank.target = null
 	manager.call("_apply_snapshot", active_snapshot)
