@@ -40,8 +40,17 @@ func _run() -> void:
 	assert(not pond_fact.is_empty() and bool(pond_fact.get("available", false)), "Frank must discover the distant natural freshwater source")
 	frank.call("_move_to_resource_target", "inland_pond", "collect_water")
 	assert(str(frank.get("state")) == "seek_water", "Frank must enter a water-seeking travel state")
+	# NavigationAgent3D publishes its path during the resident's physics step;
+	# submitting a new target intentionally returns zero velocity until that step.
+	assert(bool(frank.get("_navigation_goal_active")), "The pond approach must submit a native navigation goal")
+	for _frame in range(4):
+		await physics_frame
+		var horizontal_velocity := Vector3(frank.velocity.x, 0.0, frank.velocity.z)
+		if horizontal_velocity.length_squared() > 0.001:
+			break
 	var direction := (pond.global_position - frank.global_position).normalized()
-	assert(Vector3(frank.velocity.x, 0.0, frank.velocity.z).dot(Vector3(direction.x, 0.0, direction.z)) > 0.0, "Frank must travel toward the discovered pond")
+	var travel_velocity := Vector3(frank.velocity.x, 0.0, frank.velocity.z)
+	assert(travel_velocity.dot(Vector3(direction.x, 0.0, direction.z)) > 0.0, "Frank must travel toward the discovered pond after native path publication")
 
 	# Reaching the pond permits collection; carried water is then consumed to restore hydration.
 	frank.global_position = pond.global_position
