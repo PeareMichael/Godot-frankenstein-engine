@@ -149,6 +149,7 @@ func _run() -> void:
 	legacy_config.set_value("meta", "schema_version", 1)
 	var legacy_resident: Dictionary = legacy_config.get_value("world", "resident", {})
 	legacy_resident.erase("activity_record")
+	legacy_resident.erase("world_objects_authoritative")
 	legacy_config.set_value("world", "resident", legacy_resident)
 	assert(legacy_config.save("user://gen26_world_snapshot.cfg") == OK, "Legacy schema fixture must persist")
 	var migrated_snapshot: Dictionary = manager.call("_load_valid_snapshot")
