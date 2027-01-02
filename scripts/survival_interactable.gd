@@ -162,6 +162,7 @@ func interact(actor: Node) -> bool:
 				_save_resource_state()
 			else:
 				remaining_hits -= 1
+				_save_resource_state()
 			return true
 		"campfire":
 			# Keep the ingredient in inventory until the output can be committed.
