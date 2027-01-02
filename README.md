@@ -24,6 +24,10 @@ See [Gen 25 Consolidated Working Baseline](docs/BASELINES/GEN25_CONSOLIDATED_WOR
 - Xperia L3 / Android 8.1 remains the physical-device compatibility target.
 - CI debug APKs are test artifacts, not production releases or proof of device acceptance.
 
+## Development documentation
+
+Start every work session with the [Development Documentation Index](docs/DEVELOPMENT/README.md) and its [Canonical Operating Context](docs/DEVELOPMENT/FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md). The index links the full development standard, current generation handover, baseline record and active sprint plan.
+
 ## Development and validation
 
 - Run the complete Godot 4.8 regression workflow before accepting changes.
