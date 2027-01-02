@@ -118,3 +118,5 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Added a terminal zero-health transition: an alive resident at zero health now dies before passive health recovery can revive it. Added a dedicated regression test for the transition and no-resurrection invariant.
 
 - Audited material experimentation and closed a world/inventory divergence: transformation now requires a valid actor inventory and successfully commits the resulting tool before marking the source stick transformed. Tests cover full inventory, missing inventory and successful conservation.
+
+- Corrected a Gen26 persistence boundary discovered during Gen27 audit: coherent `unconscious` states were rejected by snapshot validation even though the runtime and snapshot payload support pass-out clocks. Validation now accepts only coherent alive/unconscious/dead status values, and Gen27 tests cover unconscious acceptance and inconsistent-state rejection.
