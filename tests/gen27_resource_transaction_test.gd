@@ -22,6 +22,21 @@ func _run() -> void:
 	assert(bool(resources.call("add", "wood", 99)), "Wood stack should be filled for the harvest failure case")
 	assert(not resources.call("can_add", "fruit", 1), "A full stack must report no remaining capacity")
 
+	# Snapshot recovery must reject malformed numeric counts and cap valid overflows.
+	resources.call("restore_inventory_snapshot", {
+		"fruit": 1.5,
+		"wood": -4,
+		"water": NAN,
+		"raw_fish": INF,
+		"cooked_fish": 120
+	})
+	assert(int(resources.call("get_count", "fruit")) == 0, "Fractional inventory counts must be rejected")
+	assert(int(resources.call("get_count", "wood")) == 0, "Negative inventory counts must be rejected")
+	assert(int(resources.call("get_count", "water")) == 0, "NaN inventory counts must be rejected")
+	assert(int(resources.call("get_count", "raw_fish")) == 0, "Infinite inventory counts must be rejected")
+	assert(int(resources.call("get_count", "cooked_fish")) == 99, "Valid over-capacity snapshots must be safely capped")
+	resources.call("restore_inventory_snapshot", {"fruit": 99, "wood": 99})
+
 	# A failed harvest must not deplete the world object or consume its final hit.
 	var tree := StaticBody3D.new()
 	tree.set_script(INTERACTABLE_SCRIPT)
