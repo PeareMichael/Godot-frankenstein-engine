@@ -1,5 +1,22 @@
 # Godot Frankenstein Engine — Sprint Status
 
+## Current generation: Gen 31 — Expandable Scientific World Foundation
+
+Status: **implementation and protected final review complete; exact-head Godot 4.8 validation passed; temporary-key Android debug APK build/verification pending; owner-device acceptance remains separate**.
+
+- Repository: `PeareMichael/Godot-frankenstein-engine`.
+- Branch: `feature/gen31-expandable-scientific-world-foundation`.
+- Validated application/test source head: `8f9b81eb56f569d04a058901c60401756055714e`.
+- Draft PR #39: https://github.com/PeareMichael/Godot-frankenstein-engine/pull/39 (open, draft, unmerged).
+- Plan: [Gen 31 — Expandable Scientific World Foundation](GEN31_70_MINUTE_IMPLEMENTATION_PLAN.md).
+- Exact-head Godot 4.8 validation: [push run 53317427638](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317427638) and [pull-request run 53317431449](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317431449) — **both SUCCESS**, all 30 steps, exact source head above.
+- Delivered: typed fruit-tree lifecycle definition; scheduled registered-resource coordinator; Gen26 authoritative simulation-time deadlines; deterministic finite-stock regrowth; stable-ID deadline persistence; legacy save compatibility; inventory/world-state rollback on failed harvest and regrowth; offline ecology freeze; dedicated lifecycle tests.
+- Final review corrected the resident approach dead zone and stale inherited test assumptions. No new third-party runtime dependency was adopted.
+- Android contract retained: Godot 4.8 GL Compatibility, min SDK 24, target SDK 35, package `com.pearemichael.godotfrankensteinengine`, version `0.31.0` / code `32`, ARMv7 + ARM64. APK workflow uses a temporary CI-only debug key and exact-head reviewed gate.
+- Remaining: build and independently verify the gated debug APK, then record artifact/checksum. CI does not prove Xperia L3 visuals, runtime performance, memory, thermals or physical-device compatibility.
+- No merge, production signing, release, publication, deployment, distribution or physical-device installation is authorised or performed.
+
+
 ## Latest implemented generation: Gen 9 — Android Playability & World Polish
 
 Status: implementation and CI delivery complete; physical-device acceptance pending.
