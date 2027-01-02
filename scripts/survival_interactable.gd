@@ -127,30 +127,36 @@ func interact(actor: Node) -> bool:
 	var resources := _resources_for(actor)
 	match interaction_kind:
 		"fishing_spot":
-			resources.call("add", "raw_fish", 1)
+			if not bool(resources.call("add", "raw_fish", 1)):
+				return false
 			available_at_msec = Time.get_ticks_msec() + 4500
 			return true
 		"pond_fishing":
+			if not bool(resources.call("add", "raw_fish", 1)):
+				return false
 			pond_fish_stock -= 1
 			_hide_one_stock_visual("VisiblePondFish_")
-			resources.call("add", "raw_fish", 1)
 			_save_resource_state()
 			return true
 		"fruit_tree":
+			if not bool(resources.call("add", "fruit", 1)):
+				return false
 			fruit_stock -= 1
 			_hide_one_stock_visual("VisibleFruit_")
-			resources.call("add", "fruit", 1)
 			_save_resource_state()
 			return true
 		"harvest_tree":
-			remaining_hits -= 1
-			if remaining_hits <= 0:
+			if remaining_hits <= 1:
+				if not bool(resources.call("add", "wood", 2)):
+					return false
+				remaining_hits = 0
 				depleted = true
-				resources.call("add", "wood", 2)
 				for child in get_children():
 					if child is MeshInstance3D:
 						child.visible = false
-			_save_resource_state()
+				_save_resource_state()
+			else:
+				remaining_hits -= 1
 			return true
 		"campfire":
 			if not bool(resources.call("remove", "raw_fish", 1)):
