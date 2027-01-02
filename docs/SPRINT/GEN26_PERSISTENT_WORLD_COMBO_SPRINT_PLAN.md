@@ -34,16 +34,17 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 | Offline elapsed-time accounting and catch-up | 24/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up without replay, and Android pause/resume elapsed-time accounting without resetting the budget. Real Android process-kill/device testing remains open. |
 | Frank live thinking/activity mechanic | 9/9 | CI verifies the complete implemented activity-state label matrix, including Dead and Unconscious, plus Idle, genuine asynchronous Thinking, activity/task-state round-trip and catch-up status. |
 | Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking, Dead/Unconscious and urgent needs render. Physical-device usability remains unverified. |
-| Integration, regression, Android build and evidence | 10/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and Gen26 persistence, process-restart, catch-up and portrait-HUD tests. Latest-code application scripts are included in the verified APK build. |
+| Integration, regression, Android build and evidence | 8/10 | Full Godot 4.8 validation run 871 passed on exact PR head `8284652c7e3a1837e4e8696c54fed7c0cde03a98`, including inherited Gen16–25 regressions and Gen26 persistence, process-restart, catch-up and portrait-HUD tests. The exact-head Android APK build is still running; its final 2 points remain unverified. |
 
-**Verified total: 94/100 (94%).**
+**Verified total: 92/100 (92%).**
 
 ### Evidence and final APK
 
 - Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219736233).
 - Separate-process save/exit/relaunch test: `tests/gen26_process_restart_write_test.gd` and `tests/gen26_process_restart_read_test.gd`; both pass in separate Godot processes.
-- Final Gen26 Android APK and artifact: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084).
-- APK source code commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`. Later commits contain only sprint-plan/test updates; no app-script changes followed this APK build.
+- Previous Gen26 APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084); this artifact is not accepted as the current exact-head deliverable.
+- Current exact-head APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219893554); pending completion and independent artifact verification.
+- Previous APK source commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`; it predates the current PR head and is retained only as historical evidence. Current-head APK provenance will be recorded only after run 53219893554 succeeds.
 - Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
 - Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
 - APK size: `301809764` bytes.
@@ -184,7 +185,8 @@ Treat the HUD as a functional observation and control surface:
 ### Regression and APK
 - [ ] Existing Gen16–Gen25 regression suites remain green.
 - [x] Dedicated Gen26 persistence, recovery, catch-up, activity and portrait-HUD tests pass.
-- [ ] Full Godot 4.8 validation passes on the final implementation head.
+- [x] Full Godot 4.8 validation passes on exact PR head `8284652c7e3a1837e4e8696c54fed7c0cde03a98` (run 871).
+- [ ] Fresh Android APK builds from that exact head, uploads successfully, and passes independent package/signature/ABI/model verification..
 - [ ] Fresh Gen26 Android debug APK is built from the exact final branch head (not an older artifact).
 - [ ] APK package/version, signature, embedded model integrity and both ARM ABIs are verified.
 - [ ] CI artifact is uploaded and its URL, size, checksum and source commit are recorded.
