@@ -78,7 +78,7 @@ func learn_causal_relation(cause: String, effect: String, outcome: String, confi
 	var support_weight := float(rule.get("support_weight", 0.0))
 	var contradiction_weight := float(rule.get("contradiction_weight", 0.0))
 	rule["confidence"] = clampf((support_weight + 1.0) / (support_weight + contradiction_weight + 2.0), 0.05, 0.99)
-	rule["updated_at"] = Time.get_ticks_msec()
+	rule["updated_at_unix_seconds"] = Time.get_unix_time_from_system()
 	causal_rules[key] = rule
 	while causal_rules.size() > MAX_CAUSAL_RULES:
 		causal_rules.erase(causal_rules.keys()[0])
@@ -536,7 +536,7 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		return str(a.get("action", "")) < str(b.get("action", ""))
 	)
 	var chosen: Dictionary = ranked[0].duplicate(true)
-	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time": Time.get_ticks_msec()})
+	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time_unix_seconds": Time.get_unix_time_from_system()})
 	while decision_history.size() > 24:
 		decision_history.pop_front()
 	return chosen
