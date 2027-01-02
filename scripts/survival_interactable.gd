@@ -203,6 +203,7 @@ func _finish_cooking() -> void:
 				cooking_actor = null
 				return
 			if bool(resources.call("add", "cooked_fish", 1)):
+				_save_actor_inventory_snapshot()
 				is_cooking = false
 				cooking_actor = null
 				return
@@ -245,3 +246,9 @@ func _save_resource_state() -> void:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("save_interactable"):
 		world_state_manager.call("save_interactable", self)
+	_save_actor_inventory_snapshot()
+
+func _save_actor_inventory_snapshot() -> void:
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")
