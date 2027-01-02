@@ -1,3 +1,59 @@
+# Current Generation Handover — Gen29 Unified Cognition & Learning
+
+**Last checked:** 2027-01-02 13:15 UTC  
+**Repository:** `PeareMichael/Godot-frankenstein-engine`  
+**PR:** [#37 — Gen 29: Unified Cognition and Learning](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/37)  
+**State:** open, draft, unmerged  
+**Branch:** `feature/gen29-unified-cognition-learning`  
+**Base branch:** `feature/gen28-autonomous-navigation-action-reliability`  
+**Base SHA:** `167f053cced8540959ad733132ad854500d05940`  
+**Latest branch head at handover:** `5946bd3a25339cd5c2678a735c40fc3ec1f03f18` (workflow-only change after application/test changes).
+
+> Re-fetch PR #37 and workflow runs before continuing. Do not assume this recorded head is still current.
+
+## Active mission
+
+Unify Frank's observation, grounded memory retrieval, deterministic goal selection, authoritative Gen28 action outcomes and learning into one bounded, persistent decision cycle.
+
+## Source of truth
+
+- Sprint plan and 100-point ledger: [GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md](GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md).
+- Canonical operating rules: [FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md](../DEVELOPMENT/FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md).
+- Gen28 technical baseline: application commit `8e34fd4ea48f3c1b837f61631615d1b2f798f645`, accepted technical score 100/100; owner-device acceptance remains separate.
+
+## Current implementation checkpoint
+
+- Draft PR #37 contains the Gen29 decision-cycle integration, provenance-aware evidence retrieval, exactly-once terminal learning, bounded same-context cooldowns, schema-v2 cognitive persistence, Gen29 tests and Android export/workflow updates.
+- Idle object/experiment/exploration candidate selection is now captured in the same decision trace as survival-goal selection.
+- Delayed terminal outcomes are associated with the decision trace(s) bound to their canonical action ID, not whichever cycle happens to be newest.
+- Cooldown deadlines are persisted with wall-clock expiry and rebased to process-relative ticks on restore; malformed records are discarded and legacy tick-only deadlines expire safely.
+- Persistent cognitive timestamps use Unix wall-clock seconds.
+- Gen29 test coverage includes provenance, deterministic tie-breaking, retrieval cap, exactly-once terminal outcomes, verified-success gating, cancellation, cycle attribution, cooldown restart behaviour, legacy restore and live resident idle-decision integration.
+
+## Verification state
+
+- Gen28 start gate: passed on preparation head `f97fb1ed92ba4cc9ec3d37e1b899c0826f6dc514`, workflow `53299560517`.
+- An earlier Gen29 validation attempt exposed a test failure; the next attempt passed the Gen29 test and all checks through Gen28 native navigation but was cancelled by subsequent commits before full inherited regression completed. See the dated checkpoint in the sprint plan.
+- Latest exact-head Godot 4.8 validation: run `53301864739` was pending at this handover.
+- Earlier Gen29 APK run `53301628087` was triggered before the final application/test changes and must not be accepted as the deliverable. The workflow is now gated by the explicit `[build-gen29-apk]` commit marker; after final review and passing validation, create that marker commit and verify the resulting exact-head APK.
+- Do not award acceptance points until the latest required checks pass. Do not treat an in-progress or cancelled run as evidence.
+
+## Immediate continuation
+
+1. Inspect the latest head and wait for workflow `53301864739` to complete; inspect logs for any failure.
+2. Fix demonstrated issues only, then rerun the full inherited Godot 4.8 suite on the exact resulting head.
+3. Complete final deep review of the full diff, save compatibility, provenance/provider isolation, action lifecycle integration and mobile resource/build risks.
+4. Only after deep review and passing validation, trigger the Gen29 APK using the explicit `[build-gen29-apk]` marker. Verify source SHA, package/version, SDK levels, both ABIs, debug signature, model digest, APK checksum and uploaded artifact.
+5. Keep PR #37 draft/open/unmerged and update this handover and the plan's evidence ledger.
+
+## Protected boundaries
+
+No merge, production signing, release, publication, deployment or owner-device installation. Physical-device acceptance remains owner-controlled. Preserve Gen28 and all earlier generation behaviour; no mandatory cloud service or new runtime dependency.
+
+---
+
+## Historical Gen27 handover
+
 # Current Generation Handover — Gen27
 
 **Last checked:** 2027-01-02 02:45 UTC
