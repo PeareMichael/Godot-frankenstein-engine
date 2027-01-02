@@ -124,7 +124,7 @@ func _run() -> void:
 	resident.call("_record_instant_action_outcome", "experiment_material", "success", "verified sharpened stick created", true, resident_cycle_id, "Test stick")
 	var resident_history: Array = resident.get("_action_history")
 	var experiment_record: Dictionary = resident_history.back()
-	assert(str(experiment_record.get("action_id", "")).is_empty() == false and str(experiment_record.get("learning_action", "")) == "experiment_material", "Instant material experiments must emit canonical action records")
+	assert(not str(experiment_record.get("action_id", "")).is_empty() and str(experiment_record.get("action_id", "")).split(":").size() == 3 and str(experiment_record.get("learning_action", "")) == "experiment_material", "Instant material experiments must emit session-scoped canonical action records")
 	assert(int(resident_brain.action_outcomes["experiment_material"]["success"]) == 1, "Verified instant experiment outcome must enter learning exactly once")
 	var completed_trace: Dictionary = resident_brain.decision_cycles.back()
 	assert(str(completed_trace.get("action_id", "")) == str(experiment_record.get("action_id", "")) and str(completed_trace.get("terminal_result", "")) == "success", "Instant experiment outcome must close its originating decision trace")
