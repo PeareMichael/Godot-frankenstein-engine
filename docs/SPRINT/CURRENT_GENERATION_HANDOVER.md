@@ -1,13 +1,13 @@
 # Current Generation Handover — Gen27
 
-**Last checked:** 2027-01-02  
+**Last checked:** 2027-01-02 02:45 UTC
 **Repository:** `PeareMichael/Godot-frankenstein-engine`  
 **PR:** [#34 — Gen 27: Simulation Correctness](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/34)  
 **State:** open, draft, unmerged  
 **Branch:** `feature/gen27-simulation-correctness`  
 **Base branch:** `feature/gen26-persistent-world`  
 **Base SHA recorded on PR:** `99af348b78c2e48efa7ced93ba44e713ef4c54d0`  
-**PR head at this handover:** `f6cb392b323bb07b98c93440979d08bbd4b93bae`
+**PR head at this handover:** `463afde67ce7766677a3d8561e366669b8448d54` (documentation-only update; latest application-code head is `bcb9c071a7d4d87a4679031c10ff938b0e104dba`)
 
 
 > Always re-fetch PR #34 and workflow runs before continuing. The head above is a snapshot, not a permanent assertion that the branch has not advanced.
@@ -113,3 +113,15 @@ Append a dated checkpoint to the Gen27 plan and update this handover after meani
 - Deep review: reviewed the continuation code/test/workflow diff against the previous verified application head; confirmed authoritative object release is persisted, failed actions do not report success, timer boundaries are epsilon-safe, no temporary diagnostic print remains, and the exact-head CI suite contains no script/runtime errors. The resource-transaction test still emits a non-blocking test-process ObjectDB-leak warning at exit; its assertions pass. No production-code leak is established by that warning.
 - Next gate: trigger the dedicated Gen27 Android debug APK only after this review and validation; verify source SHA, version 0.27.0/code 28, debug certificate, both ABIs, native-library layout, model digest, APK checksum and uploaded artifact.
 - PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+## Final Gen27 continuation handover — 2027-01-02 02:45 UTC
+
+- Current PR head: `463afde67ce7766677a3d8561e366669b8448d54`; this is documentation-only and updates the plan checkpoint. The exact application-code/test head is `bcb9c071a7d4d87a4679031c10ff938b0e104dba`.
+- Exact-head PR validation passed all 25 checks: [53237081740](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53237081740). The Android debug packaging workflow passed all 20 steps: [53237077068](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53237077068).
+- The final action-outcome test additions cover food and water collection, failed/successful drinking, exact inventory changes, hydration changes, retry scheduling and success-memory side effects. The exact-head PR validation passed with these additions.
+- Full Godot 4.8 validation immediately before the final action additions passed all 24 inherited and Gen27 steps on `22de83db0ad6feca33ffcbed7716b63f6f07cf22` ([53236831883](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53236831883)); the latest exact-head PR workflow on `bcb9c07` then passed all 25 checks.
+- Exact-source Android artifact ID `18441515715`, generated from application source SHA `bcb9c071a7d4d87a4679031c10ff938b0e104dba`. APK package `com.pearemichael.godotfrankensteinengine`, version `0.27.0`, versionCode `28`, min SDK 24, target SDK 35, ABIs arm64-v8a and armeabi-v7a. APK SHA-256 `2de95711c4e669f7bbbf8e450547dbe3a2f81ba4d97bd2ff283c685f4143989b`; size 301849000 bytes; model SHA-256 `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`. APK Signature Scheme v2 verifies with Android Debug certificate.
+- Engineering/CI acceptance score: **100/100**. Physical-device install/startup/performance/visual acceptance remains owner-controlled and is not included in this score.
+- PR #34 remains draft/open/unmerged. No installation, production signing, merge, release, publication or deployment has been performed or authorised.
+- The prepared 70-minute continuation sprint started at 02:29:47 UTC; at this checkpoint it remains within its allocated window. Further work should remain within Gen27 correctness and the existing acceptance contract. Do not broaden scope or repeat passed validation without a reason.
