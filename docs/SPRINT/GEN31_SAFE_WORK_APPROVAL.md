@@ -8,7 +8,7 @@
 
 The owner approves all remaining safe, in-scope Gen31 work described in the prepared sprint plan. This authorises implementation, testing, fixes, documentation, CI validation, and preparation/build/verification of the temporary-key Android debug APK required by the plan, subject to all hard gates and exact-head checks.
 
-**This approval does not start the sprint.** A separate explicit start instruction is still required before implementation begins.
+**Sprint start:** separately authorised by the owner's `Smart Continue Gen31` instruction on 2027-01-02. Safe in-scope work has proceeded under this approval.
 
 ## Protected boundaries — explicitly not authorised
 
@@ -26,4 +26,4 @@ The temporary-key CI debug APK is a validation artifact only. Owner-device insta
 
 Proceed only within the prepared Gen31 plan. Preserve the Gen26 authoritative persistence contract, existing Gen10–Gen30 regressions, natural-resource-only starting world, and Android 8.1/API 24 compatibility floor. Fix demonstrated correctness and data-integrity defects in scope; do not defer essential defects to Gen32. Record only genuinely nonessential deferred work in the Gen32 register.
 
-**Approval state:** Safe in-scope work approved; sprint start not yet authorised.
+**Approval state:** Safe in-scope work approved and sprint started; temporary-key APK build/verification remains authorised subject to the exact-head gate. Protected boundaries remain unchanged.
