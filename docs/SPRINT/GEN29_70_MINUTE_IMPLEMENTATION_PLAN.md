@@ -195,3 +195,11 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 - The first exact-head Gen29 validation run 53301097457 exposed a Gen29 test failure in the initial implementation; it was cancelled after later fixes. The next validation attempt 53301402236 passed the Gen29 test and all earlier checks through Gen28 native navigation, then was cancelled by subsequent commits before completing the final inherited checks. Do not count either as full exact-head regression evidence.
 - Current source head after the latest test-hardening commit: 706fe105b92282d3acfd461cf7c123ba3685d06d. Exact-head Godot validation and debug APK workflows are pending; APK packaging was automatically triggered by the existing path filter before the final deep review was complete. This is a CI debug artifact only, not production signing or release.
 - No merge, production signing, release, publication, deployment or owner-device installation.
+
+## Gen29 continuation checkpoint — 2027-01-02 13:22 UTC
+
+- Further lifecycle review found that `_sync_action_lifecycle()` could rebind an already-active canonical action to the newest decision cycle during repeated phase/physics synchronisation. This would undermine the earlier delayed-outcome attribution fix when a newer unrelated cycle begins.
+- Corrected action-cycle binding so it occurs only when a new canonical action record is created. Added a resident-level regression that creates a later cycle, synchronises the still-active action, and asserts the later cycle remains unbound while the original cycle retains the action ID.
+- Updated the validation workflow success marker to require this new originating-cycle regression.
+- Current exact-head validation must be rerun; previous runs are stale and do not validate this change. No APK acceptance is claimed until the exact-head full regression passes.
+- No merge, production signing, release, publication, deployment or owner-device installation.
