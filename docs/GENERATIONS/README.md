@@ -38,9 +38,9 @@ Never defer correctness, security, data integrity, essential compatibility/integ
 Gen 27 establishes trustworthy state transitions on Gen 26 persistence. Gen 28 relies on correct actor/world state. Gen 29 consumes verified Gen 28 action outcomes. Gen 30 measures the integrated systems; performance checks still apply progressively in every generation. Gen 31 consumes the shared clock/state contracts and performance budgets. Gen 32 independently audits the actual results of Gen 27–31.
 
 ## Sprint rules
-- Gen 27 retains its prepared 60-minute accelerated sprint and original scope/acceptance criteria.
-- Gen 28–31 are planned as focused 60-minute sprints unless the owner changes the duration.
-- Gen 32 is sized from its audits/register and may require multiple focused sprint blocks; do not force consolidation into an arbitrary short timebox.
+- Gen 27 uses a 70-minute accelerated sprint and retains its original scope/acceptance criteria.
+- Gen 28–31 each use a 70-minute focused sprint, preserving their original scope and acceptance criteria.
+- Gen 32 is prepared as a real 70-minute generation sprint, with additional 70-minute blocks scheduled if its evidence-based audits/register require them; do not force consolidation into an arbitrary short timebox.
 - Use evidence-weighted acceptance points; critical criteria remain hard gates.
 - Follow the deep-review rule: inspect the full diff, fix critical findings, rerun affected and inherited tests, then build from the exact final verified commit.
 - No unsolicited in-sprint reports; report when asked, at completion, or when input is genuinely required.
