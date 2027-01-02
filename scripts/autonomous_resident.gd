@@ -855,12 +855,13 @@ func release_held_object(remember_result: bool = true) -> bool:
 	var world_state_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_state_manager != null and world_state_manager.has_method("save_object"):
 		world_state_manager.call("save_object", body)
+	if remember_result:
+		set_action_result("success", "Moved and safely released the carried %s object." % material)
 	held_body = null
 	target = null
 	state = "idle"
 	_object_interest_cooldown = 10.0
 	if remember_result:
-		set_action_result("success", "Moved and safely released the carried %s object." % material)
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
 		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
