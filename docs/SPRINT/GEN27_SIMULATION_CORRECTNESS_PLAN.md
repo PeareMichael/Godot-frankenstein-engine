@@ -103,3 +103,11 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Next: continue correctness coverage beyond the survival model, then build and verify a fresh Gen27 APK from the final application-code head. Physical-device testing remains separate.
 - Gen26's five owner-device acceptance points remain open and are not counted toward Gen27.
 - PR #34 remains draft/open/unmerged. No release, production signing, publication, deployment or owner-device installation.
+
+## Continuation checkpoint — resource transaction audit
+
+- Added inventory capacity preflight and strict snapshot count validation to the shared actor inventory.
+- Corrected fishing, pond fishing, fruit collection and final tree harvest so a failed inventory addition cannot consume world stock, trigger cooldowns, or mark a resource depleted.
+- Cooking now checks output capacity before consuming raw fish and keeps a completed meal pending if the cooked-food stack fills while cooking.
+- Added dedicated Gen27 tests for full-stack failures, successful one-for-one fruit collection, final-hit harvest conservation, fishing/pond failure paths, cooking ingredient preservation, and malformed snapshot counts.
+- These changes are awaiting the new exact-head Godot 4.8 workflow result; do not award points until that evidence passes.
