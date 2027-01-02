@@ -19,6 +19,8 @@ on:
       - "tests/gen26_persistence_test.gd"
       - "tests/gen28_navigation_agent_test.gd"
       - "tests/gen28_navigation_steering_test.gd"
+      - "tests/gen28_production_navigation_test.gd"
+      - "tests/gen28_action_lifecycle_test.gd"
       - "tests/smoke_test.gd"
       - ".github/workflows/gen28-android-apk.yml"
       - "docs/SPRINT/GEN28_AUTONOMOUS_NAVIGATION_ACTION_RELIABILITY_PLAN.md"
