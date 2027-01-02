@@ -19,6 +19,7 @@ on:
       - "tests/gen26_persistence_test.gd"
       - ".github/workflows/gen26-android-apk.yml"
       - "docs/SPRINT/GEN26_PERSISTENT_WORLD_COMBO_SPRINT_PLAN.md"
+      - "docs/SPRINT/GEN26_OWNER_DEVICE_ACCEPTANCE_HANDOFF.md"
       - "scripts/survival_capability_model.gd"
       - "scripts/actor_resources.gd"
       - "scripts/frank_cognitive_core.gd"
