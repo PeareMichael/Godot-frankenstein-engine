@@ -315,6 +315,7 @@ func _capture_snapshot() -> Dictionary:
 		"position": resident.global_position,
 		"rotation": resident.global_rotation,
 		"state": str(resident.get("state")),
+		"activity_history": resident.get("_action_history").duplicate(true) if resident.get("_action_history") is Array else [],
 		"activity_record": canonical_action if not canonical_action.is_empty() else {
 			"action_id": str(resident.get("state")),
 			"goal": str(resident.get("state")),
@@ -396,6 +397,8 @@ func _apply_snapshot(data: Dictionary) -> void:
 	var activity_record: Dictionary = data.get("activity_record", {})
 	if resident.get("_action_record") is Dictionary:
 		resident.set("_action_record", activity_record.duplicate(true))
+	if resident.get("_action_history") is Array and data.get("activity_history") is Array:
+		resident.set("_action_history", data["activity_history"].duplicate(true))
 		var saved_action_id := str(activity_record.get("action_id", ""))
 		if saved_action_id.contains(":"):
 			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
