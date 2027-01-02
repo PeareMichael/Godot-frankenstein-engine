@@ -301,6 +301,8 @@ func _run() -> void:
 	assert(int(frank_save.get_value("meta", "schema_version", 0)) == 6, "Frank's Gen22 cognitive, survival and social-learning save must use schema version 6")
 	# Earlier interaction regressions move the player between distant resources; restore the original spawn before spawn/ground-contact assertions.
 	player.global_position = player_spawn_position
+	# Earlier teleport-based interaction fixtures can leave residual velocity; restore a stable spawn state before checking ground contact.
+	player.velocity = Vector3.ZERO
 	await physics_frame
 	var terrain_height: float = world.call("_terrain_height", Vector2(player.global_position.x, player.global_position.z))
 	assert(player.global_position.y >= terrain_height - 0.1 and player.global_position.y < terrain_height + 0.5, "Player must spawn at island ground level")
