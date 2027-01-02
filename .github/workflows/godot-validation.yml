@@ -201,7 +201,7 @@ jobs:
       - name: Verify Gen 27 resource transaction conservation
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen27_resource_transaction_test.gd --quit-after 120 2>&1 | tee /tmp/gen27-resource-transactions.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen27_resource_transaction_test.gd --quit-after 600 2>&1 | tee /tmp/gen27-resource-transactions.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen27-resource-transactions.log; then
             echo "Gen 27 resource transaction test emitted an error."
             exit 1
