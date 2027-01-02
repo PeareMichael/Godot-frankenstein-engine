@@ -2,12 +2,13 @@ extends SceneTree
 
 const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
+const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var actor := Node.new()
+	var actor := Node3D.new()
 	actor.name = "TestActor"
 	var resources := Node.new()
 	resources.name = "ActorResources"
@@ -77,6 +78,35 @@ func _run() -> void:
 	assert(bool(fruit_tree.call("interact", actor)), "Fruit collection should succeed when capacity and reach are valid")
 	assert(int(fruit_tree.get("fruit_stock")) == 4, "Successful fruit collection must decrement world stock once")
 	assert(int(resources.call("get_count", "fruit")) == 99, "Successful fruit collection must increment inventory once")
+
+	# Material transformation must not occur unless the resulting tool can be committed to inventory.
+	var experiment = MATERIAL_EXPERIMENT_SCRIPT.new()
+	var stick := Node3D.new()
+	stick.set_meta("material_kind", "wood")
+	var stone := Node3D.new()
+	stone.set_meta("material_kind", "stone")
+	root.add_child(stick)
+	root.add_child(stone)
+	assert(bool(resources.call("add", "sharpened_stick", 1)), "Fill the non-stackable tool slot")
+	var full_inventory_result: Dictionary = experiment.call("attempt_sharpen_stick", actor, stick, stone)
+	assert(not bool(full_inventory_result.get("success", false)), "Material transformation must fail when output inventory is full")
+	assert(not bool(stick.get_meta("transformed", false)), "Failed material transformation must not alter the source stick")
+	resources.call("remove", "sharpened_stick", 1)
+	var successful_experiment: Dictionary = experiment.call("attempt_sharpen_stick", actor, stick, stone)
+	assert(bool(successful_experiment.get("success", false)), "Material transformation should succeed when output inventory is available")
+	assert(bool(stick.get_meta("transformed", false)), "Successful material transformation must update the source material")
+	assert(bool(resources.call("has", "sharpened_stick")), "Successful material transformation must create exactly one inventory tool")
+
+	var actor_without_inventory := Node3D.new()
+	var unowned_stick := Node3D.new()
+	unowned_stick.set_meta("material_kind", "wood")
+	var unowned_stone := Node3D.new()
+	unowned_stone.set_meta("material_kind", "stone")
+	root.add_child(unowned_stick)
+	root.add_child(unowned_stone)
+	var missing_inventory_result: Dictionary = experiment.call("attempt_sharpen_stick", actor_without_inventory, unowned_stick, unowned_stone)
+	assert(not bool(missing_inventory_result.get("success", false)), "Material transformation must require an actor inventory")
+	assert(not bool(unowned_stick.get_meta("transformed", false)), "Missing inventory must not permit a world-only material transformation")
 
 	# Fishing and pond harvesting must also fail without consuming world stock when inventory is full.
 	assert(bool(resources.call("add", "fishing_rod", 1)), "Test actor should receive a fishing rod")
