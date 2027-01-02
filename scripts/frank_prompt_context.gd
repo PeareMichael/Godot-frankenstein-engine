@@ -21,7 +21,7 @@ func build_context(cognitive_core: Object, resident_state: Dictionary, query: St
 				continue
 			var record: Dictionary = raw
 			var summary := {}
-			for key in ["kind", "topic", "explanation", "name", "available"]:
+			for key in ["kind", "topic", "explanation", "name", "available", "evidence_type", "epistemic_state"]:
 				if record.has(key):
 					summary[key] = record[key]
 			facts.append({
