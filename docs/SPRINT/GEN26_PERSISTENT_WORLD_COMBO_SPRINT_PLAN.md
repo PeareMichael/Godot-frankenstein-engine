@@ -220,3 +220,18 @@ The sprint is complete only when the 100-point evidence ledger is updated, all c
 - Next required evidence: trigger the dedicated Android APK workflow from the updated final head, then verify the artifact and record its source SHA, package/version, SDK levels, ABIs, debug signature, model hash, size and checksum.
 - Remaining unverified acceptance work includes explicit schema-migration/promotion fault injection, real Android process-kill/resume testing, physical-device HUD usability, and any full-world-state relaunch coverage not already represented by the existing tests. CI tests may close the software-verifiable items; physical-device items remain owner acceptance and must not be claimed complete.
 - Current evidence ledger remains 92/100 until new evidence justifies a change. No physical-device acceptance is inferred.
+
+
+## Latest continuation checkpoint — 2027-01-02 00:40 UTC
+
+This checkpoint supersedes earlier continuation notes below for current-head and APK evidence. The current PR head is `99af348b78c2e48efa7ced93ba44e713ef4c54d0`.
+
+- PR #32 remains open and draft; base is `feature/gen25-consolidated-working-baseline`. No merge or release action has been taken.
+- Full Godot 4.8 validation passed on current head: workflow [53223628685](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53223628685). The run executes the inherited Gen16–Gen25 regression suite plus Gen26 persistence, mobile HUD and separate-process restart tests. Gen26 failure-injection and recovery tests passed.
+- Fresh Gen26 Android APK workflow passed on the exact same current head: [53223628677](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53223628677). All build, export, verification and upload steps passed.
+- Current APK artifact: [Gen26-Godot-Frankenstein-Engine-Android](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53223628677/artifacts/18434039058), artifact ID `18434039058`, archive size 197,440,975 bytes, archive SHA-256 `456a8a40809fc2bff22a60237234a5e280a3c824082cafdf006bb2daf4839123`, expires 2027-02-01.
+- APK source commit: `99af348b78c2e48efa7ced93ba44e713ef4c54d0`; APK size 301,812,628 bytes; APK SHA-256 `137121a3f2b11b0719e758f5bd25022d0ef0186e778431c4a57411ec54d6f4ba`.
+- Package/version configuration remains `com.pearemichael.godotfrankensteinengine`, version `0.26.0`, version code `27`, minimum SDK 24, target SDK 35, ABIs `arm64-v8a` and `armeabi-v7a`. The embedded model SHA-256 is `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`. APK Signature Scheme v2 verification passed; this is a temporary CI debug signature, not production signing.
+- Evidence ledger remains 95/100 (95%). The remaining 5 points are owner-device acceptance: real Android process-kill/relaunch and physical HUD touch/usability. No owner-device installation or physical acceptance is claimed.
+- Offline catch-up intentionally advances only the existing passive survival model; it does not invent agent decisions, autonomous actions, memories, learning or resource changes.
+- Protected boundaries remain unchanged: keep PR draft/open/unmerged; no production signing, release, publication, deployment or owner-device installation without explicit owner approval.
