@@ -15,7 +15,7 @@ func _run() -> void:
 	var gen30_telemetry := world.get_node_or_null("Gen30RuntimeTelemetry")
 	assert(gen30_telemetry != null, "Main world must attach Gen30 runtime telemetry")
 	var telemetry_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
-	for metric in ["fps", "frame_time_p50_ms", "frame_time_p95_ms", "frame_time_p99_ms", "process_time_ms", "physics_time_ms", "static_memory_bytes", "object_count", "node_count", "resource_count", "draw_calls", "render_objects", "render_primitives", "world_ready_ms"]:
+	for metric in ["fps", "frame_time_p50_ms", "frame_time_p95_ms", "frame_time_p99_ms", "process_time_ms", "physics_time_ms", "navigation_time_ms", "static_memory_bytes", "video_memory_bytes", "object_count", "node_count", "resource_count", "draw_calls", "render_objects", "render_primitives", "world_ready_ms"]:
 		assert(telemetry_snapshot.has(metric), "Gen30 telemetry must expose %s" % metric)
 	for _sample in range(350):
 		gen30_telemetry.call("_process", 0.016)
@@ -24,6 +24,14 @@ func _run() -> void:
 	assert(float(bounded_snapshot.get("frame_time_p95_ms", 0.0)) >= 15.0, "Gen30 frame-time percentile must reflect deterministic synthetic samples")
 	for _frame in range(6):
 		await physics_frame
+
+	var gen26_persistence := world.get_node_or_null("Gen26WorldPersistence")
+	assert(gen26_persistence != null, "Gen26 persistence must attach after navigation becomes ready")
+	var persistence_metrics: Dictionary = gen26_persistence.call("get_runtime_metrics")
+	for metric in ["save_attempts", "save_successes", "save_failures", "last_save_duration_ms", "last_save_size_bytes", "catch_up_chunks_processed", "pending_catch_up_seconds"]:
+		assert(persistence_metrics.has(metric), "Gen30 persistence telemetry must expose %s" % metric)
+	assert(int(persistence_metrics.get("save_successes", 0)) >= 1, "Initial world checkpoint must be measured as a successful save")
+	assert(int(persistence_metrics.get("last_save_size_bytes", 0)) > 0, "Successful world checkpoint must report its file size")
 
 	var island := world.get_node_or_null("IslandTerrain") as StaticBody3D
 	assert(island != null and island.is_in_group("island"), "Island terrain must exist")
