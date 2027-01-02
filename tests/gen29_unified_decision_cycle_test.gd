@@ -22,6 +22,11 @@ func _run() -> void:
 	brain.observe_fact("hypothesis:rain", {"topic": "rain", "explanation": "Rain may arrive soon."}, "hypothesis", 0.4)
 	var hypothesis: Dictionary = brain.get_fact("hypothesis:rain")
 	assert(str(hypothesis.get("epistemic_state", "")) == "hypothesis", "Hypotheses must remain explicitly uncertain")
+	brain.observe_fact("dialogue:claim", {"topic": "distant island", "explanation": "A provider claimed there is a volcano."}, "model_output", 0.99)
+	var provider_claim: Dictionary = brain.get_fact("dialogue:claim")
+	assert(str(provider_claim.get("evidence_type", "")) == "dialogue_memory" and str(provider_claim.get("status", "")) == "dialogue" and float(provider_claim.get("confidence", 1.0)) <= 0.25, "Provider output must remain low-confidence dialogue memory, never a confirmed fact")
+	brain.observe_fact("experience:stone", {"topic": "stone", "explanation": "A stone was directly handled."}, "experienced", 0.9)
+	assert(str(brain.get_fact("experience:stone").get("evidence_type", "")) == "confirmed_outcome", "Directly experienced evidence must retain confirmed-outcome provenance")
 	assert(float(hypothesis.get("observed_at_unix_seconds", 0.0)) > 1000000000.0, "Persisted observation timestamps must use wall-clock time, not process-relative ticks")
 
 	var cycle_id: String = brain.begin_decision_cycle({"hunger": 30.0, "hydration": 40.0, "stamina": 70.0}, "freshwater pond")
