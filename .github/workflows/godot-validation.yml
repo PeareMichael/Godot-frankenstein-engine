@@ -196,7 +196,7 @@ jobs:
             echo "Gen 27 simulation correctness test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen27 survival rate matrix, exact critical threshold integration, time partition equivalence, invalid deltas and ABI fallback handling" /tmp/gen27-simulation-correctness.log
+          grep -q "PASS: Gen27 survival rates, threshold integration, partition equivalence, repeated save/reload replay, RNG continuity, invalid deltas and ABI fallback" /tmp/gen27-simulation-correctness.log
 
       - name: Verify Gen 27 resource transaction conservation
         run: |
@@ -216,7 +216,7 @@ jobs:
             echo "Gen 27 survival status test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen27 zero-health terminal transition and no passive resurrection" /tmp/gen27-survival-status.log
+          grep -q "PASS: Gen27 terminal survival, no resurrection, unconscious countdown and recovery grace-period boundaries" /tmp/gen27-survival-status.log
 
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
