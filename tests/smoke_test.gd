@@ -243,8 +243,9 @@ func _run() -> void:
 	transient_actor.queue_free()
 	await create_timer(3.2).timeout
 	assert(not campfire.get("is_cooking") and resources.call("get_count", "cooked_fish") == 1, "Cooking timer must safely ignore an actor removed before completion")
-	# The pond is a distant natural resource; place the test actor beside it before checking rod gating.
+	# The pond is a distant natural resource; isolate fishing-rod gating from its separate freshwater action.
 	player.global_position = pond.global_position + Vector3(0.0, 0.06, 1.5)
+	pond.set("fresh_water_stock", 0)
 	resources.call("remove", "fishing_rod", 1)
 	assert(not pond.call("can_interact", player), "Pond fishing must require the fishing rod")
 	assert(not pond.call("interact", player), "Pond must refuse catches without the rod")
