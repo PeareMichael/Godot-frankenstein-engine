@@ -1,5 +1,11 @@
 extends SceneTree
 
+class FakeLocalAIPlugin:
+	extends RefCounted
+	var supported := false
+	func isInferenceSupported() -> bool:
+		return supported
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -75,5 +81,17 @@ func _run() -> void:
 		assert(is_equal_approx(float(invalid_result.hydration), 40.0), "Non-finite delta must not change hydration")
 		assert(is_equal_approx(float(invalid_result.health), 50.0), "Non-finite delta must not change health")
 
-	print("PASS: Gen27 survival rate matrix, exact critical threshold integration, time partition equivalence and invalid delta handling")
+	# The published LiteRT-LM Android JNI is arm64-v8a only. On armeabi-v7a,
+	# the local model provider must stay disabled so the deterministic reply path
+	# remains active instead of trying to load a missing native library.
+	var local_provider_script = load("res://scripts/frank_litert_language_provider.gd")
+	var local_provider = local_provider_script.new()
+	var unsupported_plugin := FakeLocalAIPlugin.new()
+	unsupported_plugin.supported = false
+	local_provider._plugin = unsupported_plugin
+	assert(not bool(local_provider.is_available()), "Unsupported Android ABIs must use Frank's deterministic language fallback")
+	unsupported_plugin.supported = true
+	assert(bool(local_provider.is_available()), "The local model provider must remain available on arm64-v8a")
+
+	print("PASS: Gen27 survival rate matrix, exact critical threshold integration, time partition equivalence, invalid deltas and ABI fallback handling")
 	quit()
