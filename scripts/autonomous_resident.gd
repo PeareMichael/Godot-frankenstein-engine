@@ -363,6 +363,18 @@ func _update_navigation_path() -> void:
 	# Godot requires exactly one path-follow update per physics frame while
 	# active. Never call this after the agent reports navigation finished.
 	if _navigation_agent.is_navigation_finished():
+		# A navmesh endpoint can be valid while an interactable's pivot lies
+		# outside the baked walkable surface. Do not mistake that route endpoint
+		# for successful arrival: use the existing short-range, collision-aware
+		# steering only for the final approach to a live Node3D target.
+		if _navigation_goal_target_id != 0:
+			var live_target := instance_from_id(_navigation_goal_target_id) as Node3D
+			if is_instance_valid(live_target):
+				var remaining := live_target.global_position - global_position
+				remaining.y = 0.0
+				if remaining.length() > INTERACTION_DISTANCE + 0.05:
+					_navigation_direction = NAVIGATION_STEERING_SCRIPT.direction_to(self, live_target, INTERACTION_DISTANCE)
+					return
 		_navigation_direction = Vector3.ZERO
 		return
 	var next_path_position := _navigation_agent.get_next_path_position()
