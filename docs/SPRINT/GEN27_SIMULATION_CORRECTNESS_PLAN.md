@@ -253,7 +253,7 @@ The 70-minute window is an engineering timebox, not permission to waive critical
   - Android Debug certificate verified with APK Signature Scheme v2
   - LiteRT-LM JNI is packaged for arm64; the 32-bit ABI uses the deterministic fallback path
   - Embedded model SHA-256: ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37
-  - APK SHA-256: ece6c1b4ca8e8f371b7d44ca309cab569f76c0f2f0e8e163449a63721969c37
+  - APK SHA-256: ece6c1b4ca8e8f371c0f3cb68c3eea8d43a598f13441f99c8bd0bef5bfee374e
   - APK size: 301840701 bytes
 - Final weighted evidence score: **89/100 (89%)**:
   - Authoritative state map and invariant evidence: **10/10**.
