@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   android-apk:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    # The owner-approved sprint gate requires deep review and passing validation
+    # before the explicit [build-gen29-apk] marker is pushed.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen29-apk]'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
