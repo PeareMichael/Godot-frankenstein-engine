@@ -4,6 +4,13 @@ extends SceneTree
 class FakeWorldStateManager extends Node:
 	var _object_states: Dictionary = {}
 
+	func save_object(body: Node3D) -> bool:
+		if not is_instance_valid(body) or not body.is_in_group("world_manipulable"):
+			return false
+		var object_id := str(body.get("stable_object_id"))
+		_object_states[object_id] = {"position": body.position, "rotation": body.rotation}
+		return true
+
 class FakeResident extends Node3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
@@ -63,6 +70,14 @@ func _run() -> void:
 	player.add_child(player_resources)
 	root.add_child(player)
 	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
+	var player_scene: PackedScene = load("res://scenes/player.tscn")
+	var real_player := player_scene.instantiate()
+	root.add_child(real_player)
+	var movable_resource := RigidBody3D.new()
+	movable_resource.set_script(load("res://scripts/natural_resource.gd"))
+	movable_resource.set("stable_resource_id", "gen27_player_moved_resource")
+	movable_resource.position = Vector3(4.0, 0.0, 5.0)
+	root.add_child(movable_resource)
 	var world_registry := FakeWorldStateManager.new()
 	world_registry._object_states = {"pond": {"fresh_water_stock": 18}}
 	world_registry.add_to_group("world_state_manager")
@@ -71,7 +86,17 @@ func _run() -> void:
 	manager.set_script(manager_script)
 	root.add_child(manager)
 	manager.call("attach_resident", frank)
+	manager.add_to_group("gen26_world_persistence")
 	await process_frame
+	# Player drop/throw must save the moved object's transform into the same
+	# Gen26 snapshot that captures Frank's and the player's inventories.
+	real_player.call("_save_world_snapshot", movable_resource)
+	assert(world_registry._object_states.has("gen27_player_moved_resource"), "Player-released natural objects must be entered in the world registry")
+	var player_move_config := ConfigFile.new()
+	assert(player_move_config.load("user://gen26_world_snapshot.cfg") == OK, "Player object movement must commit the Gen26 snapshot")
+	var player_move_snapshot: Dictionary = player_move_config.get_value("world", "resident", {})
+	var player_move_world: Dictionary = player_move_snapshot.get("world_objects", {})
+	assert(player_move_world.has("gen27_player_moved_resource") and player_move_world["gen27_player_moved_resource"].get("position") == Vector3(4.0, 0.0, 5.0), "Player object transform must be present in the durable shared world snapshot")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg"), "A new world must create a valid first snapshot")
 	var imported_legacy := ConfigFile.new()
 	assert(imported_legacy.load("user://gen26_world_snapshot.cfg") == OK, "First Gen26 snapshot must be readable")
