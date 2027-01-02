@@ -3,7 +3,7 @@ name: Gen 28 Android APK
 on:
   push:
     branches:
-      - feature/gen28-simulation-correctness
+      - feature/gen28-autonomous-navigation-action-reliability
     paths:
       - "android/local-ai/**"
       - "addons/FrankensteinLocalAI/**"
@@ -17,10 +17,11 @@ on:
       - "scripts/world_state_manager.gd"
       - "scripts/gen26_world_persistence.gd"
       - "tests/gen26_persistence_test.gd"
-      - "tests/gen28_simulation_correctness_test.gd"
+      - "tests/gen28_navigation_agent_test.gd"
+      - "tests/gen28_navigation_steering_test.gd"
       - "tests/smoke_test.gd"
       - ".github/workflows/gen28-android-apk.yml"
-      - "docs/SPRINT/GEN27_SIMULATION_CORRECTNESS_PLAN.md"
+      - "docs/SPRINT/GEN28_AUTONOMOUS_NAVIGATION_ACTION_RELIABILITY_PLAN.md"
       - "scripts/survival_capability_model.gd"
       - "scripts/actor_resources.gd"
       - "scripts/frank_cognitive_core.gd"
