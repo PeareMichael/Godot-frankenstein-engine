@@ -337,10 +337,13 @@ func _run() -> void:
 		ai_waited += 0.5
 	assert(int(fruit_tree.get("fruit_stock")) <= initial_fruit_stock - 1, "Autonomous resident must collect fruit through the shared interaction contract")
 	assert(resident.hunger > 42.0, "Autonomous resident must eat fruit and restore hunger above the survival warning threshold")
+	var fruit_collection_player_position := player.global_position
+	player.global_position = fruit_tree.global_position + Vector3(0.0, 0.06, 1.5)
 	while int(fruit_tree.get("fruit_stock")) > 0:
 		assert(fruit_tree.call("interact", player), "Fruit tree must allow collection while stock remains")
 	assert(not fruit_tree.call("can_interact", player), "Fruit tree must become unavailable when fruit stock is empty")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).is_empty(), "All fruit visuals must deplete with fruit stock")
+	player.global_position = fruit_collection_player_position
 	fruit_tree.call("_process", 45.0)
 	assert(int(fruit_tree.get("fruit_stock")) == 1, "Fruit stock must naturally regenerate over time")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 1, "Regenerated fruit must become visibly available again")
