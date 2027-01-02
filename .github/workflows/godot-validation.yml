@@ -232,9 +232,9 @@ jobs:
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_write_test.gd 2>&1 | tee /tmp/gen26-process-write.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_write_test.gd --quit-after 120 2>&1 | tee /tmp/gen26-process-write.log
           grep -q "PASS: Gen26 process-restart writer committed actor/world state" /tmp/gen26-process-write.log
-          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_read_test.gd 2>&1 | tee /tmp/gen26-process-read.log
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen26_process_restart_read_test.gd --quit-after 120 2>&1 | tee /tmp/gen26-process-read.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen26-process-read.log; then
             echo "Gen26 process-restart reader emitted an error."
             exit 1
