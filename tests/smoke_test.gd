@@ -516,7 +516,21 @@ func _run() -> void:
 	resident.set("target", test_object)
 	resident.set("state", "approach_object")
 	resident.call("_move_to_manipulable_object")
-	assert(resident.get("state") == "approach_object" and Vector2(resident.velocity.x, resident.velocity.z).length() > 0.0, "Frank must independently approach a selected object from outside pickup range")
+	# Native NavigationAgent3D publishes its first route direction from the
+	# physics-step path update; allow the queued goal to synchronise before
+	# asserting movement rather than expecting synchronous local-steering output.
+	await physics_frame
+	await physics_frame
+	resident.call("_move_to_manipulable_object")
+	print("GEN28 OBJECT DIAGNOSTIC: state=%s distance=%.2f velocity=%s nav_active=%s nav_finished=%s nav_direction=%s nav_target=%s nav_path=%s" % [
+		str(resident.get("state")), resident.global_position.distance_to(test_object.global_position), str(resident.velocity),
+		str(bool(resident.get("_navigation_goal_active"))),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).is_navigation_finished()),
+		str(resident.get("_navigation_direction")),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).target_position),
+		str((resident.get("_navigation_agent") as NavigationAgent3D).get_current_navigation_path())
+	])
+	assert(resident.get("state") == "approach_object" and Vector2(resident.velocity.x, resident.velocity.z).length() > 0.0, "Frank must independently approach a selected object from outside pickup range after the native path update")
 	resident.global_position = test_object.global_position + Vector3(0.0, 0.0, 1.0)
 	assert(resident.call("_begin_object_carry", test_object), "Frank must be able to pick up a valid nearby physical object")
 	assert(resident.get("held_body") == test_object and test_object.freeze, "Picking up an object must attach it to Frank's physical carry state")
