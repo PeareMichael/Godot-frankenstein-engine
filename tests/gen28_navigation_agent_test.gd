@@ -102,6 +102,7 @@ func _run() -> void:
 			break
 		await physics_frame
 	map = region.get_navigation_map()
+	print("GEN28 NAVIGATION TEST: published_map_cell_size=%.3f cell_height=%.3f regions=%d closest_start=%s closest_target=%s region_polygons=%d" % [NavigationServer3D.map_get_cell_size(map), NavigationServer3D.map_get_cell_height(map), NavigationServer3D.map_get_regions(map).size(), str(NavigationServer3D.map_get_closest_point(map, actor.global_position)), str(NavigationServer3D.map_get_closest_point(map, Vector3(4.0, 0.0, 0.0))), region.navigation_mesh.get_polygon_count()])
 	assert(region.is_inside_tree() and region.enabled, "Navigation region must be active in the test world")
 	assert(map.is_valid(), "Navigation region must be assigned to a valid world map")
 	assert(NavigationServer3D.map_get_iteration_id(map) > 0, "Navigation map must synchronise before the first query")
