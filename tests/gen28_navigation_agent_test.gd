@@ -97,6 +97,7 @@ func _run() -> void:
 	for point in path:
 		if point.z < -1.0:
 			routed_around_obstacle = true
+		assert(Vector2(point.x, point.z).length() > 0.9, "Navigation waypoint must remain outside the blocked obstacle footprint")
 	assert(routed_around_obstacle, "Native route must use the connected detour corridor")
 
 	agent.target_position = target
