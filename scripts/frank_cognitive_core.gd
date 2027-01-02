@@ -3,12 +3,18 @@ extends RefCounted
 ## Soar-inspired working context and experience learning; graph-ready grounded knowledge.
 const MAX_KNOWLEDGE := 64
 const MAX_EXPERIENCES := 32
+const MAX_DECISION_CYCLES := 24
+const MAX_LEARNED_ACTION_IDS := 128
+const COGNITION_SCHEMA_VERSION := 2
 var knowledge: Dictionary = {}
 var experiences: Array[Dictionary] = []
 var action_outcomes: Dictionary = {}
 var working_context: Dictionary = {}
 var dialogue_context: Dictionary = {}
 var decision_history: Array[Dictionary] = []
+var decision_cycles: Array[Dictionary] = []
+var learned_action_ids: Dictionary = {}
+var _decision_cycle_sequence := 0
 
 # Gen22: bounded working memory, causal learning, planning, vocabulary and reflection.
 const MAX_WORKING_ITEMS := 8
@@ -233,9 +239,16 @@ func find_teaching(topic: String) -> String:
 	var record: Dictionary = knowledge.get("teaching:" + key, {})
 	return str(record.get("explanation", ""))
 
-func record_experience(action: String, expected: String, actual: String, outcome: String) -> void:
+func record_experience(action: String, expected: String, actual: String, outcome: String, action_id: String = "") -> bool:
 	if action.strip_edges().is_empty() or outcome not in ["success", "failure", "interrupted", "inconclusive"]:
-		return
+		return false
+	var stable_action_id := action_id.strip_edges()
+	if not stable_action_id.is_empty():
+		if learned_action_ids.has(stable_action_id):
+			return false
+		learned_action_ids[stable_action_id] = outcome
+		while learned_action_ids.size() > MAX_LEARNED_ACTION_IDS:
+			learned_action_ids.erase(learned_action_ids.keys()[0])
 	var record := {"action": action, "expected": expected.left(160), "actual": actual.left(160), "outcome": outcome, "time": Time.get_ticks_msec()}
 	experiences.append(record)
 	while experiences.size() > MAX_EXPERIENCES:
@@ -243,6 +256,48 @@ func record_experience(action: String, expected: String, actual: String, outcome
 	var totals: Dictionary = action_outcomes.get(action, {"success": 0, "failure": 0, "interrupted": 0, "inconclusive": 0})
 	totals[outcome] = int(totals.get(outcome, 0)) + 1
 	action_outcomes[action] = totals
+	return true
+
+## Terminal records are accepted only once, and success requires resident-verified world effect.
+func record_terminal_outcome(action_record: Dictionary, verified_world_effect: bool = false) -> bool:
+	var action_id := str(action_record.get("action_id", "")).strip_edges()
+	var result := str(action_record.get("result", action_record.get("status", "")))
+	if action_id.is_empty() or result not in ["success", "failure", "interrupted", "cancelled"]:
+		return false
+	if learned_action_ids.has(action_id):
+		return false
+	if result == "success" and not verified_world_effect:
+		return false
+	var outcome := "inconclusive" if result == "cancelled" else result
+	var action := str(action_record.get("goal", action_record.get("phase", "unknown")))
+	var reason := str(action_record.get("outcome_reason", action_record.get("cancel_reason", "")))
+	var recorded := record_experience(action, "complete " + action, reason.left(160), outcome, action_id)
+	if recorded and not decision_cycles.is_empty():
+		decision_cycles.back()["terminal_result"] = result
+		decision_cycles.back()["action_id"] = action_id
+		decision_cycles.back()["learning_applied"] = true
+	return recorded
+
+## Start a bounded, serialisable trace for one deterministic decision cycle.
+func begin_decision_cycle(state_snapshot: Dictionary, query: String = "") -> String:
+	_decision_cycle_sequence += 1
+	var cycle_id := "cycle:%d:%d" % [Time.get_ticks_msec(), _decision_cycle_sequence]
+	var evidence := retrieve_relevant_evidence(query, MAX_RETRIEVAL_RESULTS) if not query.strip_edges().is_empty() else []
+	var evidence_ids: Array[String] = []
+	for item in evidence:
+		evidence_ids.append(str(item.get("id", "")))
+	decision_cycles.append({"cycle_id": cycle_id, "time_ticks_msec": Time.get_ticks_msec(), "state": state_snapshot.duplicate(true), "query": query.left(120), "evidence_ids": evidence_ids, "candidates": [], "selected_action": "", "action_id": "", "dispatch_status": "not_dispatched", "terminal_result": "pending", "learning_applied": false})
+	while decision_cycles.size() > MAX_DECISION_CYCLES:
+		decision_cycles.pop_front()
+	return cycle_id
+
+func update_decision_cycle(cycle_id: String, patch: Dictionary) -> bool:
+	for index in range(decision_cycles.size() - 1, -1, -1):
+		if str(decision_cycles[index].get("cycle_id", "")) == cycle_id:
+			for key in patch:
+				decision_cycles[index][key] = patch[key].duplicate(true) if patch[key] is Dictionary or patch[key] is Array else patch[key]
+			return true
+	return false
 
 func evaluate_action(action: String, base_score: float) -> float:
 	var totals: Dictionary = action_outcomes.get(action, {})
@@ -283,9 +338,22 @@ func answer_follow_up(message: String) -> String:
 	return answer_knowledge_question(topic)
 
 func save_state() -> Dictionary:
-	return {"knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
+	return {"cognition_schema_version": COGNITION_SCHEMA_VERSION, "decision_cycles": decision_cycles.duplicate(true), "learned_action_ids": learned_action_ids.duplicate(true), "knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
 
 func restore_state(data: Dictionary) -> void:
+	var saved_cycles: Variant = data.get("decision_cycles", [])
+	if saved_cycles is Array:
+		decision_cycles.clear()
+		for cycle in saved_cycles:
+			if cycle is Dictionary:
+				decision_cycles.append(cycle.duplicate(true))
+	while decision_cycles.size() > MAX_DECISION_CYCLES:
+		decision_cycles.pop_front()
+	var saved_action_ids: Variant = data.get("learned_action_ids", {})
+	if saved_action_ids is Dictionary:
+		learned_action_ids = saved_action_ids.duplicate(true)
+	while learned_action_ids.size() > MAX_LEARNED_ACTION_IDS:
+		learned_action_ids.erase(learned_action_ids.keys()[0])
 	var saved_knowledge: Variant = data.get("knowledge", {})
 	if saved_knowledge is Dictionary:
 		knowledge = saved_knowledge.duplicate(true)
@@ -379,7 +447,13 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		ranked.append(candidate)
 	if ranked.is_empty():
 		return {}
-	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("decision_score", 0.0)) > float(b.get("decision_score", 0.0)))
+	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_score := float(a.get("decision_score", 0.0))
+		var b_score := float(b.get("decision_score", 0.0))
+		if not is_equal_approx(a_score, b_score):
+			return a_score > b_score
+		return str(a.get("action", "")) < str(b.get("action", ""))
+	)
 	var chosen: Dictionary = ranked[0].duplicate(true)
 	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time": Time.get_ticks_msec()})
 	while decision_history.size() > 24:
@@ -488,10 +562,13 @@ func retrieve_relevant_evidence(query: String, limit: int = MAX_RETRIEVAL_RESULT
 	ranked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var a_score := float(a.get("relevance", 0.0)) * (0.6 + float(a.get("confidence", 0.0)) * 0.4)
 		var b_score := float(b.get("relevance", 0.0)) * (0.6 + float(b.get("confidence", 0.0)) * 0.4)
-		return a_score > b_score
+		if not is_equal_approx(a_score, b_score):
+			return a_score > b_score
+		return str(a.get("id", "")) < str(b.get("id", ""))
 	)
 	var result: Array[Dictionary] = []
-	for index in range(mini(maxi(limit, 0), ranked.size())):
+	var bounded_limit := mini(maxi(limit, 0), MAX_RETRIEVAL_RESULTS)
+	for index in range(mini(bounded_limit, ranked.size())):
 		result.append(ranked[index].duplicate(true))
 	return result
 
