@@ -10,6 +10,18 @@ func _run() -> void:
 	var world := main_scene.instantiate()
 	root.add_child(world)
 	await process_frame
+
+	# Gen30: the live scene must expose bounded, read-only runtime telemetry.
+	var gen30_telemetry := world.get_node_or_null("Gen30RuntimeTelemetry")
+	assert(gen30_telemetry != null, "Main world must attach Gen30 runtime telemetry")
+	var telemetry_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
+	for metric in ["fps", "frame_time_p50_ms", "frame_time_p95_ms", "frame_time_p99_ms", "process_time_ms", "physics_time_ms", "static_memory_bytes", "object_count", "node_count", "resource_count", "draw_calls", "render_objects", "render_primitives", "world_ready_ms"]:
+		assert(telemetry_snapshot.has(metric), "Gen30 telemetry must expose %s" % metric)
+	for _sample in range(350):
+		gen30_telemetry.call("_process", 0.016)
+	assert(int(gen30_telemetry.call("get_frame_sample_count")) == 300, "Gen30 frame history must remain bounded to 300 samples")
+	var bounded_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
+	assert(float(bounded_snapshot.get("frame_time_p95_ms", 0.0)) >= 15.0, "Gen30 frame-time percentile must reflect deterministic synthetic samples")
 	for _frame in range(6):
 		await physics_frame
 
