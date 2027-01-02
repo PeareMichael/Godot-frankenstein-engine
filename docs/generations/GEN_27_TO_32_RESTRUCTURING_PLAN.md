@@ -49,7 +49,7 @@ No essential correctness, safety/security, build integrity, compatibility, or fe
 3. Apply the 70-minute standard to each generation's sprint definition.
 4. Audit proposed time-consuming work item by item; defer only demonstrably nonessential work.
 5. Create Gen 32 as a complete planned generation and establish its deferred-work register.
-6. Cross-link the standard and generation plans; check that no conflicting 60-minute default remains.
+6. Cross-link the standard and generation plans; check that no conflicting sprint duration remains.
 7. Validate each generation's APK/build requirements and protected approval boundaries.
 8. Report the exact files and commit changed, unresolved conflicts, and evidence. Do not claim full restructure until authoritative plans have been reconciled.
 
