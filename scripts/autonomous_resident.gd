@@ -424,6 +424,8 @@ func _process(delta: float) -> void:
 				say("That helped. I was getting hungry.")
 			if food_item.is_empty():
 				set_action_result("failure", "No edible food remained in inventory.")
+			elif _best_food_item().is_empty():
+				set_action_result("failure", "No edible food remained in inventory after selection.")
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
 		_move_to_explore_target(delta)
@@ -787,7 +789,11 @@ func _move_to_manipulable_object() -> void:
 		_clear_navigation_goal()
 		velocity.x = 0.0
 		velocity.z = 0.0
-		_begin_object_carry(body)
+		if not _begin_object_carry(body):
+			set_action_result("failure", "The selected object rejected the pickup preconditions.")
+			target = null
+			state = "idle"
+			_object_interest_cooldown = 5.0
 		return
 	var direction: Vector3 = _navigation_direction_to_target(body, INTERACTION_DISTANCE)
 	velocity.x = direction.x * MOVE_SPEED * 0.7
@@ -985,7 +991,10 @@ func _select_food() -> void:
 
 func _move_to_food() -> void:
 	if not is_instance_valid(target):
+		set_action_result("failure", "The selected food target disappeared during approach.")
+		target = null
 		state = "seek_food"
+		_food_retry_clock = 2.0
 		return
 	var offset := target.global_position - global_position
 	offset.y = 0.0
