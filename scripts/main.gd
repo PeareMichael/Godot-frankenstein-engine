@@ -826,6 +826,8 @@ func _build_navigation_region() -> void:
 	# Parse on the main thread, then bake once. This cost must remain bounded
 	# and measured; the source parser is restricted to static collision shapes.
 	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
+	if navigation_mesh.get_polygon_count() == 0:
+		push_error("GEN28 NAVIGATION: bake completed without walkable polygons")
 	region.navigation_mesh = navigation_mesh
 	await get_tree().physics_frame
 	await get_tree().physics_frame
