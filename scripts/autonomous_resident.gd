@@ -174,6 +174,9 @@ func _sync_action_lifecycle() -> void:
 		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
 		_action_record["retry_count"] = _travel_recovery_attempts
 		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
+	if not _action_record.is_empty() and not _cognitive_core.get("decision_cycles").is_empty():
+		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
+		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": str(_action_record.get("action_id", "")), "dispatch_status": "action_active"})
 
 func _archive_action_record() -> void:
 	if _action_record.is_empty() or str(_action_record.get("status", "")) == "active":
@@ -185,6 +188,9 @@ func _archive_action_record() -> void:
 		if str(existing.get("action_id", "")) == action_id:
 			return
 	_action_history.append(_action_record.duplicate(true))
+	if not _cognitive_core.get("decision_cycles").is_empty():
+		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
+		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": action_id, "terminal_result": str(_action_record.get("result", _action_record.get("status", "unknown"))), "dispatch_status": "terminal"})
 	while _action_history.size() > 16:
 		_action_history.pop_front()
 
