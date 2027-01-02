@@ -92,7 +92,6 @@ func _ready() -> void:
 	add_child(gen26_persistence)
 	gen26_persistence.add_to_group("gen26_world_persistence")
 	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
-	_build_pond()
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
