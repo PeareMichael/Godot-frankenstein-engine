@@ -107,6 +107,7 @@ func _run() -> void:
 	# Keep the polygon-corridor waypoints visible in this topology assertion. The
 	# agent movement check below independently exercises its normal optimised path.
 	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, false)
+	print("GEN28 NAVIGATION TEST: polygon_count=%d path_size=%d path=%s" % [navigation_mesh.get_polygon_count(), path.size(), str(path)])
 	assert(path.size() >= 3, "Native navigation must return a multi-waypoint path around the missing centre tile")
 	assert(path[0].distance_to(actor.global_position) < 1.0, "Native route must begin at the actor's reachable start")
 	assert(path[path.size() - 1].distance_to(target) < 1.0, "Native route must terminate near the reachable target")
