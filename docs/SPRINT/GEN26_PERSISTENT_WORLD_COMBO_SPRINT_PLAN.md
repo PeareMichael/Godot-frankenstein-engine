@@ -179,7 +179,7 @@ Treat the HUD as a functional observation and control surface:
 - [x] Urgent needs/condition are glanceable in the automated portrait HUD test; secondary information remains compact.
 - [x] Automated 360×720 portrait geometry: touch targets remain in bounds and D-pad/action controls do not overlap.
 - [ ] Physical-device touch usability and clipping acceptance.
-- [ ] No invented metrics, task progress or false action claims.
+- [x] No invented metrics, task progress or false action claims; the HUD displays only resident state and implemented needs.
 
 ### Regression and APK
 - [x] Existing Gen16–Gen25 regression suites remain green.
