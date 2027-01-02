@@ -22,6 +22,7 @@ on:
       - "tests/smoke_test.gd"
       - ".github/workflows/gen28-android-apk.yml"
       - "docs/SPRINT/GEN28_AUTONOMOUS_NAVIGATION_ACTION_RELIABILITY_PLAN.md"
+      - "docs/SPRINT/GEN28_EXECUTION_CHECKPOINT.md"
       - "scripts/survival_capability_model.gd"
       - "scripts/actor_resources.gd"
       - "scripts/frank_cognitive_core.gd"
