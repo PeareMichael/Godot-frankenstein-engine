@@ -36,6 +36,8 @@ func _process_due_lifecycles() -> void:
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
 	if persistence == null or not persistence.has_method("get_world_time_seconds"):
 		return
+	if persistence.has_method("is_offline_catch_up_active") and bool(persistence.call("is_offline_catch_up_active")):
+		return
 	var world_time := float(persistence.call("get_world_time_seconds"))
 	if not is_finite(world_time) or world_time < 0.0:
 		return
