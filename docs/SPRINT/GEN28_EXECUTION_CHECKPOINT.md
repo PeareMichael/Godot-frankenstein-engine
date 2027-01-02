@@ -115,3 +115,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective change `ab5e07aceecdb32a7ba3b4d0d5c4a01f715883dd`: reduce `target_desired_distance` to 0.2 m while preserving the existing 0.45 m path-corner tolerance and authoritative interaction range.
 - Regression guard `b0c1a62b315424b74823db6304d5ce9c2096ccc3`: assert the resident's native navigation arrival tolerance remains at or below 0.25 m.
 - This is a targeted, evidence-motivated correction, not proof of resolution. New exact-head Godot 4.8 validation is required; inspect the fruit diagnostic and subsequent inherited/Gen28 tests before awarding points. APK remains blocked on complete validation and final application-code head.
+
+
+## Smart Continue — preserve survival intent through bounded recovery — 2027-01-02
+
+- Validation run 1247 (`53242725675`) failed the inherited fruit survival assertion after import/resource validation and main-scene startup passed. Diagnostic showed `seek_food` received one bounded re-path, then a second watchdog failure cleared the target, changed state to idle, and applied an eight-second food retry delay. The next goal-selection cycle consequently chose exploration; fruit remained uncollected.
+- Root cause: the watchdog's second-failure branch treated a recoverable navigation problem as grounds to abandon an active survival action, and the goal selector did not preserve an active food intent during its retry cooldown.
+- Corrective application commit `feb79f1a5371f24f6a85021fb343570b48718fa5`: when a valid food target remains after the bounded re-path, preserve `seek_food` and its target, stop movement briefly, and retry after a two-second backoff. The goal selector continues prioritising the active food action during that backoff. Actual collection remains subject to existing target validity, interaction range, and authoritative interactability checks.
+- This correction addresses the demonstrated intent-loss cause; it does not yet prove the target is reachable or that fruit collection succeeds. Exact-head Godot 4.8 validation and subsequent obstacle, persistence, inherited-regression, and diagnostic checks remain required.
+- APK remains outstanding and must be built and independently verified from the final validated application-code head. No merge, production signing, release, publication, deployment, or owner-device installation is authorised.
+- Verified acceptance remains 0/100 pending test evidence.
