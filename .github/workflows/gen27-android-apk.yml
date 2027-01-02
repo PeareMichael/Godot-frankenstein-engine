@@ -15,10 +15,10 @@ on:
       - "scripts/frankenstein_visual.gd"
       - "scripts/survival_interactable.gd"
       - "scripts/world_state_manager.gd"
-      - "scripts/gen27_world_persistence.gd"
-      - "tests/gen27_persistence_test.gd"
+      - "scripts/gen26_world_persistence.gd"
+      - "tests/gen26_persistence_test.gd"
+      - "tests/gen27_simulation_correctness_test.gd"
       - ".github/workflows/gen27-android-apk.yml"
-      - "docs/SPRINT/GEN27_SIMULATION_CORRECTNESS_PLAN.md"
       - "docs/SPRINT/GEN27_SIMULATION_CORRECTNESS_PLAN.md"
       - "scripts/survival_capability_model.gd"
       - "scripts/actor_resources.gd"
@@ -29,6 +29,7 @@ on:
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/gen27-android-apk.yml"
+      - ".github/workflows/godot-validation.yml"
       - "docs/SPRINT/GEN25_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
