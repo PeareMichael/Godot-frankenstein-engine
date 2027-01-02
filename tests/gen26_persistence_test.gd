@@ -195,6 +195,8 @@ func _run() -> void:
 	var after_promotion_failure: Dictionary = manager.call("_load_valid_snapshot")
 	assert(not after_promotion_failure.is_empty() and is_equal_approx(float(after_promotion_failure.get("hunger", 0.0)), 18.0), "Failed promotion must restore the previous valid primary snapshot")
 	frank.hunger = 18.0
+	manager.call("_apply_snapshot", after_promotion_failure)
+	assert(bool(manager.call("save_snapshot")), "A recovered schema-2 primary must be migrated back to an authoritative schema-3 snapshot")
 	var interrupted_temp := FileAccess.open("user://gen26_world_snapshot.tmp", FileAccess.WRITE)
 	assert(interrupted_temp != null, "Interrupted temporary-write simulation must be writable")
 	interrupted_temp.store_string("partially written snapshot")
