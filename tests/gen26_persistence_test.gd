@@ -44,6 +44,29 @@ class FakeResident extends CharacterBody3D:
 	var _passout_grace_clock := 0.0
 	var _travel_recovery_attempts := 0
 	var _last_action_cancel_reason := ""
+	var _action_record: Dictionary = {}
+	var _action_sequence := 0
+
+	func _sync_action_lifecycle() -> void:
+		if state in ["idle", "dead", "unconscious"]:
+			return
+		if _action_record.is_empty() or str(_action_record.get("phase", "")) != state:
+			_action_sequence += 1
+			var goal := "water" if state in ["seek_water", "collect_water", "drink"] else state
+			_action_record = {
+				"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+				"goal": goal,
+				"phase": state,
+				"status": "active",
+				"result": "pending",
+				"started_at_unix": 1.0,
+				"timeout_seconds": 90.0,
+				"retry_budget": 3,
+				"target_name": target.name if is_instance_valid(target) else "",
+				"target_id": target.stable_id if is_instance_valid(target) else "",
+				"preconditions": {"target_required": true, "target_available": is_instance_valid(target), "actor_alive": true},
+				"cancel_reason": ""
+			}
 	var _navigation_goal_active := false
 	var _navigation_goal_target_id := 0
 	var _navigation_direction := Vector3.ZERO
