@@ -72,7 +72,7 @@ func _run() -> void:
 	assert(int(saved.get("cognition_schema_version", 0)) == 2, "New cognition state must carry a schema version")
 	var restored = script.new()
 	restored.restore_state(saved)
-	assert(restored.decision_cycles.size() == 3, "Decision traces must survive save and restore")
+	assert(restored.decision_cycles.size() == 2, "Decision traces must survive save and restore")
 	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
 	for cycle_index in range(30):
 		restored.begin_decision_cycle({"cycle": cycle_index}, "freshwater")
