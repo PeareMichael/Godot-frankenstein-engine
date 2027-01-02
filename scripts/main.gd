@@ -98,6 +98,10 @@ func _ready() -> void:
 		gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
 		add_child(gen26_persistence)
 		gen26_persistence.add_to_group("gen26_world_persistence")
+		var gen31_lifecycle := Node.new()
+		gen31_lifecycle.name = "Gen31EnvironmentLifecycle"
+		gen31_lifecycle.set_script(GEN31_LIFECYCLE_SCRIPT)
+		add_child(gen31_lifecycle)
 		gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
