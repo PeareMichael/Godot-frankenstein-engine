@@ -1,3 +1,5 @@
+[Shared rules and approvals are governed by the [Development Constitution](../DEVELOPMENT_CONSTITUTION.md). This file defines only Gen 32-specific scope and acceptance criteria.]
+
 # Gen 32 — Consolidation, Integration & Deferred Engineering
 **Status:** Dedicated planned generation; this is a full deliverable, not a placeholder. **Duration:** One 70-minute standard sprint allocation, with additional explicitly planned 70-minute blocks if the evidence-based audit/register demonstrates more work is required; never force incomplete consolidation to fit one block.
 
