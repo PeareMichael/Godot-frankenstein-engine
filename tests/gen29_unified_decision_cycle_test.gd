@@ -37,6 +37,13 @@ func _run() -> void:
 	assert(not brain.record_terminal_outcome(unverified_success, true), "Verified success replay must remain idempotent")
 	assert(int(brain.action_outcomes["seek_water"]["success"]) == 1, "Only one verified success should be counted")
 
+	var cooldown_failure := {"action_id": "frank:103", "goal": "seek_food", "result": "failure", "context_key": "h2:w2:e4", "outcome_reason": "same target blocked"}
+	assert(brain.record_terminal_outcome(cooldown_failure), "Contextual failure should be learned")
+	var cooled := brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
+	var changed_context := brain.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h3:w2:e4"})
+	assert(float(cooled.get("cooldown_penalty", 0.0)) > 0.0, "Repeated same-context failures should receive a bounded cooldown penalty")
+	assert(float(changed_context.get("cooldown_penalty", -1.0)) == 0.0, "A changed need context must restore candidate eligibility")
+
 	var cancelled := {"action_id": "frank:102", "goal": "seek_food", "result": "cancelled", "outcome_reason": "user cancelled"}
 	assert(brain.record_terminal_outcome(cancelled), "Cancellation should be recorded as inconclusive")
 	assert(int(brain.action_outcomes["seek_food"]["inconclusive"]) == 1, "Cancellation must not count as failure or success")
