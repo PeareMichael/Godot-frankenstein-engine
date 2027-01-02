@@ -130,5 +130,19 @@ func _run() -> void:
 	assert(int(resident_brain.action_outcomes["experiment_material"]["success"]) == 1, "Verified instant experiment outcome must enter learning exactly once")
 	var completed_trace: Dictionary = resident_brain.decision_cycles.back()
 	assert(str(completed_trace.get("action_id", "")) == str(experiment_record.get("action_id", "")) and str(completed_trace.get("terminal_result", "")) == "success", "Instant experiment outcome must close its originating decision trace")
-	print("PASS: Gen29 unified decision trace, resident integration, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility")
+
+	# Repeated lifecycle synchronisation must not rebind an older active action
+	# to a later, unrelated decision cycle.
+	resident.set("state", "seek_food")
+	var origin_cycle := str(resident_brain.begin_decision_cycle({"state": "seek_food"}, "food"))
+	resident.call("_sync_action_lifecycle")
+	var active_action: Dictionary = resident.get("_action_record")
+	assert(not str(active_action.get("action_id", "")).is_empty(), "Starting a resident action must create a canonical action ID")
+	var later_cycle := str(resident_brain.begin_decision_cycle({"state": "seek_food"}, "food retry"))
+	resident.call("_sync_action_lifecycle")
+	var later_trace: Dictionary = resident_brain.decision_cycles.back()
+	assert(str(later_trace.get("cycle_id", "")) == later_cycle and str(later_trace.get("action_id", "")).is_empty(), "An existing action must not be rebound to a newer decision cycle")
+	var origin_trace: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
+	assert(str(origin_trace.get("action_id", "")) == str(active_action.get("action_id", "")), "Canonical action must remain bound to its originating cycle")
+	print("PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility")
 	quit()
