@@ -13,7 +13,11 @@ func attempt_sharpen_stick(actor: Node3D, stick: Node3D, stone: Node3D) -> Dicti
 	if bool(stick.get_meta("transformed", false)):
 		return {"success": false, "reason": "already_transformed"}
 	var inventory := actor.get_node_or_null("ActorResources")
-	if inventory != null and inventory.has_method("add") and not bool(inventory.call("add", "sharpened_stick", 1)):
+	if inventory == null or not inventory.has_method("can_add") or not inventory.has_method("add"):
+		return {"success": false, "reason": "missing_inventory"}
+	if not bool(inventory.call("can_add", "sharpened_stick", 1)):
+		return {"success": false, "reason": "inventory_full"}
+	if not bool(inventory.call("add", "sharpened_stick", 1)):
 		return {"success": false, "reason": "inventory_full"}
 	stick.set_meta("transformed", true)
 	var resource_mesh := stick.get_node_or_null("NaturalResourceMesh") as MeshInstance3D
