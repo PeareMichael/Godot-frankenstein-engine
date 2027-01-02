@@ -37,6 +37,9 @@ func _run() -> void:
 	assert(brain.record_terminal_outcome(failure), "A canonical failure should be learned once")
 	assert(not brain.record_terminal_outcome(failure), "Replayed terminal action must not be learned twice")
 	assert(int(brain.action_outcomes["seek_water"]["failure"]) == 1, "Duplicate failure replay must not increment counts")
+	var family_failure := {"action_id": "frank:104", "goal": "water", "learning_action": "seek_water", "result": "failure", "outcome_reason": "no water"}
+	assert(brain.record_terminal_outcome(family_failure), "Grouped canonical action families should still map to their learned action")
+	assert(int(brain.action_outcomes["seek_water"]["failure"]) == 2, "Terminal family outcomes must update the selected goal action, not only the lifecycle family")
 
 	var unverified_success := {"action_id": "frank:101", "goal": "seek_water", "result": "success", "outcome_reason": "claimed success"}
 	assert(not brain.record_terminal_outcome(unverified_success, false), "Unverified success must never become learning")
