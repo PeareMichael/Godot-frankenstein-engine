@@ -180,7 +180,9 @@ func _run() -> void:
 	campfire.set("interaction_kind", "campfire")
 	root.add_child(campfire)
 	assert(fishing.has_method("get_observation") and tree.has_method("interact") and campfire.has_method("can_interact"), "World resources and isolated interaction fixtures must expose the shared actor contract")
-	assert(fishing.call("interact", player), "Fishing spot must yield raw fish")
+	# Keep the direct fishing contract test physically inside the Gen27 interaction radius.
+	player.global_position = Vector3(fishing.global_position.x, float(world.call("_terrain_height", fishing_point)) + 0.06, fishing.global_position.z + 1.5)
+	assert(fishing.call("interact", player), "Fishing spot must yield raw fish when the player is within reach")
 	assert(resources.call("get_count", "raw_fish") == 1, "Fishing must add one raw fish")
 	assert(not fishing.call("interact", player), "Fishing spot cooldown must prevent immediate repeat")
 	# Exercise the actual camera ray from the player rather than calling interact directly.
