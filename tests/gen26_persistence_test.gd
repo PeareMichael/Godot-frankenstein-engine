@@ -44,7 +44,15 @@ class FakeResident extends CharacterBody3D:
 	var _passout_grace_clock := 0.0
 	var _travel_recovery_attempts := 0
 	var _last_action_cancel_reason := ""
+	var _navigation_goal_active := false
+	var _navigation_goal_target_id := 0
+	var _navigation_direction := Vector3.ZERO
 	var target: Node3D = null
+
+	func _clear_navigation_goal() -> void:
+		_navigation_goal_active = false
+		_navigation_goal_target_id = 0
+		_navigation_direction = Vector3.ZERO
 
 	func _die_from_deprivation(reason: String = "I died during offline catch-up.") -> void:
 		health = 0.0
