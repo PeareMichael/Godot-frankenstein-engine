@@ -24,12 +24,86 @@ This generation builds on Gen27's simulation correctness and action/state contra
 - A successful action must be evidenced by its authoritative world/inventory/needs effect, not by animation, intent, an optimistic status label or a completed timer.
 - No unsupported capability may be represented as working.
 
+## Pre-sprint technology and open-source review (2027-01-02)
+
+**Review status:** Desk research complete; implementation compatibility and scene-level prototype remain sprint work. No external dependency is approved or added by this review.
+
+### 1. Godot-native navigation — preferred implementation candidate
+
+Primary sources:
+- Godot 4.8, Using NavigationAgents: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationagents.html
+- Godot 4.8, Using NavigationMaps: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationmaps.html
+- Godot 4.8, NavigationPathQueryParameters3D: https://docs.godotengine.org/en/4.8/classes/class_navigationpathqueryparameters3d.html
+- Godot 4.8, NavigationPathQueryObjects: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationpathqueryobjects.html
+
+Findings:
+- `NavigationAgent3D` provides path queries and path-following state; the parent actor remains responsible for movement. This fits the existing `CharacterBody3D` authority and preserves physics/collision as the only movement authority.
+- `NavigationRegion3D`/navigation meshes describe traversable geometry. The native system is the appropriate first candidate for a real route around static world obstacles, unlike local ray steering.
+- `get_next_path_position()` must be advanced once per physics frame while a path is active. Do not call it after navigation has finished.
+- A path queried before navigation-map synchronisation can appear empty. Wait for the map-changed/synchronisation condition or defer the initial query.
+- Repeated target/path updates and unsuitable `path_desired_distance` / `target_desired_distance` values can cause path churn, jitter, backtracking or repath loops. Set a target when it changes, not every frame; tune distances to actor speed and mesh scale.
+- Native avoidance is optional and separate from static pathfinding. RVO avoidance does not make a route through static geometry; do not enable it for a single resident without a demonstrated need.
+- For this generation, use the higher-level agent first. Direct `NavigationServer3D.query_path()` with `NavigationPathQueryParameters3D` is a fallback only if profiling or required query control proves the node insufficient.
+
+Decision: **Build on Godot-native navigation; do not introduce a third-party pathfinding library.** This avoids native extension binaries, extra Android ABI packaging, licensing and upgrade burden while aligning to the pinned Godot 4.8 runtime. Verify on the actual project scenes and export configuration during the sprint.
+
+### 2. Existing Gen28 local steering helper — retain only as a bounded fallback if justified
+
+Current branch files inspected:
+- `scripts/autonomous_navigation_steering.gd`
+- `tests/gen28_navigation_steering_test.gd`
+- `scripts/autonomous_resident.gd`
+
+The helper uses direct ray tests and five deterministic candidate directions. Its own header correctly says it is not global pathfinding. The current test verifies a local detour, a clear corridor, a fully blocked local corridor and invalid-target safety; it does not prove that Frank can traverse a complete route around a meaningful obstacle or reach and interact with the target.
+
+Risk: a locally clear candidate can lead into a dead end or oscillation. Do not present this helper as the completed navigation solution. The sprint must compare it against a native navigation-mesh vertical slice. Keep it only if it serves a clearly bounded fallback/test role without competing with the native route authority; otherwise remove/replace it with regression evidence.
+
+### 3. Open-source candidate review
+
+**LimboAI** — https://github.com/limbonaut/limboai  
+- MIT-licensed; upstream README advertises Godot 4.8 support in the 1.9.x line.
+- Provides behaviour trees, hierarchical state machines, GDScript task support, editor/debugger and unit-tested components.
+- It is a C++ GDExtension or engine module, so Android packaging, native ABI coverage, release pinning and runtime/memory costs require explicit validation.
+- It addresses behaviour orchestration, not geometric pathfinding or authoritative interaction completion.
+- Decision: **do not add to Gen28**. It is a possible Gen29 research candidate only; Gen29 must independently reassess current release, licence, target-device support and net benefit before adoption.
+
+Other general-purpose A*/steering/behaviour-tree packages were not selected because the current need is a Godot-native 3D navmesh route with collision-authoritative movement, not a separate graph engine or cognition framework. Reopen this decision only if a measured requirement cannot be met natively.
+
+### 4. Android, performance, security and dependency assessment
+
+- Godot-native navigation avoids introducing third-party native libraries or additional ABI packaging into the Android export. This is the lowest integration-risk option for the Android 8.1 / Xperia L3 target, but it is not a substitute for actual export and device validation.
+- Keep navigation queries event-driven and bounded: update target on meaningful target/goal change, avoid full path queries every rendered frame, and record query/repath counts in deterministic tests or diagnostics.
+- Keep movement in `CharacterBody3D` physics; navigation supplies a next path position/direction only. Never teleport or bypass collision.
+- Keep navigation mesh data small and scoped to actual walkable world geometry. Do not bake or rebuild meshes continuously at runtime for this single-agent feature.
+- No external runtime dependency is introduced, so there is no new licence, supply-chain, permission, privacy or native-binary attack surface from a navigation package.
+- CI/headless tests prove deterministic logic and export integrity only; owner-device runtime/performance acceptance remains separate.
+
+### 5. Required sprint prototype and decision gate
+
+Before committing to a final navigation implementation:
+1. Inspect actual world/scene geometry, collision layers, actor capsule/footprint, floor surfaces and spawn timing.
+2. Build a minimal native navigation-mesh route around one static obstacle in a representative scene.
+3. Move Frank using the returned next path position through existing `CharacterBody3D` physics and collision.
+4. Verify map synchronisation, reachable and unreachable targets, target moved/removed, stale path, no-progress detection and bounded re-path.
+5. Verify arrival is only a navigation milestone; interaction must independently revalidate target identity, range/line-of-sight and affordance, then commit authoritative effects exactly once.
+6. Measure path query/repath frequency and confirm there is no per-frame target reset or navigation-mesh rebuild.
+7. Compare with the existing local steering helper. Record the decision and evidence; do not add a plugin unless the native prototype fails a defined acceptance criterion and a candidate demonstrates net benefit.
+
+### 6. Research sources
+
+- Godot 4.8 NavigationAgents: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationagents.html
+- Godot 4.8 NavigationMaps: https://docs.godotengine.org/en/4.8/tutorials/navigation/navigation_using_navigationmaps.html
+- Godot 4.8 NavigationPathQueryParameters3D: https://docs.godotengine.org/en/4.8/classes/class_navigationpathqueryparameters3d.html
+- Godot navigation path query objects: https://docs.godotengine.org/en/stable/tutorials/navigation/navigation_using_navigationpathqueryobjects.html (stable documentation; verify exact APIs against pinned 4.8 before use)
+- LimboAI upstream and licence: https://github.com/limbonaut/limboai
+- LimboAI documentation: https://limboai.readthedocs.io/en/stable/
+
 ## 70-minute execution cadence
 
-- **00–05 — Orient and protect:** inspect the Gen27 predecessor head, trace one real supported autonomous task end to end, map movement/physics/navigation/target/interaction owners and existing tests.
-- **05–15 — Contract and test design:** define the canonical action record and lifecycle transitions; establish bounded timeout/retry/recovery and cancellation rules; select representative test scenarios.
-- **15–48 — Implement:** make the smallest coherent changes to target validation, navigation progress/stuck detection, authoritative interaction completion and action-state persistence; add tests alongside code.
-- **48–60 — Verify and harden:** run focused success/failure/interruption tests, inherited regression subset and save/restore checks; fix defects without weakening constraints.
+- **00–07 — Orient and protect:** inspect the Gen27 predecessor head, trace one real supported autonomous task end to end, map movement/physics/navigation/target/interaction owners and existing tests; inspect the existing ray-steering helper and its unproven limits.
+- **07–17 — Contract and test design:** prototype the native NavigationAgent3D route in a representative scene; verify map synchronisation and physics ownership; define canonical action lifecycle, bounded recovery and test scenarios.
+- **17–48 — Implement:** build the smallest coherent native-navigation vertical slice; integrate target validation, progress/stuck detection, authoritative interaction completion and action-state persistence; add deterministic tests alongside code.
+- **48–60 — Verify and harden:** run end-to-end obstacle traversal, unreachable/stale-target, stuck recovery, success/failure/interruption and save/restore tests plus inherited regression subset; fix defects without weakening constraints.
 - **60–70 — Delivery evidence:** run full Godot 4.8 validation and trigger fresh exact-head Android packaging; verify package/version, signature type, model digest, ARM64 and ARMv7 contents, artifact checksum and source SHA. If pipelines extend beyond the window, continue verification in a clearly labelled follow-on session; do not claim completion early.
 
 The 70 minutes is an engineering timebox, not permission to skip acceptance or evidence.
