@@ -136,8 +136,12 @@ func _run() -> void:
 	resume_target.stable_resource_id = "gen28_target_b"
 	frank.state = "idle"
 	frank.target = null
+	frank._navigation_goal_active = true
+	frank._navigation_direction = Vector3.FORWARD
+	frank.velocity = Vector3(1.0, 0.0, 0.0)
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "idle" and frank.target == null and not str(frank._last_action_cancel_reason).is_empty(), "A missing target must cancel the restored action with an explicit reason")
+	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Cancelled actions must stop all stale navigation movement")
 	resume_target.queue_free()
 	await process_frame
 	frank.state = "explore"
