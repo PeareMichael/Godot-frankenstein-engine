@@ -265,3 +265,20 @@ The 70-minute window is an engineering timebox, not permission to waive critical
   - Fresh exact-head Android APK: **10/10** — exact source SHA, package metadata, debug signature, ABIs/native libraries, model digest, APK checksum and artifact upload verified.
 - **Build and CI gate complete.** Remaining 11 points are coverage gaps, not failed current tests. Physical-device install/startup/performance/visual acceptance remains a separate owner gate.
 - PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
+
+
+## Owner-approved 70-minute continuation sprint — 2027-01-02 02:29:47 UTC
+
+- Owner started the prepared 70-minute Gen27 continuation sprint and approved all remaining safe, in-scope work. Sprint window: 02:29:47–03:39:47 UTC. This supersedes the earlier 60-minute execution note; no acceptance criteria or protected boundaries are reduced.
+- Starting evidence checkpoint: 89/100, carried forward from the last verified closeout. New points are not awarded until the new tests and exact-head evidence pass.
+- Starting PR head: 259486e6ef074d09cac09dd369b968eb766f198d.
+- New implementation finding: the pass-out grace clock previously reached zero but the pass-out eligibility branch was skipped until the following frame. The transition is now evaluated immediately after the clock decrement, removing a one-frame timing discrepancy at the exact boundary.
+- New regression coverage added:
+  - Recovery immediately before and exactly at the six-second unconscious-duration boundary.
+  - Continued protection before grace expiry and pass-out on the exact 30-second grace-expiry step.
+  - Failed food action leaves inventory and success memory unchanged; successful action commits exactly one fruit and records one success.
+  - Twenty repeated five-second persistence checkpoints (100 simulated seconds), perturbing live state between restore operations and checking survival state plus deterministic RNG continuation at every boundary.
+- Implementation commits: f3ca333f2d146ca23adfbb2e17691a9b0d987a44 (grace expiry fix), 1c5d39e2e69008c14fc4cabe35001be6ba56ce63 (survival/action boundary tests), a43569faaf2327d2eca941e576c4a33f7eca7eaf (test fixture), f2445419e2f3abd8e01c22db4f76a2716e904079 (repeated save/load replay), db453c31569aebccf7f3db35515d8795bc8c8ea4 (validation workflow generation label).
+- Exact-head Godot 4.8 validation run 53236167111 was pending at this checkpoint. No new acceptance points are awarded until its complete result is inspected.
+- The APK workflow remains gated behind successful validation and the protected final deep review. Any APK must be built from the exact final source/documentation commit and independently verified. Physical-device acceptance remains an owner action.
+- PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
