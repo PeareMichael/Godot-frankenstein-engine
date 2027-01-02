@@ -105,3 +105,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Application change commit: `95a7b44e339e4156e00d12086db7555212e77435`.
 - Validation on the corrected head is pending. Keep acceptance points unearned until inherited survival, navigation obstacle traversal, failure/recovery and persistence scenarios pass.
 - Diagnostic logging remains in the test to capture any subsequent failure. Android APK remains outstanding and must be built from the final validated application-code head only.
+
+
+## Smart Continue — navigation arrival-tolerance correction — 2027-01-02
+
+- Validation run 1244 (53242454746), on the PR merge ref containing application commit `95a7b44e339e4156e00d12086db7555212e77435`, failed the inherited Gen16 fruit-survival assertion. Import/resource validation and main-scene smoke passed; the inherited smoke failed before later regression steps could run.
+- Diagnostic: Frank was 3.64 m from a valid fruit target with fruit stock unchanged, while NavigationAgent3D remained active and moving toward its goal. This did not demonstrate a successful perimeter arrival.
+- Code inspection found a concrete tolerance mismatch: interaction approach points were placed 1.6 m from the target, but NavigationAgent3D's `target_desired_distance` was 1.45 m. The agent could therefore accept a path endpoint with little remaining margin before the authoritative 2.1 m interaction radius, leaving local steering to close a potentially blocked final gap.
+- Corrective change `ab5e07aceecdb32a7ba3b4d0d5c4a01f715883dd`: reduce `target_desired_distance` to 0.2 m while preserving the existing 0.45 m path-corner tolerance and authoritative interaction range.
+- Regression guard `b0c1a62b315424b74823db6304d5ce9c2096ccc3`: assert the resident's native navigation arrival tolerance remains at or below 0.25 m.
+- This is a targeted, evidence-motivated correction, not proof of resolution. New exact-head Godot 4.8 validation is required; inspect the fruit diagnostic and subsequent inherited/Gen28 tests before awarding points. APK remains blocked on complete validation and final application-code head.
