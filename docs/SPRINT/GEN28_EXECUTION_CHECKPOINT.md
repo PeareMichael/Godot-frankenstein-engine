@@ -94,3 +94,14 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Added a focused diagnostic line to `tests/smoke_test.gd` (commit `656e98e6e8e18270ad945557259c0393c21f3088`) to capture state, hunger, fruit stock, resident/target positions, target validity/distance, velocity, navigation-goal state, agent-finished state and steering direction at the failure point.
 - Next: run exact-head validation, inspect the diagnostic output, then make a targeted correction based on the observed failure mode. Do not award acceptance points until the inherited scenario and Gen28-specific scenarios pass.
 - APK remains outstanding and must wait for full validation on the final application-code head. No protected action has been taken.
+
+
+## Smart Continue — diagnostic root cause and perimeter-goal correction — 2027-01-02
+
+- Diagnostic validation run 1242: `53242197664`, job `164879882976`, failed the inherited fruit-eating assertion.
+- Exact diagnostic: Frank remained 2.74 m from a valid target, fruit stock remained 4/5, and native navigation was active but unfinished. Velocity showed movement toward the target. The previous final-approach fallback could not activate because the agent had not reported its path finished.
+- Root cause assessment: action navigation was still being directed at the interactable's central pivot, inside/behind its collision footprint. The watchdog then exhausted its bounded retry and the survival intent was displaced before interaction range was reached.
+- Corrective change: `scripts/autonomous_resident.gd` now chooses a stable approach point on the reachable perimeter, offset from the interactable pivot by a bounded fraction of the interaction distance. The chosen side is fixed for the active target to prevent goal-orbit/path-reset behaviour. Actual interaction still requires the existing authoritative range and interactability checks.
+- Application change commit: `95a7b44e339e4156e00d12086db7555212e77435`.
+- Validation on the corrected head is pending. Keep acceptance points unearned until inherited survival, navigation obstacle traversal, failure/recovery and persistence scenarios pass.
+- Diagnostic logging remains in the test to capture any subsequent failure. Android APK remains outstanding and must be built from the final validated application-code head only.
