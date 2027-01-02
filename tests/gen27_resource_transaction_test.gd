@@ -77,6 +77,7 @@ func _run() -> void:
 	assert(int(cook_resources.call("get_count", "raw_fish")) == 0 and int(cook_resources.call("get_count", "cooked_fish")) == 99, "Successful cooking must atomically exchange one raw fish for one cooked fish")
 	cooking_fire.queue_free()
 	await process_frame
+	assert(bool(cook_resources.call("remove", "cooked_fish", 1)), "Free one output slot before the interrupted-cooking rollback case")
 
 	var interrupted_fire := StaticBody3D.new()
 	interrupted_fire.set_script(INTERACTABLE_SCRIPT)
