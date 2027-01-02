@@ -83,8 +83,17 @@ func _run() -> void:
 	frank.call("_process", 2.1)
 	assert(float(frank.energy) > 10.0, "Sleeping on natural ground must restore stamina")
 
+	# Stop autonomous decisions before capturing the expected stocks. Otherwise
+	# Frank can legitimately gather another fruit between the capture and the
+	# reload assertion, making the persistence test compare different moments.
+	frank.set_process(false)
+	frank.set_physics_process(false)
 	var saved_fruit_stock := int(fruit_tree.get("fruit_stock"))
 	var saved_water_stock := int(pond.get("fresh_water_stock"))
+	var world_state_manager := world.get_node("WorldStateManager")
+	assert(bool(world_state_manager.call("save_interactable", fruit_tree)), "The fruit stock checkpoint must be committed before teardown")
+	var persistence := get_nodes_in_group("gen26_world_persistence")[0]
+	assert(bool(persistence.call("save_snapshot")), "The final actor/world checkpoint must be committed before teardown")
 	var world_registry_config := ConfigFile.new()
 	assert(world_registry_config.load("user://frankenstein_world_gen19.cfg") == OK, "Resource collection must write the persistent world registry")
 	var world_registry_states: Dictionary = world_registry_config.get_value("objects", "states", {})
