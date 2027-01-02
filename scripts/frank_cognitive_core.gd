@@ -459,7 +459,7 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		if not value is Dictionary:
 			continue
 		var candidate: Dictionary = value.duplicate(true)
-				var action := str(candidate.get("action", candidate.get("need", ""))).strip_edges()
+		var action := str(candidate.get("action", candidate.get("need", ""))).strip_edges()
 		if action.is_empty():
 			continue
 		var totals: Dictionary = action_outcomes.get(action, {})
