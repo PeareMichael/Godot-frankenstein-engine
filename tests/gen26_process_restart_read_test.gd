@@ -29,6 +29,8 @@ class ProcessResident extends Node3D:
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
 	var target: Node3D = null
+	var _travel_recovery_attempts := 0
+	var _last_action_cancel_reason := ""
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -40,8 +42,13 @@ func _run() -> void:
 	manager.set_script(load("res://scripts/gen26_world_persistence.gd"))
 	root.add_child(manager)
 	manager.set_process(false)
+	manager.set_process(false)
 	manager.call("attach_resident", resident)
-	await process_frame
+	for _frame in range(120):
+		if str(manager.get("last_diagnostic")) != "new_world":
+			break
+		await process_frame
+	assert(str(manager.get("last_diagnostic")) != "new_world", "Reader must wait for deferred Gen26 snapshot restoration before asserting persisted state")
 	assert(is_equal_approx(resident.hunger, 42.0), "A fresh Godot process must restore Frank's hunger from the previous process")
 	assert(is_equal_approx(resident.hydration, 61.0) and is_equal_approx(resident.energy, 73.0), "A fresh process must restore all survival needs")
 	assert(resident._memories.size() == 1 and resident._world_facts.has("river") and resident._learned_facts.has("shelter"), "A fresh process must restore memory, world facts and learning")
