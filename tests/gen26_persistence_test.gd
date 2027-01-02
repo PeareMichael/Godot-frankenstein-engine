@@ -12,7 +12,7 @@ class FakeWorldStateManager extends Node:
 		return true
 
 class FakeTarget extends Node3D:
-	var stable_resource_id := "gen28_target_a"
+	var stable_id := "gen28_target_a"
 
 class FakeResident extends CharacterBody3D:
 	var stable_actor_id := "gen26_test_frank"
@@ -133,7 +133,7 @@ func _run() -> void:
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
 	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Resumed actions must discard stale navigation goals and velocity before replanning")
-	resume_target.stable_resource_id = "gen28_target_b"
+	resume_target.stable_id = "gen28_target_b"
 	frank.state = "idle"
 	frank.target = null
 	frank._navigation_goal_active = true
