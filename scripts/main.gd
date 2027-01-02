@@ -857,14 +857,16 @@ func _build_navigation_region() -> void:
 	add_child(region)
 	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
+	var map_closest_point_owner := RID()
 	for _frame in range(120):
 		await get_tree().physics_frame
 		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
-		if map_iteration > map_iteration_before_registration and region_iteration > 0:
+		map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(region.get_navigation_map(), _player.global_position)
+		if map_iteration > 0 and region_iteration > 0 and map_closest_point_owner == region.get_rid():
 			break
-	if map_iteration <= map_iteration_before_registration or region_iteration == 0:
-		push_error("GEN28 NAVIGATION: populated region failed to synchronise with its world map")
+	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
+		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map_iteration=%d region_iteration=%d owner=%s region=%s" % [map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
 		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
