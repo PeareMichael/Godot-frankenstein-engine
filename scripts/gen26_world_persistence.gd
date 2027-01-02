@@ -267,6 +267,33 @@ func _stable_target_id(candidate: Node) -> String:
 			return str(candidate.get(property_name))
 	return ""
 
+func _is_restored_action_target_valid(action_state: String, candidate: Node3D) -> bool:
+	if not is_instance_valid(candidate) or not is_instance_valid(resident):
+		return false
+	match action_state:
+		"seek_food", "collect_food":
+			return candidate.has_method("get_observation") and candidate.has_method("can_interact") and bool(candidate.call("can_interact", resident))
+		"approach_object":
+			if not candidate is RigidBody3D or not candidate.has_method("get_world_affordances") or not candidate.has_method("can_be_manipulated_by"):
+				return false
+			var affordances: Dictionary = candidate.call("get_world_affordances", resident)
+			return bool(affordances.get("can_pick_up", false)) and bool(candidate.call("can_be_manipulated_by", resident)) and not (candidate as RigidBody3D).freeze
+		"collect_water":
+			return candidate.has_method("collect_fresh_water")
+		"approach_player":
+			return candidate.is_in_group("player")
+		"sleep", "rest":
+			return candidate == resident or candidate.is_in_group("frank_rest_spot")
+		"carry_object":
+			# Held-body attachment is not part of the snapshot contract. Never
+			# resume a carry action without reconstructing its physical ownership.
+			return false
+		_:
+			return true
+
+func _restored_action_requires_target(action_state: String) -> bool:
+	return action_state in ["seek_food", "collect_food", "approach_object", "collect_water", "approach_player", "carry_object"]
+
 func _capture_snapshot() -> Dictionary:
 	var cognition: Variant = resident.get("_cognitive_core")
 	var survival: Variant = resident.get("_survival_model")
@@ -353,13 +380,19 @@ func _apply_snapshot(data: Dictionary) -> void:
 	resident.set("target", null)
 	resident.set("_last_action_cancel_reason", "")
 	resident.set("_travel_recovery_attempts", int(activity_record.get("recovery_attempts", 0)))
+	var restored_action_state := str(data.get("state", "idle"))
 	if not target_name.is_empty():
 		var restored_target := get_tree().root.find_child(target_name, true, false)
 		if restored_target is Node3D:
 			var expected_target_id := str(activity_record.get("target_id", ""))
 			var actual_target_id := _stable_target_id(restored_target)
 			if expected_target_id.is_empty() or actual_target_id == expected_target_id:
-				resident.set("target", restored_target)
+				if _is_restored_action_target_valid(restored_action_state, restored_target):
+					resident.set("target", restored_target)
+				else:
+					resident.set("state", "idle")
+					resident.set("_last_action_cancel_reason", "Target is no longer available for the saved action; action safely cancelled.")
+					resident.set("_travel_recovery_attempts", 0)
 			else:
 				resident.set("state", "idle")
 				resident.set("_last_action_cancel_reason", "Target identity changed while the world was unloaded; action safely cancelled.")
@@ -368,6 +401,10 @@ func _apply_snapshot(data: Dictionary) -> void:
 			resident.set("state", "idle")
 			resident.set("_last_action_cancel_reason", "Target no longer exists after restore; action safely cancelled.")
 			resident.set("_travel_recovery_attempts", 0)
+	elif _restored_action_requires_target(restored_action_state):
+		resident.set("state", "idle")
+		resident.set("_last_action_cancel_reason", "Saved action requires a target, but none was restored; action safely cancelled.")
+		resident.set("_travel_recovery_attempts", 0)
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
 	for key in ["_memories", "_world_facts", "_learned_facts"]:
