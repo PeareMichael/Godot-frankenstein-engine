@@ -33,3 +33,5 @@ Authorised: build and verify a temporary Android debug APK using the generated C
 Not authorised: PR merge, production signing, release, publication, deployment or owner-device installation. Physical Xperia L3 installation, profiling and acceptance remain owner-controlled.
 
 The gate workflow must confirm that the application, tests, export preset, plugins and assets are unchanged from the validated source SHA before packaging.
+
+Build trigger record: final review and exact-head Godot 4.8 validation are complete. The approved CI-only temporary-key Android debug APK build and independent package verification may run from this documentation-only gate commit; application, tests, export preset, plugins and assets remain pinned to the validated source SHA above. Physical-device profiling and acceptance remain owner-controlled.
