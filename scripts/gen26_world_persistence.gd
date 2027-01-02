@@ -114,6 +114,15 @@ func _advance_one_chunk() -> void:
 	_pending_catch_up_seconds = maxf(0.0, _pending_catch_up_seconds - step)
 	_world_time_seconds += step
 	_catch_up_seconds_this_launch += step
+	# Apply terminal survival transitions before writing the chunk checkpoint.
+	# This keeps offline progression consistent with live simulation and avoids
+	# persisting an alive actor whose health has already reached zero.
+	if (float(resident.get("health")) <= 0.0 or float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0) and resident.get("survival_status") != "dead":
+		if resident.has_method("_die_from_deprivation"):
+			if float(resident.get("health")) <= 0.0:
+				resident.call("_die_from_deprivation", "I died because my health reached zero.")
+			else:
+				resident.call("_die_from_deprivation")
 	if not save_snapshot():
 		_catching_up = false
 		resident.set_process(true)
@@ -121,9 +130,6 @@ func _advance_one_chunk() -> void:
 		last_diagnostic = "catch_up_checkpoint_failed"
 		push_error("GEN26: catch-up stopped because its checkpoint could not be committed.")
 		return
-	if float(resident.get("hunger")) <= 0.0 or float(resident.get("hydration")) <= 0.0:
-		if resident.has_method("_die_from_deprivation") and resident.get("survival_status") != "dead":
-			resident.call("_die_from_deprivation")
 	if _pending_catch_up_seconds <= 0.5:
 		_complete_catch_up()
 	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
