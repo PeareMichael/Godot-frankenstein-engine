@@ -14,6 +14,7 @@ var dialogue_context: Dictionary = {}
 var decision_history: Array[Dictionary] = []
 var decision_cycles: Array[Dictionary] = []
 var learned_action_ids: Dictionary = {}
+var failure_cooldowns: Dictionary = {}
 var _decision_cycle_sequence := 0
 
 # Gen22: bounded working memory, causal learning, planning, vocabulary and reflection.
@@ -272,6 +273,14 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 	var action := str(action_record.get("goal", action_record.get("phase", "unknown")))
 	var reason := str(action_record.get("outcome_reason", action_record.get("cancel_reason", "")))
 	var recorded := record_experience(action, "complete " + action, reason.left(160), outcome, action_id)
+	if recorded and outcome == "failure":
+		var context_key := str(action_record.get("context_key", ""))
+		if not context_key.is_empty():
+			var prior: Dictionary = failure_cooldowns.get(action, {})
+			var failures := int(prior.get("failures", 0)) + 1 if str(prior.get("context_key", "")) == context_key else 1
+			failure_cooldowns[action] = {"context_key": context_key, "failures": mini(failures, 3), "until_ticks_msec": Time.get_ticks_msec() + mini(30000, 8000 + failures * 5000)}
+	while failure_cooldowns.size() > 16:
+		failure_cooldowns.erase(failure_cooldowns.keys()[0])
 	if recorded and not decision_cycles.is_empty():
 		decision_cycles.back()["terminal_result"] = result
 		decision_cycles.back()["action_id"] = action_id
@@ -338,7 +347,7 @@ func answer_follow_up(message: String) -> String:
 	return answer_knowledge_question(topic)
 
 func save_state() -> Dictionary:
-	return {"cognition_schema_version": COGNITION_SCHEMA_VERSION, "decision_cycles": decision_cycles.duplicate(true), "learned_action_ids": learned_action_ids.duplicate(true), "knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
+	return {"cognition_schema_version": COGNITION_SCHEMA_VERSION, "decision_cycles": decision_cycles.duplicate(true), "learned_action_ids": learned_action_ids.duplicate(true), "failure_cooldowns": failure_cooldowns.duplicate(true), "knowledge": knowledge.duplicate(true), "experiences": experiences.duplicate(true), "action_outcomes": action_outcomes.duplicate(true), "dialogue_context": dialogue_context.duplicate(true), "decision_history": decision_history.duplicate(true), "working_memory": working_memory.duplicate(true), "causal_rules": causal_rules.duplicate(true), "goal_plans": goal_plans.duplicate(true), "dialogue_history": dialogue_history.duplicate(true), "vocabulary": vocabulary.duplicate(true), "last_reflection": last_reflection.duplicate(true), "attention_focus": attention_focus}
 
 func restore_state(data: Dictionary) -> void:
 	var saved_cycles: Variant = data.get("decision_cycles", [])
@@ -349,6 +358,11 @@ func restore_state(data: Dictionary) -> void:
 				decision_cycles.append(cycle.duplicate(true))
 	while decision_cycles.size() > MAX_DECISION_CYCLES:
 		decision_cycles.pop_front()
+	var saved_cooldowns: Variant = data.get("failure_cooldowns", {})
+	if saved_cooldowns is Dictionary:
+		failure_cooldowns = saved_cooldowns.duplicate(true)
+	while failure_cooldowns.size() > 16:
+		failure_cooldowns.erase(failure_cooldowns.keys()[0])
 	var saved_action_ids: Variant = data.get("learned_action_ids", {})
 	if saved_action_ids is Dictionary:
 		learned_action_ids = saved_action_ids.duplicate(true)
@@ -426,7 +440,7 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		if not value is Dictionary:
 			continue
 		var candidate: Dictionary = value.duplicate(true)
-		var action := str(candidate.get("action", candidate.get("need", ""))).strip_edges()
+				var action := str(candidate.get("action", candidate.get("need", ""))).strip_edges()
 		if action.is_empty():
 			continue
 		var totals: Dictionary = action_outcomes.get(action, {})
@@ -443,7 +457,14 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		candidate["action"] = action
 		candidate["reliability"] = reliability
 		candidate["decision_score"] = float(candidate.get("score", 0.0)) + urgency + feasibility * 5.0 + learned + novelty * (2.0 + curiosity * 4.0) - risk * 8.0
-		candidate["reason"] = "urgency %.1f; feasibility %.2f; learned reliability %.2f; risk %.2f" % [urgency, feasibility, reliability, risk]
+		var cooldown_penalty := 0.0
+		var cooldown: Dictionary = failure_cooldowns.get(action, {})
+		var current_context := str(context.get("context_key", ""))
+		if not current_context.is_empty() and str(cooldown.get("context_key", "")) == current_context and Time.get_ticks_msec() < int(cooldown.get("until_ticks_msec", 0)):
+			cooldown_penalty = minf(12.0, float(int(cooldown.get("failures", 1))) * 4.0)
+		candidate["cooldown_penalty"] = cooldown_penalty
+		candidate["decision_score"] -= cooldown_penalty
+		candidate["reason"] = "urgency %.1f; feasibility %.2f; learned reliability %.2f; risk %.2f; same-context cooldown %.1f" % [urgency, feasibility, reliability, risk, cooldown_penalty]
 		ranked.append(candidate)
 	if ranked.is_empty():
 		return {}
