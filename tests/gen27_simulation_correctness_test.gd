@@ -43,5 +43,14 @@ func _run() -> void:
 	assert(is_equal_approx(float(negative_result.hydration), 40.0), "Negative elapsed time must not change hydration")
 	assert(is_equal_approx(float(negative_result.health), 50.0), "Negative elapsed time must not change health")
 
-	print("PASS: Gen27 survival health threshold integration, time partition equivalence and negative-delta handling")
+	# Non-finite elapsed values must be rejected as zero simulation time.
+	for invalid_delta in [NAN, INF, -INF]:
+		var invalid_model = model_script.new()
+		invalid_model.health = 50.0
+		var invalid_result: Dictionary = invalid_model.advance(invalid_delta, 40.0, 40.0, 40.0, 0.0, false, false, false)
+		assert(is_equal_approx(float(invalid_result.hunger), 40.0), "Non-finite delta must not change hunger")
+		assert(is_equal_approx(float(invalid_result.hydration), 40.0), "Non-finite delta must not change hydration")
+		assert(is_equal_approx(float(invalid_result.health), 50.0), "Non-finite delta must not change health")
+
+	print("PASS: Gen27 survival health threshold integration, time partition equivalence and negative and non-finite delta handling")
 	quit()
