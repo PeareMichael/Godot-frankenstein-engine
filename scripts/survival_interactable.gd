@@ -1,6 +1,8 @@
 extends StaticBody3D
 ## Shared actor-oriented interaction contract for player and autonomous agents.
 
+const FRUIT_TREE_DEFINITION = preload("res://data/gen31/fruit_tree_lifecycle.tres")
+
 @export var stable_id: String = "world_object"
 @export_enum("fishing_spot", "harvest_tree", "campfire", "fruit_tree", "pond_fishing") var interaction_kind: String = "fishing_spot"
 var remaining_hits: int = 3
@@ -193,7 +195,7 @@ func interact(actor: Node) -> bool:
 					fruit_stock = previous_stock
 					resources.call("restore_inventory_snapshot", inventory_before)
 					return false
-				fruit_next_regrow_time = float(persistence.call("get_world_time_seconds")) + 45.0
+				fruit_next_regrow_time = float(persistence.call("get_world_time_seconds")) + float(FRUIT_TREE_DEFINITION.get("regrowth_interval_seconds"))
 			if not _save_resource_state():
 				fruit_stock = previous_stock
 				fruit_next_regrow_time = previous_due
