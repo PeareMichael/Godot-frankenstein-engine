@@ -814,7 +814,7 @@ func _build_navigation_region() -> void:
 	navigation_mesh.cell_size = 0.5
 	navigation_mesh.cell_height = 0.25
 	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
-	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_MESH_INSTANCES
+	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_BOTH
 	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
 	navigation_mesh.geometry_source_group_name = "gen28_navigation_source_group"
 	region.add_to_group("gen28_navigation_region")
