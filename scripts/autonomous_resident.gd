@@ -180,7 +180,10 @@ func _process(delta: float) -> void:
 		return
 	if _passout_grace_clock > 0.0:
 		_passout_grace_clock = maxf(0.0, _passout_grace_clock - delta)
-	elif hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL:
+	# Evaluate eligibility after decrementing the grace clock. Previously, a
+	# frame that landed exactly on expiry left Frank alive until the next frame,
+	# making the transition depend on frame partitioning.
+	if _passout_grace_clock <= 0.0 and (hunger <= NEED_CRITICAL or hydration <= NEED_CRITICAL):
 		_pass_out("My hunger or thirst became overwhelming.")
 		return
 	_update_social_curiosity(delta)
