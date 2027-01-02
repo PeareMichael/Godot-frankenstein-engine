@@ -107,6 +107,19 @@ func _action_family(action_state: String) -> String:
 		_:
 			return action_state
 
+func _learning_action_for_state(action_state: String) -> String:
+	match action_state:
+		"seek_food", "collect_food", "eat":
+			return "seek_food"
+		"seek_water", "collect_water", "drink":
+			return "seek_water"
+		"seek_rest", "sleep", "rest":
+			return "seek_rest"
+		"approach_object", "carry_object":
+			return "move_object"
+		_:
+			return action_state
+
 func _action_timeout_for_state(action_state: String) -> float:
 	match action_state:
 		"seek_food", "seek_water", "seek_rest", "approach_object", "approach_player":
@@ -153,6 +166,7 @@ func _sync_action_lifecycle() -> void:
 		_action_record = {
 			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
 			"goal": family,
+			"learning_action": _learning_action_for_state(action_state),
 			"context_key": _cognitive_context_key(),
 			"phase": action_state,
 			"status": "active",
