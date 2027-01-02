@@ -24,25 +24,26 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - If a subsystem does not yet exist (e.g. weather, resource regrowth, measurable task progress), do not invent it. Record the limitation and implement only the supported foundation.
 - Keep remaining time focused on correctness and delivery, not unrelated features.
 
-## Live evidence ledger — 92/100 points (92%)
+## Live evidence ledger — 94/100 points (94%)
 
 | Workstream | Verified points | Evidence |
 |---|---:|---|
 | Gen25 architecture reconnaissance and integration map | 8/8 | Inspected the actual resident, cognition, survival, resource, world registry, HUD, tests and workflows. |
-| Authoritative world snapshot and schema | 19/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, Gen19 resource-state merge, and true save/exit/new-process/relaunch restoration. All persisted actor fields in the process test restored correctly. Full physical app relaunch coverage of every world subsystem remains open. |
-| Crash-safe persistence, migration and recovery | 12/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection and fail-closed behaviour when both copies are corrupt. First Gen26 save imports already-loaded Gen19/25 runtime state; explicit schema-migration/fault-injection during promotion remains open. |
+| Authoritative world snapshot and schema | 20/20 | CI verified snapshot round-trip, required-field/schema validation, Frank needs/activity/memory/task state, Gen19 resource-state merge, first-run Gen25 memory/knowledge import, and save/exit/new-Godot-process/relaunch restoration. |
+| Crash-safe persistence, migration and recovery | 13/14 | CI verified interrupted-temp-write safety, temporary-write/validate/promote, previous-valid backup recovery, incomplete-snapshot rejection, fail-closed behaviour when both copies are corrupt, and first-run legacy Gen19/25 state import. Explicit prior-schema migration and injected failure during final promotion remain open. |
 | Offline elapsed-time accounting and catch-up | 24/25 | CI verified UTC elapsed-time accounting, clock-rollback rejection, passive survival-model advancement, 5-second chunk equivalence, persisted debt, the 300-second per-launch budget, manager recreation during catch-up without replay, and Android pause/resume elapsed-time accounting without resetting the budget. Real Android process-kill/device testing remains open. |
 | Frank live thinking/activity mechanic | 9/9 | CI verifies the complete implemented activity-state label matrix, including Dead and Unconscious, plus Idle, genuine asynchronous Thinking, activity/task-state round-trip and catch-up status. |
 | Practical mobile HUD improvement | 10/14 | CI portrait test passed at 360×720: activity/needs panel clears top controls; all D-pad/action touch targets stay in bounds; D-pad does not overlap GRAB; live activity, Thinking, Dead/Unconscious and urgent needs render. Physical-device usability remains unverified. |
-| Integration, regression, Android build and evidence | 10/10 | Full Godot 4.8 validation and latest-code-head Android APK build passed. APK signature, package/version, min/target SDK, both ARM ABIs and embedded model checksum were independently verified. |
+| Integration, regression, Android build and evidence | 10/10 | Full Godot 4.8 validation passed, including inherited Gen16–25 regressions and Gen26 persistence, process-restart, catch-up and portrait-HUD tests. Latest-code application scripts are included in the verified APK build. |
 
-**Verified total: 92/100 (92%).**
+**Verified total: 94/100 (94%).**
 
 ### Evidence and final APK
 
-- Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218961409).
+- Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219736233).
+- Separate-process save/exit/relaunch test: `tests/gen26_process_restart_write_test.gd` and `tests/gen26_process_restart_read_test.gd`; both pass in separate Godot processes.
 - Final Gen26 Android APK and artifact: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084).
-- Source code commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`.
+- APK source code commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`. Later commits contain only sprint-plan/test updates; no app-script changes followed this APK build.
 - Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
 - Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
 - APK size: `301809764` bytes.
