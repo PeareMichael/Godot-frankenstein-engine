@@ -26,6 +26,15 @@ func _run() -> void:
 	assert(bool(FRUIT_DEFINITION.call("is_valid_definition")), "Fruit lifecycle definition must validate")
 	assert(int(FRUIT_DEFINITION.get("maximum_stock")) == 5, "Fruit lifecycle capacity must retain the established five-fruit stock")
 	assert(is_equal_approx(float(FRUIT_DEFINITION.get("regrowth_interval_seconds")), 45.0), "Fruit lifecycle interval must retain the established 45-second interval")
+	var invalid_interval: Resource = FRUIT_DEFINITION.duplicate()
+	invalid_interval.set("regrowth_interval_seconds", 0.0)
+	assert(not bool(invalid_interval.call("is_valid_definition")), "A zero regrowth interval must be rejected")
+	var invalid_capacity: Resource = FRUIT_DEFINITION.duplicate()
+	invalid_capacity.set("maximum_stock", 0)
+	assert(not bool(invalid_capacity.call("is_valid_definition")), "A zero fruit capacity must be rejected")
+	var invalid_type: Resource = FRUIT_DEFINITION.duplicate()
+	invalid_type.set("stable_type_id", "")
+	assert(not bool(invalid_type.call("is_valid_definition")), "An empty lifecycle type ID must be rejected")
 
 	var persistence := FakePersistence.new()
 	persistence.add_to_group("gen26_world_persistence")
@@ -63,6 +72,10 @@ func _run() -> void:
 	assert(is_equal_approx(float(reloaded_tree.get("fruit_next_regrow_time")), 45.0), "Reload must preserve the exact remaining deadline")
 	assert(not bool(reloaded_tree.call("advance_fruit_lifecycle", 44.999, 5, 45.0)), "Fruit must not regrow before its deadline")
 	assert(int(reloaded_tree.get("fruit_stock")) == 4, "Pre-deadline processing must not change stock")
+	persistence.save_success = false
+	assert(not bool(reloaded_tree.call("advance_fruit_lifecycle", 45.0, 5, 45.0)), "A failed regrowth save must not report success")
+	assert(int(reloaded_tree.get("fruit_stock")) == 4 and is_equal_approx(float(reloaded_tree.get("fruit_next_regrow_time")), 45.0), "Failed regrowth persistence must roll back stock and deadline")
+	persistence.save_success = true
 	assert(bool(reloaded_tree.call("advance_fruit_lifecycle", 45.0, 5, 45.0)), "Fruit must regrow at its deadline")
 	assert(int(reloaded_tree.get("fruit_stock")) == 5, "Regrowth must restore one stock unit")
 	assert(float(reloaded_tree.get("fruit_next_regrow_time")) == 0.0, "A full tree must have no pending deadline")
