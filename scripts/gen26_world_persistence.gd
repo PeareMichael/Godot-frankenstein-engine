@@ -276,7 +276,15 @@ func _capture_snapshot() -> Dictionary:
 		"position": resident.global_position,
 		"rotation": resident.global_rotation,
 		"state": str(resident.get("state")),
-		"activity_record": {"action_id": str(resident.get("state")), "target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else ""},
+		"activity_record": {
+			"action_id": str(resident.get("state")),
+			"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else "",
+			"target_id": str(resident.get("target").get("stable_object_id")) if is_instance_valid(resident.get("target")) and resident.get("target").get("stable_object_id") != null else (str(resident.get("target").get("stable_resource_id")) if is_instance_valid(resident.get("target")) and resident.get("target").get("stable_resource_id") != null else ""),
+			"status": "active" if str(resident.get("state")) not in ["idle", "dead", "unconscious"] else str(resident.get("state")),
+			"phase": str(resident.get("state")),
+			"recovery_attempts": int(resident.get("_travel_recovery_attempts")),
+			"cancel_reason": str(resident.get("_last_action_cancel_reason"))
+		},
 		"survival_status": str(resident.get("survival_status")),
 		"hunger": float(resident.get("hunger")),
 		"hydration": float(resident.get("hydration")),
@@ -324,11 +332,26 @@ func _apply_snapshot(data: Dictionary) -> void:
 		resident.set("_explore_target", data["explore_target"])
 	for pair in [["explore_clock", "_explore_clock"], ["sleep_clock", "_sleep_clock"], ["eat_clock", "_eat_clock"], ["survival_action_clock", "_survival_action_clock"], ["passout_clock", "_passout_clock"], ["passout_grace_clock", "_passout_grace_clock"]]:
 		resident.set(pair[1], float(data.get(pair[0], 0.0)))
-	var target_name := str(data.get("target_name", ""))
+	var activity_record: Dictionary = data.get("activity_record", {})
+	var target_name := str(activity_record.get("target_name", data.get("target_name", "")))
+	resident.set("target", null)
+	resident.set("_last_action_cancel_reason", "")
+	resident.set("_travel_recovery_attempts", int(activity_record.get("recovery_attempts", 0)))
 	if not target_name.is_empty():
 		var restored_target := get_tree().root.find_child(target_name, true, false)
 		if restored_target is Node3D:
-			resident.set("target", restored_target)
+			var expected_target_id := str(activity_record.get("target_id", ""))
+			var actual_target_id := str(restored_target.get("stable_object_id")) if restored_target.get("stable_object_id") != null else (str(restored_target.get("stable_resource_id")) if restored_target.get("stable_resource_id") != null else "")
+			if expected_target_id.is_empty() or actual_target_id == expected_target_id:
+				resident.set("target", restored_target)
+			else:
+				resident.set("state", "idle")
+				resident.set("_last_action_cancel_reason", "Target identity changed while the world was unloaded; action safely cancelled.")
+				resident.set("_travel_recovery_attempts", 0)
+		else:
+			resident.set("state", "idle")
+			resident.set("_last_action_cancel_reason", "Target no longer exists after restore; action safely cancelled.")
+			resident.set("_travel_recovery_attempts", 0)
 	if data.get("traits") is Dictionary:
 		resident.set("traits", data["traits"].duplicate(true))
 	for key in ["_memories", "_world_facts", "_learned_facts"]:
