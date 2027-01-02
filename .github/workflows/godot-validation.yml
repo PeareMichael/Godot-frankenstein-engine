@@ -239,6 +239,16 @@ jobs:
           fi
           grep -q "PASS: Gen28 native NavigationAgent3D map sync, multi-waypoint obstacle detour, physics-owned movement and target arrival" /tmp/gen28-navigation-agent.log
 
+      - name: Verify Gen28 production-world obstacle routing
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_production_navigation_test.gd --quit-after 2400 2>&1 | tee /tmp/gen28-production-navigation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-production-navigation.log; then
+            echo "Gen28 production-world navigation test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 production-world navigation carving routes around real interactable collision geometry" /tmp/gen28-production-navigation.log
+
       - name: Verify Gen28 local steering fallback and blocked-corridor safety
         run: |
           set -o pipefail
