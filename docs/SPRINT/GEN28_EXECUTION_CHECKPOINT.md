@@ -65,3 +65,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Android workflow is present with temporary debug signing only, version 0.28.0 / versionCode 29 and ABI/model checks. Its path filters and branch trigger were corrected. It has only been observed as skipped on ordinary push because it intentionally requires manual dispatch or a commit carrying its explicit build marker; APK is not yet built.
 - No weighted acceptance points are credited yet: the current implementation is not accepted until exact latest-head tests pass. Save/load action resumption and full end-to-end action outcomes remain outstanding.
 - All protected boundaries remain intact: PR #35 is draft/unmerged, no production signing, merge, release, publication, deployment or owner-device installation.
+
+
+## Exact-head validation and APK trigger checkpoint — 2027-01-02
+
+- Current branch head before this checkpoint: `4d8bc99688ccf5e97ceeb4e357338962c06ecd1c`.
+- Godot 4.8 validation run 1236 (`53240821647`) is queued/pending for that exact head; no jobs have started yet, so no test result is inferred.
+- Earlier runs were repeatedly superseded by follow-up commits. Run 1231 remains in progress on an older head and is not accepted as latest-head evidence.
+- The dedicated Gen28 APK workflow was skipped on ordinary pushes by design; this checkpoint commit includes its documented `[build-gen28-apk]` trigger marker so packaging starts from the new exact head.
+- Acceptance-point accounting remains 0/100 until complete, current-head evidence is green. Implementation work is present but not credited as accepted solely on code inspection.
