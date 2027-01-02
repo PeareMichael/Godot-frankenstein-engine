@@ -1,5 +1,5 @@
 name: Godot 4.8 validation
-# Full inherited Godot 4.8 regression suite for the active Gen13–Gen27 development line.
+# Full inherited Godot 4.8 regression suite for the active Gen13–Gen31 development line.
 
 on:
   workflow_dispatch:
@@ -24,6 +24,7 @@ on:
       - feature/gen27-simulation-correctness
       - feature/gen28-autonomous-navigation-action-reliability
       - feature/gen29-unified-cognition-learning
+      - feature/gen31-expandable-scientific-world-foundation
     paths:
       - "project.godot"
       - "scenes/**"
