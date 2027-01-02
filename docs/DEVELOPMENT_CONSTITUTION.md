@@ -88,6 +88,21 @@ For promising candidates, run a small requirement-led prototype or compatibility
 
 Record source links, review date, version/commit, findings, trials, comparison, decision, rejected alternatives, residual risks and deferred opportunities in the relevant generation plan or linked engineering record. Carry valid nonessential deferred opportunities into Gen 32's register. Never let research silently expand the approved generation scope.
 
+### 4.1 Mandatory research during every sprint preparation
+
+The technology/open-source review above applies not only when a generation or feature is first planned, but also when **each individual sprint is prepared**. Every sprint preparation must include a fresh, scope-relevant review of Godot-native capabilities, maintained open-source projects/libraries, proven techniques and wider web resources that could materially improve that sprint's delivery.
+
+For each sprint:
+- Recheck whether the current implementation or newly discovered evidence changes the best technical approach; do not blindly reuse an earlier generation-level decision.
+- Search beyond the repository where external knowledge, tools, libraries, platform documentation or proven techniques could materially affect the outcome.
+- Evaluate candidates against the sprint's actual requirements, pinned Godot version, Android minimum/target APIs and target device, licence, maintenance, integration/build burden, runtime and memory cost, security/supply-chain risk and long-term dependency cost.
+- Compare adopt-versus-build and native-versus-third-party options. Prototype or run a compatibility check for promising candidates when it can materially reduce uncertainty.
+- Record the review date, search/source links, versions, findings, candidate comparison, decision, rejected alternatives, unresolved questions and risks in the sprint plan or linked engineering record.
+- State explicitly when no external candidate is justified and explain why. Research is not a reason to expand scope or add dependencies.
+- Carry forward relevant deferred opportunities to Gen 32's register where appropriate.
+
+A sprint is not considered fully prepared until this research step, the repository/code/test audit, weighted acceptance breakdown, validation plan, delivery requirements, exclusions and protected boundaries are recorded. **Preparing a sprint does not start or authorise its execution.**
+
 ## 5. Feature and generation planning
 
 Every feature/generation plan must define:
