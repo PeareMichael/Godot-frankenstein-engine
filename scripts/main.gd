@@ -857,11 +857,9 @@ func _build_navigation_region() -> void:
 	# positive iteration ID an insufficient readiness signal.
 	region.add_to_group("gen28_navigation_region")
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
-	add_child(region)
-	# Publish the mesh after the region is registered. The readiness check below
-	# waits for the merged map to identify this region, not just its empty RID.
-	region.set_navigation_map(navigation_map)
 	region.navigation_mesh = navigation_mesh
+	region.set_navigation_map(navigation_map)
+	add_child(region)
 	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
 	var map_closest_point_owner := RID()
