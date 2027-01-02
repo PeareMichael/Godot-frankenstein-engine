@@ -48,6 +48,7 @@ var _survival_action_clock := 0.0
 const NEED_WARNING := 35.0
 const NEED_CRITICAL := 8.0
 const PASSOUT_DURATION := 6.0
+const SIMULATION_TIMER_EPSILON := 0.000001
 const TIMER_EPSILON := 0.000001
 const FOOD_RESTORE := 32.0
 const WATER_RESTORE := 38.0
