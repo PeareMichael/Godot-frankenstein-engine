@@ -114,6 +114,7 @@ func _run() -> void:
 	assert(fruit_tree.call("get_observation", player).get("fruit_stock", 0) > 0, "Fruit stock must be observable")
 	var pond := world.get_node_or_null("InlandPond")
 	assert(pond != null and pond.is_in_group("inland_pond"), "Functional inland pond must exist")
+	assert(get_nodes_in_group("inland_pond").size() == 1, "World startup must create exactly one functional inland pond")
 	assert(pond.call("get_observation", player).get("fish_stock", 0) > 0, "Pond fish stock must be observable")
 	var resident := world.get_node_or_null("FirstAutonomousResident") as CharacterBody3D
 	assert(resident != null and resident.is_in_group("autonomous_ai") and get_nodes_in_group("autonomous_ai").size() == 1, "Exactly one autonomous resident must spawn")
