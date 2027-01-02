@@ -1,0 +1,159 @@
+# Gen 29 — Unified Cognition & Learning: 70-Minute Implementation Sprint
+
+**Status:** Prepared for implementation; start gate noted below.  
+**Duration:** 70 minutes (focused, evidence-led; a timebox, not permission to waive hard gates).  
+**Engine:** Godot 4.8, GL Compatibility, Android-first.  
+**Base:** Gen28 PR #35 head `167f053cced8540959ad733132ad854500d05940`.  
+**Implementation branch:** `feature/gen29-unified-cognition-learning`.  
+**Owner-facing objective:** Make Frank's existing cognition, memory, evidence, goal selection and Gen28 action outcomes operate as one traceable, evidence-aware decision cycle.
+
+## Readiness and dependency gate
+
+The Gen28 feature and APK evidence remain the accepted technical baseline: 100/100 was awarded on application source `8e34fd4ea48f3c1b837f61631615d1b2f798f645`, and its independently verified debug APK is documented in the Gen28 handoff.
+
+A later documentation-only head validation, run [53298823193](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53298823193), failed in the inherited `tests/smoke_test.gd:359` food-survival assertion. Its log shows Frank still in `seek_food`, hunger 24.24, a valid fruit target 2.10 m away, `nav_finished=true`, zero horizontal velocity, and a bounded re-path attempt. This is a demonstrated Gen28 navigation/smoke reliability issue on unchanged application code, not a Gen29 cognition failure.
+
+**Implementation start gate:** reproduce and resolve or explicitly explain this Gen28 smoke failure, then obtain a fresh passing Gen28 validation on the branch head. Do not silently treat it as a flaky test, weaken the survival assertion, or fold the navigation fix into Gen29. The Gen29 branch is prepared from the Gen28 PR head so the dependency is explicit; it does not merge or alter PR #35.
+
+## Current architecture audit
+
+Inspected on the Gen28 branch:
+
+- `scripts/frank_cognitive_core.gd` (519 lines): bounded knowledge (64), experiences (32), working memory (8), causal rules (48), plans (8), dialogue turns (16), vocabulary (64), action scoring, evidence retrieval and save/restore already exist.
+- `scripts/autonomous_resident.gd` (1,461 lines): world observation, survival/curiosity goal selection, action execution, Gen28 canonical action records and terminal results, player communication, memory and persistence integration already exist.
+- `scripts/frank_prompt_context.gd` (86 lines): provider context is copied/sanitised and capped at 1,800 characters; query-relevant evidence is already included.
+- `scripts/frank_language_understanding.gd` (98 lines): deterministic intent/topic parsing exists.
+- `scripts/gen26_world_persistence.gd`: the authoritative world snapshot already captures `cognition.save_state()`; do not create a competing save system.
+- Existing regressions: Gen17 cognition, Gen22 intelligence/causal learning/plans, Gen25 grounded retrieval/provider context, Gen28 action lifecycle and the 39-case supported-action outcome matrix.
+
+### Demonstrated integration gaps to address
+
+1. Decision responsibilities are distributed across `_scan_world()`, `_choose_goal()`, direct resident state transitions, the cognitive core and dialogue handlers. There is no single inspectable decision-cycle trace linking one context snapshot to retrieved evidence, ranked candidates, selected action, Gen28 action ID, verified result and learning update.
+2. The resident calls `record_experience()` manually at selected success/failure sites. It is not uniformly driven by the canonical Gen28 terminal action record; some terminal outcomes have no corresponding experience update, while direct call ordering varies. Gen29 should make the terminal action record the single outcome-learning input.
+3. `record_experience()` has no action-ID idempotency guard. Repeated delivery/replay of the same terminal event could double-count learning.
+4. Existing `select_action()` scores learned success/failure totals, but repeated failures do not yet have a clearly tested bounded same-context cooldown/replanning rule.
+5. `retrieve_relevant_evidence()` has a default limit of six but does not enforce the declared global maximum when a caller asks for more; tie ordering is not explicitly deterministic.
+6. Knowledge records carry a free-form source/confidence/status, but the decision cycle needs explicit distinctions between direct observation, inference, hypothesis, teaching and world-confirmed outcome. Dialogue/provider text must not be promoted to confirmed fact.
+7. Existing prompt context is read-only and bounded; preserve that contract. Provider output may enrich wording only after the current evidence gate; it must never dispatch actions, mutate the world or write confirmed knowledge.
+
+## 70-minute execution schedule
+
+| Sprint time | Work | Exit evidence |
+|---|---|---|
+| 0–7 min | Confirm Gen28 start gate is green; inspect current branch/head, relevant diffs, cognitive/action call sites, existing tests, persistence schema and workflow triggers. | Exact base SHA; no duplicate cognitive subsystem; baseline workflow result recorded. |
+| 7–13 min | Lock the decision-cycle contract and highest-risk cases: false success, duplicate outcome, provider-originated claim, stale context and repeated failure. | Small typed/dictionary contract with stable cycle/action identity, provenance and explicit terminal outcomes. |
+| 13–35 min | Implement one integrated vertical slice using the existing cognitive core: capture current needs/observations; retrieve bounded evidence; rank only supported candidates; validate and dispatch through resident-owned action APIs; consume the canonical Gen28 terminal action record; update experience/reliability exactly once; emit a bounded trace. | Real resident path demonstrates observe → retrieve → score/select → validate → execute → verify → learn. Physics, interaction and save ownership remain with existing systems. |
+| 35–47 min | Add focused deterministic tests for outcome idempotency, provenance, failure suppression/replanning, retrieval bounds/order, provider isolation and persistence. | New Gen29 test suite passes; tests assert real state/evidence, not just method presence. |
+| 47–57 min | Deep review the full diff; audit every success/failure/interruption/cancellation path and every fact-write/provider path; rerun affected Gen17/22/25/28 and Gen26 persistence tests. Fix critical findings and rerun affected tests. | No false success memory, no duplicate learning, no unverified fact promotion, no provider bypass, no save regression. |
+| 57–70 min | Freeze the final source commit; run exact-head full Godot validation and Gen29 Android debug APK workflow; independently verify source SHA, package/version, min/target SDK, both ABIs, signature type, model digest, APK checksum and artifact digest. | Passing exact-head workflows and APK evidence tied to the same final source SHA. If CI/artifact work exceeds the timebox, keep the sprint open and continue; do not award unverified points. |
+
+## Implementation contract
+
+### Decision-cycle record
+
+Create one bounded, serialisable decision-cycle record/history entry containing:
+
+- stable cycle ID and timestamp/clock source;
+- compact current-state/need snapshot;
+- selected observation/evidence IDs with source, evidence type, confidence and relevance;
+- supported candidate actions and their score components/reasons;
+- selected action family and the resident's canonical Gen28 `action_id`;
+- validation/dispatch status;
+- terminal result and reason from the authoritative action record;
+- whether the learning update was applied (idempotency key).
+
+Keep the trace bounded (maximum 24 recent cycles, or reuse the existing decision-history cap). Do not store whole scene nodes, live object references, provider objects or unbounded prompt text.
+
+### Ownership boundaries
+
+- Cognitive core: context ranking, evidence retrieval, candidate scoring, cycle trace and outcome learning.
+- Resident/action layer: authoritative observations, physical affordance/precondition validation, action dispatch, world mutation and verified terminal outcome.
+- Persistence layer: existing Gen26 snapshot remains the authoritative world/cognition save contract.
+- Language provider: read-only bounded context in; optional grounded wording out. No action execution or fact-write authority.
+
+### Evidence and learning rules
+
+- Explicitly classify `observation`, `inference`, `hypothesis`, `teaching`, `dialogue_memory` and `confirmed_outcome` (or equivalent stable enums).
+- A hypothesis/inference may guide investigation but cannot be exposed as an observed or confirmed fact.
+- A success experience is recorded only from a Gen28 terminal success whose resident-side completion path has checked the corresponding world/inventory/object effect. Audit every success call site before trusting the label.
+- Failure, interruption and cancellation remain distinct; none increments success reliability.
+- Feed each terminal `action_id` to learning at most once. Repeated delivery, save/reload or history replay must not double-count.
+- Repeated failures should cause bounded same-context cooldown/replanning, not permanently disable a capability. Changed target, affordance, need or context must allow reevaluation.
+- Preserve the current transparent deterministic scoring; do not claim optimal or self-improving general intelligence.
+
+### Retrieval and provider boundaries
+
+- Enforce a hard retrieval ceiling of six results even if callers request more; define deterministic tie-breaking for equal scores.
+- Keep prompt context at or below the existing 1,800-character budget and preserve provenance labels.
+- Provider-generated text may be retained as dialogue with an explicit provider/dialogue source, but cannot become a world observation, confirmed outcome, causal fact or action command.
+- The user's prompt and the model's own response are not evidence that a claim is true.
+
+### Persistence compatibility
+
+- Extend `save_state()/restore_state()` additively with a cognitive schema version and safe defaults for old snapshots.
+- Preserve all existing Gen17/22/25 fields and Gen26 snapshot compatibility.
+- Keep new histories/cooldowns bounded. Use stable serialisable IDs and timestamps; do not persist monotonic tick values as wall-clock timestamps.
+- Add old-schema restore coverage and a separate-process round-trip test where the existing harness supports it.
+
+## Focused test matrix
+
+1. End-to-end resident decision cycle: fixed context/observations → relevant evidence → deterministic candidate ranking → supported action dispatch → verified terminal outcome → one learning update.
+2. World-confirmed success: resource/object/inventory state must actually change before success experience/reliability increases.
+3. Failure/interruption/cancellation: distinct outcomes; no success learning; no false causal confirmation.
+4. Exactly-once learning: repeated terminal event for one `action_id`, history replay and save/reload do not double-count.
+5. Failure recovery: repeated same-context failure triggers bounded cooldown/replanning; an alternate feasible action can win; changed context restores eligibility.
+6. Epistemic provenance: observed facts remain observed; derived claims are inference/hypothesis; only explicit world confirmation becomes confirmed outcome; teaching remains labelled taught.
+7. Retrieval: maximum six results, stable tie order, relevant evidence outranks unrelated records, and confidence/source/evidence type survive.
+8. Provider isolation: hostile/incorrect model output cannot mutate actor/world/inventory, dispatch an action, create a confirmed fact or override the deterministic grounded response.
+9. Persistence: new cognitive fields survive Gen26 save/load and old cognitive schema restores safely.
+10. Regression: Gen17, Gen18 provider, Gen22, Gen25, Gen26 persistence (including process restart), Gen27 correctness and all Gen28 navigation/action outcome tests.
+
+## 100-point evidence ledger
+
+| Area | Points |
+|---|---:|
+| Current architecture audit and decision-cycle contract | 10 |
+| Integrated observe/retrieve/score/select/validate/execute/verify/learn cycle | 15 |
+| Evidence provenance, epistemic states and confidence discipline | 15 |
+| Verified action-outcome learning, idempotency and bounded failure recovery | 20 |
+| Bounded, reproducible memory retrieval and prompt context | 10 |
+| Language-provider read-only boundary and decision diagnostics | 10 |
+| Cognitive persistence compatibility and inherited regression | 10 |
+| Exact-final-commit Android APK and independent verification | 10 |
+| **Total** | **100** |
+
+**Hard gates:** no success without verified world effect; no duplicate outcome learning; no hypothesis/provider output promoted to confirmed fact; no provider bypass of physical validation; no lost cognitive state; no critical inherited regression.
+
+## Technology and open-source review
+
+### Adopt/build decision
+
+- **Use existing project-owned systems first.** The current cognitive core, resident, prompt-context builder, language-understanding layer and Gen26 persistence adapter already provide the needed foundations. A narrow orchestrator/adapter and idempotent outcome bridge are lower-risk than replacing them.
+- **Godot 4.8 built-ins:** continue using GDScript, typed arrays/dictionaries and the existing ConfigFile/Gen26 snapshot path. Godot's official saving guidance uses serialisable data/JSON and FileAccess; no extra persistence framework is justified for this vertical slice. Keep profiler use targeted and separate from ordinary runs.
+- **LimboAI review (not adopted in Gen29):** LimboAI is MIT-licensed and its v1.9.0 release supports Godot 4.8; it offers behaviour trees, hierarchical state machines and a C++ GDExtension/module. Its GDExtension Android package and native build/ABI surface add integration, package-size, memory and supply-chain work. Gen29 is an evidence-aware cognitive decision cycle, not a wholesale behaviour-tree rewrite; the existing supported-action contract is already in place. Keep LimboAI as a future candidate only if measured decision/goal complexity demonstrates a need. Do not add its native dependency in this 70-minute sprint.
+- No vector database, LangChain/agent framework, cloud service, model training or new mandatory local model. Retrieval corpus is intentionally bounded and the current deterministic lexical retrieval is sufficient for this scope; any future semantic index requires a separate measured build-vs-adopt review.
+
+### References reviewed
+
+- Godot 4.8 GDScript reference: https://docs.godotengine.org/en/4.8/classes/class_gdscript.html
+- Godot 4.8 saving games: https://docs.godotengine.org/en/4.8/tutorials/io/saving_games.html
+- Godot 4.8 profiler: https://docs.godotengine.org/en/4.8/tutorials/scripting/debug/the_profiler.html
+- LimboAI source, features, Godot compatibility and MIT licence: https://github.com/limbonaut/limboai
+- LimboAI v1.9.0 release notes and Godot 4.8 Android GDExtension asset: https://github.com/limbonaut/limboai/releases/tag/v1.9.0
+
+Evaluation factors: licence/attribution, current maintenance and release history, Godot 4.8 compatibility, Android/native ABI compatibility, build and integration burden, package size, memory/frame-time/startup cost, security/supply-chain risk and long-term dependency ownership.
+
+## Gen32 deferral policy
+
+Move only nonessential work to Gen32. Every deferral must record origin (Gen29), rationale, impact, priority, dependencies, evidence and proposed disposition in the canonical Gen32 deferred-work register. Do not defer provenance correctness, false-success prevention, idempotency, bounded retrieval, provider isolation, persistence compatibility, regression coverage, build integrity or exact-head APK verification. Avoid broad cognitive rewrites, speculative neural/semantic retrieval and optional tooling; if encountered, record them rather than expanding the sprint.
+
+## Android delivery and protected boundaries
+
+- Gen29 implementation must update the Android export version to `0.29.0` / versionCode `30` without changing package identity, min SDK 24, target SDK 35, ARMv7/ARM64 ABIs, renderer or signing identity.
+- The dedicated Gen29 workflow is debug-only, creates a temporary CI debug key, embeds the exact source SHA and verifies APK signature/integrity/metadata/model/native libraries before upload.
+- No production signing, release, publication, deployment, PR merge or owner-device installation is authorised. Owner physical-device acceptance remains separate.
+- Do not change PR #35 or claim its later failed smoke run has passed. Gen29 implementation begins only after the Gen28 start gate is cleared.
+
+## Handoff
+
+Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retrieval cost, memory growth, action-selection frequency and local provider startup/fallback. Gen32 receives only explicitly registered nonessential deferred work.
