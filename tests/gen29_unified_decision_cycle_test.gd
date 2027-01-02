@@ -20,7 +20,9 @@ func _run() -> void:
 			found_observation = true
 	assert(found_observation, "Observed evidence provenance must survive retrieval")
 	brain.observe_fact("hypothesis:rain", {"topic": "rain", "explanation": "Rain may arrive soon."}, "hypothesis", 0.4)
-	assert(str(brain.get_fact("hypothesis:rain").get("epistemic_state", "")) == "hypothesis", "Hypotheses must remain explicitly uncertain")
+	var hypothesis: Dictionary = brain.get_fact("hypothesis:rain")
+	assert(str(hypothesis.get("epistemic_state", "")) == "hypothesis", "Hypotheses must remain explicitly uncertain")
+	assert(float(hypothesis.get("observed_at_unix_seconds", 0.0)) > 1000000000.0, "Persisted observation timestamps must use wall-clock time, not process-relative ticks")
 
 	var cycle_id: String = brain.begin_decision_cycle({"hunger": 30.0, "hydration": 40.0, "stamina": 70.0}, "freshwater pond")
 	var selected: Dictionary = brain.select_action([
@@ -32,6 +34,7 @@ func _run() -> void:
 	brain.update_decision_cycle(cycle_id, {"selected_action": str(selected.get("action", "")), "candidates": [{"action": "seek_food"}, {"action": "seek_water"}]})
 	var trace: Dictionary = brain.decision_cycles.back()
 	assert(str(trace.get("cycle_id", "")) == cycle_id and not str(trace.get("selected_action", "")).is_empty(), "Decision trace must retain stable identity and selection")
+	assert(float(trace.get("time_unix_seconds", 0.0)) > 1000000000.0, "Persisted decision-cycle timestamps must survive process restarts")
 
 	# A later deliberation must not steal the terminal outcome of an earlier action.
 	brain.update_decision_cycle(cycle_id, {"action_id": "frank:200", "dispatch_status": "action_active"})
