@@ -135,6 +135,9 @@ func interact(actor: Node) -> bool:
 			if not bool(resources.call("add", "raw_fish", 1)):
 				return false
 			available_at_msec = Time.get_ticks_msec() + 4500
+			# The cooldown is transient, but the successfully collected fish is
+			# authoritative inventory and must survive an immediate process exit.
+			_save_actor_inventory_snapshot()
 			return true
 		"pond_fishing":
 			if not bool(resources.call("add", "raw_fish", 1)):
