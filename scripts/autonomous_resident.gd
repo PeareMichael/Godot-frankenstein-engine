@@ -212,7 +212,8 @@ func _ready() -> void:
 	add_to_group("frankenstein_resident")
 	_navigation_agent = NavigationAgent3D.new()
 	_navigation_agent.name = "NavigationAgent3D"
-	_navigation_agent.path_desired_distance = 0.45
+	# Carved production obstacles can leave a small vertical voxel offset at the first waypoint; advance across that height-only gap instead of stalling with zero horizontal direction.
+	_navigation_agent.path_desired_distance = 0.6
 	# Action approach goals sit just outside an interactable collision footprint.
 	# A large target tolerance can mark that offset goal complete while Frank is
 	# still outside the authoritative interaction radius of the actual target.
