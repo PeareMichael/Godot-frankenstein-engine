@@ -9,7 +9,6 @@ on:
       - feature/gen29-unified-cognition-learning
     paths:
       - "docs/SPRINT/GEN29_ANDROID_APK_GATE.md"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,9 +19,9 @@ concurrency:
 
 jobs:
   android-apk:
-    # The owner-approved sprint gate requires deep review and passing validation
-    # before the explicit [build-gen29-apk] marker is pushed.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen29-apk]'))
+    # Manual dispatch is intentionally unavailable so this workflow cannot
+    # bypass the reviewed gate record and exact-head validation.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gen29-apk]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
