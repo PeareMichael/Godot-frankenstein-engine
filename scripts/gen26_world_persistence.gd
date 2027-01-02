@@ -256,6 +256,8 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		return false
 	if data.has("world_objects_authoritative") and not data.get("world_objects_authoritative") is bool:
 		return false
+	if data.has("activity_history") and not data.get("activity_history") is Array:
+		return false
 	return true
 
 func _stable_target_id(candidate: Node) -> String:
@@ -398,7 +400,11 @@ func _apply_snapshot(data: Dictionary) -> void:
 	if resident.get("_action_record") is Dictionary:
 		resident.set("_action_record", activity_record.duplicate(true))
 	if resident.get("_action_history") is Array and data.get("activity_history") is Array:
-		resident.set("_action_history", data["activity_history"].duplicate(true))
+		var restored_action_history: Array[Dictionary] = []
+		for saved_action in data["activity_history"]:
+			if saved_action is Dictionary:
+				restored_action_history.append(saved_action.duplicate(true))
+		resident.set("_action_history", restored_action_history)
 		var saved_action_id := str(activity_record.get("action_id", ""))
 		if saved_action_id.contains(":"):
 			resident.set("_action_sequence", maxi(int(resident.get("_action_sequence")), int(saved_action_id.get_slice(":", 1))))
