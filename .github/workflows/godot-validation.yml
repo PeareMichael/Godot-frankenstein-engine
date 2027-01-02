@@ -24,6 +24,16 @@ on:
       - feature/gen27-simulation-correctness
       - feature/gen28-autonomous-navigation-action-reliability
       - feature/gen29-unified-cognition-learning
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "tests/**"
+      - "addons/**"
+      - "android/**"
+      - "export_presets.cfg"
+      - ".github/workflows/godot-validation.yml"
+      - ".github/workflows/gen29-android-apk.yml"
   pull_request:
     paths:
       - "project.godot"
