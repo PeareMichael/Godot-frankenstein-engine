@@ -129,7 +129,7 @@ func create_goal_plan(goal: String, steps: Array) -> bool:
 			clean_steps.append({"description": description, "complete": false})
 	if clean_steps.is_empty():
 		return false
-	goal_plans.append({"goal": clean_goal, "steps": clean_steps, "active": true, "created_at": Time.get_ticks_msec()})
+	goal_plans.append({"goal": clean_goal, "steps": clean_steps, "active": true, "created_at_unix_seconds": Time.get_unix_time_from_system()})
 	while goal_plans.size() > MAX_PLANS:
 		goal_plans.pop_front()
 	return true
@@ -269,7 +269,7 @@ func record_experience(action: String, expected: String, actual: String, outcome
 		learned_action_ids[stable_action_id] = outcome
 		while learned_action_ids.size() > MAX_LEARNED_ACTION_IDS:
 			learned_action_ids.erase(learned_action_ids.keys()[0])
-	var record := {"action": action, "expected": expected.left(160), "actual": actual.left(160), "outcome": outcome, "evidence_type": "confirmed_outcome" if outcome == "success" else "action_outcome", "time": Time.get_ticks_msec()}
+	var record := {"action": action, "expected": expected.left(160), "actual": actual.left(160), "outcome": outcome, "evidence_type": "confirmed_outcome" if outcome == "success" else "action_outcome", "time_unix_seconds": Time.get_unix_time_from_system()}
 	experiences.append(record)
 	while experiences.size() > MAX_EXPERIENCES:
 		experiences.pop_front()
@@ -322,7 +322,7 @@ func begin_decision_cycle(state_snapshot: Dictionary, query: String = "") -> Str
 	var evidence_ids: Array[String] = []
 	for item in evidence:
 		evidence_ids.append(str(item.get("id", "")))
-	decision_cycles.append({"cycle_id": cycle_id, "time_ticks_msec": Time.get_ticks_msec(), "state": state_snapshot.duplicate(true), "query": query.left(120), "evidence_ids": evidence_ids, "candidates": [], "selected_action": "", "action_id": "", "dispatch_status": "not_dispatched", "terminal_result": "pending", "learning_applied": false})
+	decision_cycles.append({"cycle_id": cycle_id, "time_unix_seconds": Time.get_unix_time_from_system(), "state": state_snapshot.duplicate(true), "query": query.left(120), "evidence_ids": evidence_ids, "candidates": [], "selected_action": "", "action_id": "", "dispatch_status": "not_dispatched", "terminal_result": "pending", "learning_applied": false})
 	while decision_cycles.size() > MAX_DECISION_CYCLES:
 		decision_cycles.pop_front()
 	return cycle_id
@@ -410,7 +410,11 @@ func restore_state(data: Dictionary) -> void:
 		var restore_ticks := Time.get_ticks_msec()
 		var restore_unix := Time.get_unix_time_from_system()
 		for action_key in failure_cooldowns:
-			var cooldown: Dictionary = failure_cooldowns[action_key]
+			var raw_cooldown: Variant = failure_cooldowns[action_key]
+			if not raw_cooldown is Dictionary:
+				failure_cooldowns.erase(action_key)
+				continue
+			var cooldown: Dictionary = raw_cooldown
 			if cooldown.has("until_unix_seconds"):
 				var remaining := clampf(float(cooldown.get("until_unix_seconds", restore_unix)) - restore_unix, 0.0, 30.0)
 				cooldown["until_ticks_msec"] = restore_ticks + int(remaining * 1000.0)
