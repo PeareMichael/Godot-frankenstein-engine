@@ -165,6 +165,7 @@ func _run() -> void:
 	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A dead status with positive health must be rejected")
 	unconscious_snapshot["health"] = 0.0
 	assert(bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "A coherent zero-health dead state must remain persistable")
+	persistence.free()
 	unconscious_snapshot["survival_status"] = "alive"
 	unconscious_snapshot["state"] = "idle"
 	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An alive status with zero health must be rejected")
