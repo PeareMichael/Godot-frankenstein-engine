@@ -85,6 +85,17 @@ func _run() -> void:
 
 	var saved_fruit_stock := int(fruit_tree.get("fruit_stock"))
 	var saved_water_stock := int(pond.get("fresh_water_stock"))
+	var world_registry_config := ConfigFile.new()
+	assert(world_registry_config.load("user://frankenstein_world_gen19.cfg") == OK, "Resource collection must write the persistent world registry")
+	var world_registry_states: Dictionary = world_registry_config.get_value("objects", "states", {})
+	var fruit_registry_state: Dictionary = world_registry_states.get("interactable:fruit_tree_apple_01", {})
+	assert(int(fruit_registry_state.get("fruit_stock", -1)) == saved_fruit_stock, "Fruit collection must commit its stock to the Gen19 registry")
+	var gen26_snapshot_config := ConfigFile.new()
+	assert(gen26_snapshot_config.load("user://gen26_world_snapshot.cfg") == OK, "Resource collection must commit the shared Gen26 snapshot")
+	var gen26_snapshot: Dictionary = gen26_snapshot_config.get_value("world", "resident", {})
+	var snapshot_world_states: Dictionary = gen26_snapshot.get("world_objects", {})
+	var snapshot_fruit_state: Dictionary = snapshot_world_states.get("interactable:fruit_tree_apple_01", {})
+	assert(int(snapshot_fruit_state.get("fruit_stock", -1)) == saved_fruit_stock, "Fruit collection and actor inventory must be committed together in the Gen26 snapshot")
 	world.queue_free()
 	await process_frame
 
