@@ -738,6 +738,7 @@ func _new_interactable(kind: String, object_id: String, point: Vector2, parent: 
 	body.set("interaction_kind", kind)
 	body.name = object_id
 	body.add_to_group("survival_interactables")
+	body.add_to_group("gen28_navigation_obstacle_group")
 	body.position = Vector3(point.x, _terrain_height(point), point.y)
 	var collision := CollisionShape3D.new()
 	var shape := SphereShape3D.new()
@@ -810,6 +811,55 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 		print("GEN23 GRAPHICS: renderer=gl_compatibility scene_nodes=%d decorative_tree_nodes=%d batched_ground_cover_instances=%d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group("decorative_tree").size(), ground_cover_instances])
 
 
+func _append_navigation_obstacle(source_geometry: NavigationMeshSourceGeometryData3D, body: Node) -> int:
+	var added := 0
+	for node in body.find_children("*", "CollisionShape3D", true, false):
+		var collision := node as CollisionShape3D
+		if collision == null or collision.shape == null:
+			continue
+		var outline := PackedVector3Array()
+		var elevation := collision.global_position.y
+		var height := 0.0
+		if collision.shape is SphereShape3D:
+			var sphere := collision.shape as SphereShape3D
+			var radius := sphere.radius
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = radius * 2.0 * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is CylinderShape3D:
+			var cylinder := collision.shape as CylinderShape3D
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * cylinder.radius, 0.0, sin(angle) * cylinder.radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = cylinder.height * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is CapsuleShape3D:
+			var capsule := collision.shape as CapsuleShape3D
+			for index in range(12):
+				var angle := TAU * float(index) / 12.0
+				var point := collision.global_transform * Vector3(cos(angle) * capsule.radius, 0.0, sin(angle) * capsule.radius)
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = capsule.height * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		elif collision.shape is BoxShape3D:
+			var box := collision.shape as BoxShape3D
+			var half := box.size * 0.5
+			for corner in [Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z), Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z)]:
+				var point := collision.global_transform * corner
+				outline.append(Vector3(point.x, 0.0, point.z))
+			height = box.size.y * collision.global_basis.y.length()
+			elevation -= height * 0.5
+		if outline.size() >= 3 and height > 0.1:
+			# Non-carved projected obstructions receive the navmesh agent-radius
+			# offset, preserving clearance around the real collision footprint.
+			source_geometry.add_projected_obstruction(outline, elevation, height + 0.1, false)
+			added += 1
+	return added
+
 func _build_navigation_region() -> bool:
 	# Bake once from the island's existing static collision geometry. Runtime
 	# movement remains owned by CharacterBody3D; the navmesh only supplies routes.
@@ -851,6 +901,10 @@ func _build_navigation_region() -> bool:
 		navigation_faces.append(_navigation_terrain_faces[face_index + 2])
 		navigation_faces.append(_navigation_terrain_faces[face_index + 1])
 	source_geometry.add_faces(navigation_faces, _navigation_source_transform)
+	var navigation_obstacle_count := 0
+	for obstacle_body in get_tree().get_nodes_in_group("gen28_navigation_obstacle_group"):
+		if is_instance_valid(obstacle_body):
+			navigation_obstacle_count += _append_navigation_obstacle(source_geometry, obstacle_body)
 	if not source_geometry.has_data():
 		push_error("GEN28 NAVIGATION: procedural island source returned no terrain faces")
 		return false
@@ -880,9 +934,9 @@ func _build_navigation_region() -> bool:
 	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
 		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s active_maps=%d map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), NavigationServer3D.get_process_info(NavigationServer3D.INFO_ACTIVE_MAPS), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
 		return false
-	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
+	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d obstacles=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
-		navigation_mesh.get_polygon_count(),
+		navigation_mesh.get_polygon_count(), navigation_obstacle_count,
 		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 	])
 	return true
