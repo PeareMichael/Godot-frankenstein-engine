@@ -23,6 +23,7 @@ on:
       - feature/gen26-persistent-world
       - feature/gen27-simulation-correctness
       - feature/gen28-autonomous-navigation-action-reliability
+      - feature/gen28-autonomous-navigation-action-reliability
   pull_request:
     paths:
       - "project.godot"
