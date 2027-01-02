@@ -660,15 +660,38 @@ func _choose_goal() -> void:
 			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
 		]
 		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size(), "context_key": _cognitive_context_key()})
-		match str(selected_activity.get("action", "explore")):
+		var activity_trace: Array[Dictionary] = []
+		for candidate in goal_candidates:
+			activity_trace.append({
+				"action": str(candidate.get("action", "")),
+				"score": float(candidate.get("score", 0.0)),
+				"feasibility": float(candidate.get("feasibility", 0.0)),
+				"risk": float(candidate.get("risk", 0.0)),
+				"novelty": float(candidate.get("novelty", 0.0))
+			})
+		var activity_action := str(selected_activity.get("action", "explore"))
+		_cognitive_core.call("update_decision_cycle", cycle_id, {
+			"candidates": activity_trace,
+			"selected_action": activity_action,
+			"selected_score": float(selected_activity.get("decision_score", 0.0)),
+			"selection_reason": str(selected_activity.get("reason", "deterministic fallback")),
+			"dispatch_status": "resident_precondition_check"
+		})
+		match activity_action:
 			"move_object":
 				if free_object_available:
 					target = object_candidate
 					state = "approach_object"
+					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_goal_dispatched"})
 					return
 			"experiment_material":
 				if _try_autonomous_material_experiment():
+					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_experiment_dispatched"})
 					return
+			"explore":
+				_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_goal_dispatched"})
+			_:
+				_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "no_feasible_candidate"})
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
