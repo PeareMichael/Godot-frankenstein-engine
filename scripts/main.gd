@@ -853,6 +853,8 @@ func _build_navigation_region() -> void:
 	# can advance the map iteration before the mesh is assigned, making a
 	# positive iteration ID an insufficient readiness signal.
 	region.navigation_mesh = navigation_mesh
+	# Pin the region to the exact World3D map used by Frank's NavigationAgent3D.
+	region.set_navigation_map(navigation_map)
 	region.add_to_group("gen28_navigation_region")
 	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
 	add_child(region)
@@ -868,7 +870,7 @@ func _build_navigation_region() -> void:
 			if map_closest_point_owner == region.get_rid():
 				break
 	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
-		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map_iteration=%d region_iteration=%d owner=%s region=%s" % [map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
+		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map=%s region_map=%s active=%s map_iteration=%d region_iteration=%d owner=%s region=%s" % [str(navigation_map), str(region.get_navigation_map()), str(NavigationServer3D.map_is_active(navigation_map)), map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
 		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
