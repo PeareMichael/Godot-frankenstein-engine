@@ -24,7 +24,7 @@ Status: **engineering sprint complete; exact-head validation and temporary-debug
 
 ## Current preparation: Gen32 — Consolidation and Deferred-Work Closure
 
-Status: **preparation in progress; not started**. Gen32 will preserve Gen31 and use a separate branch. The fruit-producing plant taxonomy correction is a priority: fruit bushes are low-growing plants on the ground; wood trees are a separate harvestable resource. Gen32 must migrate the old `fruit_tree` stable identity and saved state without losing stock or deadlines, while retaining the separate `harvest_tree` wood-harvest interaction.
+Status: **prepared for owner review; implementation not started**. Gen32 will preserve Gen31 and use a separate branch. The fruit-producing plant taxonomy correction is a priority: fruit bushes are low-growing plants on the ground; wood trees are a separate harvestable resource. Gen32 must migrate the old `fruit_tree` stable identity and saved state without losing stock or deadlines, while retaining the separate `harvest_tree` wood-harvest interaction.
 
 - Preparation plan: [Gen32 consolidation preparation](GEN32_CONSOLIDATION_PREPARATION.md).
 - Deferred-work register: [Gen32 deferred-work register](GEN32_DEFERRED_WORK_REGISTER.md).
