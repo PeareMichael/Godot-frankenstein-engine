@@ -18,6 +18,7 @@ on:
       - "scripts/gen26_world_persistence.gd"
       - "tests/gen26_persistence_test.gd"
       - "tests/gen27_simulation_correctness_test.gd"
+      - "tests/smoke_test.gd"
       - ".github/workflows/gen27-android-apk.yml"
       - "docs/SPRINT/GEN27_SIMULATION_CORRECTNESS_PLAN.md"
       - "scripts/survival_capability_model.gd"
