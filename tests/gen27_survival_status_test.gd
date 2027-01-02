@@ -10,6 +10,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var resident := CharacterBody3D.new()
 	resident.set_script(RESIDENT_SCRIPT)
+	root.add_child(resident)
+	await process_frame # Let the real resident lifecycle initialise its inventory and persistence dependencies.
 	resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
 	resident.set("health", 0.0)
 	resident.set("survival_status", "alive")
@@ -29,6 +31,8 @@ func _run() -> void:
 	# decrementing pass-out and other action clocks.
 	var clock_resident := CharacterBody3D.new()
 	clock_resident.set_script(RESIDENT_SCRIPT)
+	root.add_child(clock_resident)
+	await process_frame
 	clock_resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
 	clock_resident.set("survival_status", "unconscious")
 	clock_resident.set("state", "unconscious")
@@ -63,5 +67,8 @@ func _run() -> void:
 	unconscious_snapshot["state"] = "idle"
 	assert(not bool(persistence.call("_is_valid_snapshot", unconscious_snapshot)), "An unconscious status with an idle state must be rejected")
 
+	resident.queue_free()
+	clock_resident.queue_free()
+	await process_frame
 	print("PASS: Gen27 zero-health terminal transition and no passive resurrection")
 	quit()
