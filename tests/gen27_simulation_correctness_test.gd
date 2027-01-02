@@ -37,6 +37,33 @@ func _run() -> void:
 	var expected_health := 80.0 + 0.025 * critical_crossing_time - 0.08 * (60.0 - critical_crossing_time)
 	assert(is_equal_approx(float(single_result.health), expected_health), "Critical health integration must match the exact reference duration on either side of the threshold")
 
+	# A complete 300-second offline interval must match sixty bounded 5-second chunks.
+	var catchup_whole = model_script.new()
+	catchup_whole.health = 90.0
+	var whole_catchup: Dictionary = catchup_whole.advance(300.0, 65.0, 75.0, 80.0, 0.0, false, false, false)
+	var catchup_chunked = model_script.new()
+	catchup_chunked.health = 90.0
+	var catchup_hunger := 65.0
+	var catchup_hydration := 75.0
+	var catchup_stamina := 80.0
+	for chunk_index in range(60):
+		var chunk_result: Dictionary = catchup_chunked.advance(5.0, catchup_hunger, catchup_hydration, catchup_stamina, 0.0, false, false, false)
+		catchup_hunger = float(chunk_result.get("hunger", catchup_hunger))
+		catchup_hydration = float(chunk_result.get("hydration", catchup_hydration))
+		catchup_stamina = float(chunk_result.get("stamina", catchup_stamina))
+	assert(is_equal_approx(float(whole_catchup.health), catchup_chunked.health) and is_equal_approx(float(whole_catchup.hunger), catchup_hunger) and is_equal_approx(float(whole_catchup.hydration), catchup_hydration) and is_equal_approx(float(whole_catchup.stamina), catchup_stamina), "A 300-second catch-up must match sixty committed 5-second simulation chunks")
+
+	# Restoring a saved RNG state must reproduce the exact subsequent decision stream.
+	var source_rng := RandomNumberGenerator.new()
+	source_rng.seed = 270027
+	source_rng.randi()
+	source_rng.randi()
+	var saved_rng_state := source_rng.state
+	var expected_next_rng := source_rng.randi()
+	var restored_rng := RandomNumberGenerator.new()
+	restored_rng.state = saved_rng_state
+	assert(restored_rng.randi() == expected_next_rng, "Restored deterministic RNG state must produce the exact next decision value")
+
 	# Reference-rate matrix: stationary, walking, carrying, resting and sleeping.
 	var stationary = model_script.new()
 	var stationary_result: Dictionary = stationary.advance(10.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
