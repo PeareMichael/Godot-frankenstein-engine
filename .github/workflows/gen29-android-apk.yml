@@ -44,7 +44,7 @@ jobs:
           git cat-file -e "$VALIDATED_SHA^{commit}"
           git diff --quiet "$VALIDATED_SHA" HEAD -- project.godot export_presets.cfg scripts tests addons android assets
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VALIDATION_RUN_ID" > /tmp/gen29-validation-run.json
-          jq -e --arg sha "$VALIDATED_SHA" '.conclusion == "success" and .head_sha == $sha' /tmp/gen29-validation-run.json > /dev/null
+          jq -e --arg sha "$VALIDATED_SHA" --arg branch "feature/gen29-unified-cognition-learning" '.conclusion == "success" and .head_sha == $sha and .head_branch == $branch and .name == "Godot 4.8 validation"' /tmp/gen29-validation-run.json > /dev/null
           printf 'validated_source_sha=%s\nvalidation_run_id=%s\n' "$VALIDATED_SHA" "$VALIDATION_RUN_ID" | tee build-gate-verification.txt
 
       - name: Set up Java 17
@@ -119,7 +119,7 @@ jobs:
         run: |
           set -o pipefail
           /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen29_unified_decision_cycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen29-decision-cycle-preflight.log
-          grep -q "PASS: Gen29 unified decision trace, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen29-decision-cycle-preflight.log
+          grep -q "PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, canonical terminal learning, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen29-decision-cycle-preflight.log
 
       - name: Run exact-head application smoke preflight
         run: |
@@ -189,6 +189,7 @@ jobs:
             build/android/apk-size.txt
             build/android/apk-signature.txt
             build/android/source-commit.txt
+            build-gate-verification.txt
           if-no-files-found: error
           retention-days: 30
 
