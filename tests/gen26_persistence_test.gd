@@ -304,6 +304,47 @@ func _run() -> void:
 	assert(relaunched_manager.call("get_activity_label") == "Resuming world…", "Background resume must keep an honest resuming status")
 	assert(is_equal_approx(float(relaunched_manager.get("_catch_up_seconds_this_launch")), 250.0), "Background resume must not reset the per-launch catch-up CPU budget")
 
+	# Repeated long-run save/load replay: commit and restore every bounded
+	# five-second step, perturb live memory between restores, and compare the
+	# full authoritative survival state plus the next deterministic RNG draw.
+	frank.state = "idle"
+	frank.survival_status = "alive"
+	frank.hunger = 100.0
+	frank.hydration = 100.0
+	frank.energy = 100.0
+	frank.health = 100.0
+	frank._survival_model.set("health", 100.0)
+	var replay_model = survival_script.new()
+	replay_model.health = 100.0
+	var replay_hunger := 100.0
+	var replay_hydration := 100.0
+	var replay_energy := 100.0
+	var replay_rng := RandomNumberGenerator.new()
+	replay_rng.seed = 987654
+	frank._rng.state = replay_rng.state
+	for replay_index in range(20):
+		var replay_result: Dictionary = replay_model.advance(5.0, replay_hunger, replay_hydration, replay_energy, 0.0, false, false, false)
+		replay_hunger = float(replay_result.get("hunger", replay_hunger))
+		replay_hydration = float(replay_result.get("hydration", replay_hydration))
+		replay_energy = float(replay_result.get("stamina", replay_energy))
+		frank.hunger = replay_hunger
+		frank.hydration = replay_hydration
+		frank.energy = replay_energy
+		frank.health = replay_model.health
+		frank._survival_model.set("health", replay_model.health)
+		assert(frank._rng.randi() == replay_rng.randi(), "Repeated save/load replay must preserve the exact deterministic random stream before each commit")
+		assert(bool(manager.call("save_snapshot")), "Every long-run replay checkpoint must commit successfully")
+		var replay_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+		assert(not replay_snapshot.is_empty(), "Every repeated replay checkpoint must remain independently readable")
+		frank.hunger = -1.0
+		frank.hydration = -1.0
+		frank.energy = -1.0
+		frank.health = 1.0
+		frank._rng.seed = 1
+		manager.call("_apply_snapshot", replay_snapshot)
+		assert(is_equal_approx(frank.hunger, replay_hunger) and is_equal_approx(frank.hydration, replay_hydration) and is_equal_approx(frank.energy, replay_energy) and is_equal_approx(frank.health, replay_model.health), "Each save/load boundary must restore the exact long-run survival state")
+		assert(frank._rng.randi() == replay_rng.randi(), "Each save/load boundary must resume the exact next RNG decision")
+
 	# Offline health depletion is terminal even when hunger and hydration have
 	# not yet reached zero. The death state must be included in the same save.
 	frank.hunger = 8.0
