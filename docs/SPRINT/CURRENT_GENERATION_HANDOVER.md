@@ -76,3 +76,15 @@ Append a dated checkpoint to the Gen27 plan and update this handover after meani
 - Remaining documented limits: repeated long-run save/load replay is not exhaustive; survival recovery/pass-out grace boundary matrix is incomplete; the two-file Gen19 registry / Gen26 snapshot write sequence is not crash-atomic under a process kill between writes; physical-device acceptance remains separate.
 - PR #34 remains draft/open/unmerged. The exact-head Android debug APK has not yet been built for this code line. The next plan commit will trigger the final APK workflow with exact source SHA, debug certificate, both Android ABIs/native-library checks, embedded model digest and APK checksum verification.
 - No merge, production signing, release, publication, deployment or owner-device installation.
+
+
+## Gen27 schema-3 transaction checkpoint — 2027-01-02 02:20 UTC
+
+- Latest application-code/test head: `85381234550b97d6280e1da4add99f17a5a50578`. The state-map documentation was updated through `3fa4683152703baa8438617c7af60c4b0c35e75d`; no application code changed after the tested head.
+- Godot 4.8 validation passed on the application head: push run [53234784195](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234784195) and PR run [53234787665](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234787665). Documentation-updated head validation also passed: [53234966476](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53234966476).
+- Gen26 snapshot schema is now **3**. It is the authoritative shared commit for resident/player inventories and world-object state. Resource mutation saves the Gen26 snapshot before mirroring to the legacy Gen19 registry. A failed snapshot prevents the registry from advancing; a failed registry mirror is repaired from the schema-3 snapshot on reload.
+- Schema-1 and schema-2 migration tests verify a one-time merge of the legacy registry before promoting the schema-3 snapshot. The Gen20 integration test injects both failure directions and verifies the fresh main-scene reload restores the committed stock and repairs the registry.
+- Evidence score before the fresh APK: **79/100 (79%)**. Resource/inventory conservation is now 15/15; the breakdown and remaining coverage gaps are in the latest dated Gen27 plan checkpoint.
+- The earlier APK candidate built from commit `722b1` is superseded by the schema-3 transaction change and must not be treated as the current candidate.
+- Next action: trigger a new exact-head Gen27 Android debug APK from the final schema-3 code/docs head, then independently verify its source SHA, package metadata, debug signature, both ABIs/native libraries, embedded model digest and APK checksum.
+- PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
