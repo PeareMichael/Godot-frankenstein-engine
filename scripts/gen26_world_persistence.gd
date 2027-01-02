@@ -236,6 +236,11 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		var value: Variant = data.get(numeric_key)
 		if not (value is int or value is float) or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 100.0:
 			return false
+	var snapshot_health := float(data.get("health", 0.0))
+	if snapshot_status == "dead" and snapshot_health != 0.0:
+		return false
+	if snapshot_status != "dead" and snapshot_health <= 0.0:
+		return false
 	for dictionary_key in ["inventory", "cognition", "survival_model"]:
 		if not data.get(dictionary_key) is Dictionary:
 			return false
