@@ -409,7 +409,7 @@ func restore_state(data: Dictionary) -> void:
 		# the maximum supported cooldown; discard legacy tick-only deadlines.
 		var restore_ticks := Time.get_ticks_msec()
 		var restore_unix := Time.get_unix_time_from_system()
-		for action_key in failure_cooldowns:
+		for action_key in failure_cooldowns.keys():
 			var raw_cooldown: Variant = failure_cooldowns[action_key]
 			if not raw_cooldown is Dictionary:
 				failure_cooldowns.erase(action_key)
