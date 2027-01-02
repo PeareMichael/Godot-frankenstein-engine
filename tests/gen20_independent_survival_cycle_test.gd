@@ -135,6 +135,23 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
+	# The authoritative Gen26 snapshot is applied only after the delayed
+	# resident has been created and attach_resident() completes its deferred
+	# restore. Wait for that explicit persistence lifecycle before inspecting
+	# restored world-object state.
+	var reloaded_resident: Node = null
+	var reloaded_persistence: Node = null
+	for _frame in range(180):
+		reloaded_resident = reloaded_world.get_node_or_null("FirstAutonomousResident")
+		var persistence_nodes := reloaded_world.get_tree().get_nodes_in_group("gen26_world_persistence")
+		if not persistence_nodes.is_empty():
+			reloaded_persistence = persistence_nodes[0]
+		if reloaded_resident != null and reloaded_persistence != null and str(reloaded_persistence.get("last_diagnostic")) != "new_world":
+			break
+		await physics_frame
+	assert(reloaded_resident != null, "The reloaded resident must be created after navigation readiness")
+	assert(reloaded_persistence != null, "The reloaded Gen26 persistence manager must attach to the resident")
+	assert(str(reloaded_persistence.get("last_diagnostic")) != "new_world", "The authoritative Gen26 snapshot restore must complete before world-state assertions")
 	var reloaded_pond := reloaded_world.get_node("InlandPond")
 	var reloaded_fruit_tree := reloaded_world.get_node("FruitTree")
 	var reloaded_world_manager := reloaded_world.get_node("WorldStateManager")
