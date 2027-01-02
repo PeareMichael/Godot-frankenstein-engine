@@ -295,6 +295,9 @@ func _restored_action_requires_target(action_state: String) -> bool:
 	return action_state in ["seek_food", "collect_food", "approach_object", "collect_water", "approach_player", "carry_object"]
 
 func _capture_snapshot() -> Dictionary:
+	if resident.has_method("_sync_action_lifecycle"):
+		resident.call("_sync_action_lifecycle")
+	var canonical_action: Dictionary = resident.get("_action_record").duplicate(true) if resident.get("_action_record") is Dictionary else {}
 	var cognition: Variant = resident.get("_cognitive_core")
 	var survival: Variant = resident.get("_survival_model")
 	var resources: Variant = resident.get("_resources")
@@ -312,8 +315,9 @@ func _capture_snapshot() -> Dictionary:
 		"position": resident.global_position,
 		"rotation": resident.global_rotation,
 		"state": str(resident.get("state")),
-		"activity_record": {
+		"activity_record": canonical_action if not canonical_action.is_empty() else {
 			"action_id": str(resident.get("state")),
+			"goal": str(resident.get("state")),
 			"target_name": str(resident.get("target").name) if is_instance_valid(resident.get("target")) else "",
 			"target_id": _stable_target_id(resident.get("target")),
 			"status": "active" if str(resident.get("state")) not in ["idle", "dead", "unconscious"] else str(resident.get("state")),
@@ -376,6 +380,8 @@ func _apply_snapshot(data: Dictionary) -> void:
 	for pair in [["explore_clock", "_explore_clock"], ["sleep_clock", "_sleep_clock"], ["eat_clock", "_eat_clock"], ["survival_action_clock", "_survival_action_clock"], ["passout_clock", "_passout_clock"], ["passout_grace_clock", "_passout_grace_clock"]]:
 		resident.set(pair[1], float(data.get(pair[0], 0.0)))
 	var activity_record: Dictionary = data.get("activity_record", {})
+	if resident.get("_action_record") is Dictionary:
+		resident.set("_action_record", activity_record.duplicate(true))
 	var target_name := str(activity_record.get("target_name", data.get("target_name", "")))
 	resident.set("target", null)
 	resident.set("_last_action_cancel_reason", "")
