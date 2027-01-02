@@ -1,0 +1,56 @@
+extends SceneTree
+## Gen29 unified decision-cycle, bounded retrieval and exactly-once learning tests.
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var script = load("res://scripts/frank_cognitive_core.gd")
+	assert(script != null, "Cognitive core must load")
+	var brain = script.new()
+	brain.observe_fact("observation:pond", {"kind": "freshwater", "topic": "pond", "explanation": "Fresh water is available at the pond."}, "observed", 0.95)
+	brain.teach_fact("survival_rule", "Drink fresh water to restore hydration.")
+	brain.remember_working_item("pond_target", "freshwater pond nearby", 0.8)
+	var retrieved: Array = brain.retrieve_relevant_evidence("freshwater pond", 99)
+	assert(retrieved.size() <= 6, "Retrieval must enforce the global six-result ceiling")
+	assert(not retrieved.is_empty(), "Relevant observed evidence must be retrievable")
+	assert(str(retrieved[0].get("source", "")) == "observed", "Observation provenance must survive retrieval")
+
+	var cycle_id: String = brain.begin_decision_cycle({"hunger": 30.0, "hydration": 40.0, "stamina": 70.0}, "freshwater pond")
+	var selected: Dictionary = brain.select_action([
+		{"action": "seek_water", "score": 10.0, "feasibility": 1.0},
+		{"action": "seek_food", "score": 10.0, "feasibility": 1.0}
+	])
+	assert(not selected.is_empty(), "A supported candidate should be selected")
+	brain.update_decision_cycle(cycle_id, {"selected_action": str(selected.get("action", "")), "candidates": [{"action": "seek_food"}, {"action": "seek_water"}]})
+	var trace: Dictionary = brain.decision_cycles.back()
+	assert(str(trace.get("cycle_id", "")) == cycle_id and not str(trace.get("selected_action", "")).is_empty(), "Decision trace must retain stable identity and selection")
+
+	var failure := {"action_id": "frank:100", "goal": "seek_water", "result": "failure", "outcome_reason": "target unavailable"}
+	assert(brain.record_terminal_outcome(failure), "A canonical failure should be learned once")
+	assert(not brain.record_terminal_outcome(failure), "Replayed terminal action must not be learned twice")
+	assert(int(brain.action_outcomes["seek_water"]["failure"]) == 1, "Duplicate failure replay must not increment counts")
+
+	var unverified_success := {"action_id": "frank:101", "goal": "seek_water", "result": "success", "outcome_reason": "claimed success"}
+	assert(not brain.record_terminal_outcome(unverified_success, false), "Unverified success must never become learning")
+	assert(brain.record_terminal_outcome(unverified_success, true), "Resident-verified success should be learned")
+	assert(not brain.record_terminal_outcome(unverified_success, true), "Verified success replay must remain idempotent")
+	assert(int(brain.action_outcomes["seek_water"]["success"]) == 1, "Only one verified success should be counted")
+
+	var cancelled := {"action_id": "frank:102", "goal": "seek_food", "result": "cancelled", "outcome_reason": "user cancelled"}
+	assert(brain.record_terminal_outcome(cancelled), "Cancellation should be recorded as inconclusive")
+	assert(int(brain.action_outcomes["seek_food"]["inconclusive"]) == 1, "Cancellation must not count as failure or success")
+
+	var saved: Dictionary = brain.save_state()
+	assert(int(saved.get("cognition_schema_version", 0)) == 2, "New cognition state must carry a schema version")
+	var restored = script.new()
+	restored.restore_state(saved)
+	assert(restored.decision_cycles.size() == 1, "Decision trace must survive save and restore")
+	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
+	assert(int(restored.action_outcomes["seek_water"]["failure"]) == 1, "Restored replay must not double count")
+
+	var legacy = script.new()
+	legacy.restore_state({"knowledge": {"legacy": {"topic": "legacy", "source": "observed"}}, "experiences": [], "action_outcomes": {}})
+	assert(legacy.knowledge.has("legacy") and legacy.decision_cycles.is_empty(), "Legacy cognition snapshots must restore with safe Gen29 defaults")
+	print("PASS: Gen29 unified decision trace, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility")
+	quit()
