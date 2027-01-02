@@ -21,3 +21,7 @@ This directory is the entry point for continuing the Godot Frankenstein Engine c
 - Record owner decisions and date them; update the operating context only when the rule genuinely changes.
 - Link evidence to exact commits and workflow runs. A workflow result on another commit is not evidence for the current head.
 - Keep detailed implementation plans in generation-specific files; this index should remain short and navigable.
+
+## Standard sprint controls
+
+The exact labels, meanings and display rules for **Smart Development**, **Start Sprint**, **Smart Continue**, **Approve All Remaining Work**, **Continue Sprint**, and **Possible Future Problems & Fixes** are defined in the [Canonical Operating Context](FRANKENSTEIN_ENGINE_OPERATING_CONTEXT.md#8a-standard-sprint-control-presentation). Use that contract consistently in every generation.
