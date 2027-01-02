@@ -301,3 +301,14 @@ These are recorded as remaining Gen28 acceptance work, not silently deferred or 
 - This checkpoint-only commit carries the marker to trigger a fresh debug APK build from the current source tree. Re-run exact-head validation on the resulting commit and independently verify the APK artifact's source SHA, package/version, ABIs, signature, model digest and checksum.
 - The deep-review gaps remain open: canonical runtime action record/lifecycle, complete per-action success/failure/interruption matrix, full HUD lifecycle integration, and representative production-world obstacle routing. A successful APK is a required validation artifact, not Gen28 acceptance closure.
 - PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+
+## Canonical runtime action lifecycle — Smart Continue 2027-01-02
+
+- Added a live resident-owned canonical action record with unique actor-scoped action IDs, goal family, current phase, active/terminal status, result state, start timestamps, elapsed time, timeout budget, retry budget/count, stable target identity/name, precondition snapshot and cancellation reason.
+- Runtime lifecycle synchronises at the simulation boundary and is exposed through `get_action_record()`; snapshots now persist the canonical record rather than synthesising one solely from the resident state string. Restore retains the action ID/phase and sequence counter, while the existing target-identity and action-specific availability gate remains fail-closed.
+- The portrait HUD now displays action phase, target, result and cancellation context separately from the activity heading. Persistence and HUD regression tests were extended to assert canonical record round-trip and visible lifecycle detail.
+- Fresh Godot 4.8 exact-head validation is required for the new application/test commits. The APK workflow is path-filtered and requires the `[build-gen28-apk]` push marker (or workflow_dispatch); this checkpoint-only commit carries the marker to build a debug APK from the latest source head. Independently verify the uploaded artifact and embedded source SHA before calling it current.
+- Remaining action-result semantics still require explicit per-action outcome instrumentation and a complete supported-action success/failure/interruption matrix; do not equate an automatically observed transition to idle with proven success. Production-world obstacle routing also remains an open acceptance item.
+- PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
