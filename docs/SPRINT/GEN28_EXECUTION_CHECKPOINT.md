@@ -291,3 +291,13 @@ These are recorded as remaining Gen28 acceptance work, not silently deferred or 
 - Non-blocking export diagnostics: Godot logged `ERROR: No project icon specified` and `ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit"`, but also reported `Build complete.`; the resulting APK passed signature, metadata, model, ABI, checksum and upload verification. `WARNING: Scan thread aborted...` and one ObjectDB leak were also logged at shutdown. These do not invalidate the artifact; missing project icon and shutdown diagnostics remain cleanup items.
 - CI action deprecation warnings were emitted for setup-java v4 and Node.js 20-based actions. They do not affect this build's verification result and can be addressed in a later workflow-maintenance pass.
 - Artifact is a validation/debug deliverable only. No owner-device installation, production signing, release, publication, deployment or PR merge occurred. The deep-review acceptance gaps above remain open; Gen28 is not declared complete.
+
+
+## Smart Continue — exact-head validation 2027-01-02
+
+- Godot 4.8 validation run 1316 (`53255527993`) completed successfully on application commit `43200621bc38f2b080b694b4ab4b4c199ae5a926`: all 27/27 jobs/steps passed.
+- This includes Gen28 native obstacle traversal, local steering fallback and blocked-corridor safety, action-specific restored-target revalidation, separate-process persistence, and all inherited Gen16–Gen27 checks.
+- The dedicated APK workflow run 79 (`53255526549`) was created for the same commit but its build job was skipped because the push commit message did not contain the required `[build-gen28-apk]` marker. This is a trigger-condition outcome, not an APK build failure.
+- This checkpoint-only commit carries the marker to trigger a fresh debug APK build from the current source tree. Re-run exact-head validation on the resulting commit and independently verify the APK artifact's source SHA, package/version, ABIs, signature, model digest and checksum.
+- The deep-review gaps remain open: canonical runtime action record/lifecycle, complete per-action success/failure/interruption matrix, full HUD lifecycle integration, and representative production-world obstacle routing. A successful APK is a required validation artifact, not Gen28 acceptance closure.
+- PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
