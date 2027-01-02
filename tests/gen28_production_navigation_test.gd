@@ -17,7 +17,22 @@ func _run() -> void:
 		if region != null and NavigationServer3D.map_get_iteration_id(region.get_navigation_map()) > 0:
 			break
 	assert(region != null, "Production world must publish its native navigation region")
+	# A positive map iteration can precede publication of the populated region.
+	# Match the production startup gate: wait for region iteration and ownership
+	# of a known walkable point before issuing any obstacle-path queries.
 	var map := region.get_navigation_map()
+	var map_ready := false
+	for _frame in range(120):
+		await physics_frame
+		if NavigationServer3D.region_get_iteration_id(region.get_rid()) <= 0:
+			continue
+		var centre := Vector3.ZERO
+		centre.y = float(world.call("_terrain_height", Vector2.ZERO)) + 0.1
+		var centre_owner := NavigationServer3D.map_get_closest_point_owner(map, centre)
+		if centre_owner == region.get_rid():
+			map_ready = true
+			break
+	assert(map_ready, "Production navigation region must be synchronised and own the walkable test point before path queries")
 	var obstacles := get_nodes_in_group("gen28_navigation_obstacle_group")
 	assert(not obstacles.is_empty(), "Production scene must register real collision geometry as navigation obstacles")
 	var validated := false
