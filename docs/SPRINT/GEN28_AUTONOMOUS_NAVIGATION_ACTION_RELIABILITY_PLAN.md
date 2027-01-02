@@ -197,3 +197,6 @@ Gen28 is complete only when:
 8. A fresh exact-final-head Android APK is independently verified and accessible.
 
 The PR remains draft and unmerged. The sprint is active under the execution checkpoint. No protected action is authorised.
+
+
+Execution note (2027-01-02): The current validation and APK workflows must run against the final sprint head; no acceptance points are awarded from code inspection alone.
