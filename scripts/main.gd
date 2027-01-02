@@ -83,6 +83,8 @@ func _ready() -> void:
 	_build_surface_life()
 	_build_gen23_ground_cover()
 	_build_pond()
+	await _build_navigation_region()
+	_build_pond()
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
@@ -793,3 +795,33 @@ func _print_island_diagnostics(player: CharacterBody3D) -> void:
 		var ground_cover := get_node_or_null("Gen23GraphicsFoundation/Gen23BatchedGroundCover") as MultiMeshInstance3D
 		var ground_cover_instances := ground_cover.multimesh.visible_instance_count if ground_cover != null and ground_cover.multimesh != null else 0
 		print("GEN23 GRAPHICS: renderer=gl_compatibility scene_nodes=%d decorative_tree_nodes=%d batched_ground_cover_instances=%d" % [get_tree().get_node_count(), get_tree().get_nodes_in_group("decorative_tree").size(), ground_cover_instances])
+
+
+func _build_navigation_region() -> void:
+	# Bake once from the island's existing static collision geometry. Runtime
+	# movement remains owned by CharacterBody3D; the navmesh only supplies routes.
+	var region := NavigationRegion3D.new()
+	region.name = "Gen28WorldNavigation"
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.agent_height = 1.8
+	navigation_mesh.agent_radius = 0.38
+	navigation_mesh.agent_max_climb = 0.35
+	navigation_mesh.agent_max_slope = 42.0
+	navigation_mesh.cell_size = 0.5
+	navigation_mesh.cell_height = 0.25
+	navigation_mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
+	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	navigation_mesh.geometry_collision_mask = 1
+	region.navigation_mesh = navigation_mesh
+	region.add_to_group("gen28_navigation_region")
+	add_child(region)
+	# Synchronous one-time bake keeps the first autonomous goal from racing
+	# unfinished navigation data. This cost must remain bounded and measured.
+	region.bake_navigation_mesh(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	print("GEN28 NAVIGATION: bake_complete polygons=%d map_iteration=%d" % [
+		navigation_mesh.get_polygon_count(),
+		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
+	])
