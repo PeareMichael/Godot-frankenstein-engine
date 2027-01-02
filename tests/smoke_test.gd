@@ -159,6 +159,7 @@ func _run() -> void:
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.
 	var player_test_position := player.global_position
 	player.global_position = fruit_tree.global_position + Vector3(0.0, 0.0, 1.5)
+	print("GEN27 DEBUG fruit distance=%.3f stock=%d fruit_count=%d can_add=%s player_group=%s" % [player.global_position.distance_to(fruit_tree.global_position), int(fruit_tree.get("fruit_stock")), int(resources.call("get_count", "fruit")), str(resources.call("can_add", "fruit", 1)), str(player.is_in_group("player"))])
 	assert(fruit_tree.call("interact", player), "Player must collect fruit through the shared interaction contract when within reach")
 	assert(resources.call("get_count", "fruit") == 2, "Fruit collection must update actor inventory")
 	assert(fruit_tree.find_children("VisibleFruit_*", "MeshInstance3D", true, false).filter(func(item): return item.visible).size() == 4, "Collecting fruit must visibly deplete one fruit mesh")
