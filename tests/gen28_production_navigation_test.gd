@@ -37,9 +37,10 @@ func _run() -> void:
 				radius = (collision.shape as CylinderShape3D).radius
 			if radius <= 0.2:
 				continue
-			for direction in [Vector3.RIGHT, Vector3.FORWARD]:
-				var start := collision.global_position - direction * 4.0
-				var finish := collision.global_position + direction * 4.0
+			var directions: Array[Vector3] = [Vector3.RIGHT, Vector3.FORWARD]
+			for direction in directions:
+				var start: Vector3 = collision.global_position - direction * 4.0
+				var finish: Vector3 = collision.global_position + direction * 4.0
 				var snapped_start := NavigationServer3D.map_get_closest_point(map, start)
 				var snapped_finish := NavigationServer3D.map_get_closest_point(map, finish)
 				if snapped_start.distance_to(start) > 1.25 or snapped_finish.distance_to(finish) > 1.25:
