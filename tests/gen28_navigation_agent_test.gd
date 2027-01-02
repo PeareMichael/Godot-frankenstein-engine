@@ -91,6 +91,8 @@ func _run() -> void:
 	# Wait for the actual region/map iteration rather than assuming two frames are enough.
 	var map := region.get_navigation_map()
 	for _frame in range(120):
+		# Refresh the RID as the region is registered with its World3D.
+		map = region.get_navigation_map()
 		if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0:
 			break
 		await physics_frame
