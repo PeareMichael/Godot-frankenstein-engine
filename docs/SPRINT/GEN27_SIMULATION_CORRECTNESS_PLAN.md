@@ -89,3 +89,17 @@ Gen26's five owner-device acceptance points remain outstanding until the owner i
 ## Sprint operating rule
 
 The 70-minute window is an engineering timebox, not permission to waive critical criteria. Report weighted evidence, current blockers and exact tested commit. If any critical area remains unverified, retain the unfinished status and deliver only a clearly labelled candidate APK if the build itself passes.
+
+
+## Live continuation checkpoint — 2027-01-02 00:46 UTC
+
+- Current application/code head before this documentation checkpoint: `b6f90bc0ec7c50c0e13ff9a7b512bdfa8139e0cb`.
+- Initial defect corrected: critical health loss now starts at the exact time hunger or hydration crosses the critical threshold, rather than applying the critical rate retroactively to the whole frame.
+- Survival advancement now treats non-finite elapsed deltas as zero time. Negative deltas already produced no progression and are covered by regression tests.
+- Gen27 tests compare one 60-second interval with sixty 1-second intervals, verify critical-at-start behavior, and cover negative, NaN and positive/negative infinite deltas.
+- Updated the inherited smoke-test package assertions to expect Gen27 version `0.27.0`, version code `28`, and the Gen27 APK filename; this was required because the previous Gen26-specific assertions caused the first Gen27 validation run to fail before reaching the Gen27 test.
+- Full Godot 4.8 validation passed on exact code head `b6f90bc0ec7c50c0e13ff9a7b512bdfa8139e0cb`: workflow [53224826264](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53224826264). All inherited Gen16–Gen26 checks, Gen27 simulation test, separate-process Gen26 persistence checks and Gen23 graphics regression passed.
+- Evidence score at this checkpoint: 19/100 (19%). Regression workflow 10/10; initial deterministic/partition test 4/20; survival threshold and invalid-delta correctness 5/20. State-map, action/resource transaction audits and fresh exact-head APK remain unverified. This is an early sprint checkpoint, not closeout.
+- Next: continue correctness coverage beyond the survival model, then build and verify a fresh Gen27 APK from the final application-code head. Physical-device testing remains separate.
+- Gen26's five owner-device acceptance points remain open and are not counted toward Gen27.
+- PR #34 remains draft/open/unmerged. No release, production signing, publication, deployment or owner-device installation.
