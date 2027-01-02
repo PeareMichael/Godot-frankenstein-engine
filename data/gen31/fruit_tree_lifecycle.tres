@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Gen31LifecycleDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gen31_lifecycle_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stable_type_id = "fruit_tree"
+maximum_stock = 5
+regrowth_interval_seconds = 45.0
