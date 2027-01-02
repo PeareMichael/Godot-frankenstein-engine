@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://frankenstein_world_gen19.cfg"
 const SCHEMA_VERSION := 2
 var _object_states: Dictionary = {}
-var _registry_write_error_override: Error = OK
+var _registry_write_error_override := OK
 
 func _ready() -> void:
 	add_to_group("world_state_manager")
