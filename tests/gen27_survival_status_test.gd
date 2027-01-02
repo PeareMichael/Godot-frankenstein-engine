@@ -80,6 +80,10 @@ func _run() -> void:
 	retry_resident.set("_travel_stuck_clock", 0.0)
 	retry_resident.call("_update_travel_watchdog", 2.0)
 	retry_resident.call("_update_travel_watchdog", 2.0)
+	assert(str(retry_resident.get("state")) == "seek_food" and int(retry_resident.get("_travel_recovery_attempts")) == 1, "The first stuck interval must preserve the food action for one bounded replan")
+	# The bounded replan needs its own complete four-second observation window.
+	retry_resident.call("_update_travel_watchdog", 2.0)
+	retry_resident.call("_update_travel_watchdog", 2.0)
 	assert(str(retry_resident.get("state")) == "idle" and retry_resident.get("target") == null and is_equal_approx(float(retry_resident.get("_food_retry_clock")), 8.0), "A stale unreachable food target must trigger bounded replan and retry")
 	assert(int(retry_inventory.call("get_count", "fruit")) == 0, "A stale food target must not fabricate a gathered resource")
 
