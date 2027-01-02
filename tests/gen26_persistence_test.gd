@@ -126,8 +126,13 @@ func _run() -> void:
 	assert(saved_action.get("action_id") == "seek_water" and saved_action.get("target_name") == "Gen28ResumeTarget" and saved_action.get("status") == "active", "Snapshot must preserve the active action phase and target")
 	frank.state = "idle"
 	frank.target = null
+	frank._navigation_goal_active = true
+	frank._navigation_goal_target_id = resume_target.get_instance_id()
+	frank._navigation_direction = Vector3.FORWARD
+	frank.velocity = Vector3(1.0, 0.0, 0.0)
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
+	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Resumed actions must discard stale navigation goals and velocity before replanning")
 	resume_target.stable_resource_id = "gen28_target_b"
 	frank.state = "idle"
 	frank.target = null
