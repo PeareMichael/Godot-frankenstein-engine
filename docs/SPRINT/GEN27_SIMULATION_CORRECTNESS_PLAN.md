@@ -147,3 +147,31 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Evidence score: **45/100 (45%)**. Survival correctness increases to 12/20 based on terminal-health handling, no-resurrection behaviour and coherent alive/unconscious/dead snapshot validation. Other categories remain unchanged pending additional evidence. The state-map acceptance category and exact-head APK verification remain open.
 - The packaging run currently available was started from older head `6056abf39ffa0ba109514e2a0e6601f1aa9f38cb`; it cannot count as exact-head delivery for this newer application-code head. A fresh APK must be built and independently verified against the final code head after deep review.
 - PR #34 remains draft/open/unmerged. No production signing, release, publication, deployment, merge or owner-device installation.
+
+
+## Deep-review checkpoint and exact-head APK gate — 2027-01-02
+
+- Reviewed PR #34's complete Gen27 change set through application/documentation head `d6c2c5738cef38d1b8fc6d6e87b4ca15de143d25` (17 commits ahead of the previous evidence checkpoint; 13 changed files in the cumulative comparison).
+- Godot 4.8 validation passed on that exact head: workflow [53231221815](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53231221815). The paired PR validation run [53231226296](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53231226296) also passed. All 24 steps passed, including main-scene smoke, inherited Gen16–Gen26 checks, Gen27 survival reference-rate/partition/invalid-delta checks, resource transaction conservation, terminal survival state, Gen26 persistence/restart and Gen23 graphics regression.
+- Completed the authoritative state map and invariant-to-evidence ledger in `docs/SPRINT/GEN27_AUTHORITATIVE_STATE_MAP.md`. It now records ownership, mutation boundaries, persistence/restoration, snapshot fields, transient state and explicit residual boundaries.
+- Added evidence for bounded 5-second chunk equivalence, pending-debt checkpoint/restart behaviour, deterministic RNG continuation after save/restore, the full stationary/walking/carrying/resting/sleeping rate matrix, terminal offline death checkpointing, coherent survival-state validation and deterministic fallback when LiteRT-LM inference is unsupported on an ABI.
+- Deep-review checklist:
+  - [x] Confirmed the active PR remains draft/open/unmerged and the base branch/SHA remain unchanged.
+  - [x] Reviewed the complete cumulative file list and latest code changes; scope remains Gen27 correctness, Gen26 persistence integrity and required Android ABI fallback/packaging verification.
+  - [x] Confirmed temporary Gen19 smoke-test diagnostics were removed; no diagnostic-only code is being retained as a substitute for regression coverage.
+  - [x] Reviewed Gen26 snapshot promotion/recovery and offline catch-up terminal-state ordering; death is committed in the same checkpoint and contradictory health/status snapshots are rejected.
+  - [x] Reviewed resource transaction ordering and interrupted cooking behaviour; failed operations preserve both inventory and world stock, and raw fish remains owned until cooked output commits.
+  - [x] Reviewed Android ABI handling: unsupported LiteRT-LM inference is gated before provider use and the deterministic language fallback remains available; automated test covers unsupported and supported provider states.
+  - [x] Reviewed the APK verification gate for exact source SHA, versionCode/versionName, debug certificate, both Android ABIs/native libraries, embedded model SHA-256, APK SHA-256 and artifact upload.
+  - [x] Full Godot 4.8 validation passed on the reviewed head; no outstanding critical code defect was identified in this review.
+- Evidence score: **69/100 (69%)**:
+  - Authoritative state map and invariant evidence: **10/10** — state ownership/persistence ledger complete and linked to focused regression evidence.
+  - Deterministic advancement: **14/20** — 60-second versus sixty 1-second partitioning, 10-second versus two 5-second chunks, offline debt/restart and saved RNG continuation are covered; exhaustive 300-second catch-up equivalence and repeated long-run save/load replay remain open.
+  - Survival correctness: **16/20** — rate reference matrix, exact critical-threshold integration, invalid deltas, terminal death/no-resurrection, offline death checkpoint and coherent alive/unconscious/dead snapshots pass; recovery and grace-period boundary matrix remains open.
+  - Action preconditions/outcomes/retry: **7/15** — reach enforcement and key mutation paths are covered; comprehensive stale-target and retry/replan outcome coverage remains open.
+  - Resource/inventory conservation: **12/15** — capacity, malformed counts, harvest/collection/fishing/cooking/material transformation and interrupted-cooking conservation are covered; broader cross-system save/reload transaction matrix remains open.
+  - Inherited regressions/Godot 4.8 validation: **10/10** — all 24 validation steps passed on exact reviewed head.
+  - Fresh exact-head Android APK: **0/10** — packaging and independent artifact verification are now authorised to start but are not yet complete.
+- The APK workflow must run from the exact reviewed source commit and independently verify the debug certificate, version 0.27.0/code 28, arm64-v8a and armeabi-v7a native libraries, embedded model digest, source SHA and APK checksum. A skipped, cancelled, stale-head or partial run earns no APK points.
+- Sprint remains **incomplete** until the exact-head APK artifact is successfully built and verified. Critical deterministic and survival residuals remain documented; do not inflate the score or claim full correctness beyond tested cases.
+- Owner-device acceptance remains separate and is not authorised. PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
