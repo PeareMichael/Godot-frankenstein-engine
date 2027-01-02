@@ -1,5 +1,5 @@
 # Gen 31 — Expandable Scientific World Foundation
-**Duration:** 60-minute focused sprint.
+**Duration:** 70-minute focused sprint.
 
 ## Objective
 Create a small data-driven environmental simulation seam that can grow into a scientific world without replacing the deterministic island or breaking persistence/performance budgets.
