@@ -10,8 +10,37 @@ func _run() -> void:
 	var world := main_scene.instantiate()
 	root.add_child(world)
 	await process_frame
-	for _frame in range(6):
+
+	# Gen30: the live scene must expose bounded, read-only runtime telemetry.
+	var gen30_telemetry := world.get_node_or_null("Gen30RuntimeTelemetry")
+	assert(gen30_telemetry != null, "Main world must attach Gen30 runtime telemetry")
+	var telemetry_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
+	for metric in ["fps", "frame_time_p50_ms", "frame_time_p95_ms", "frame_time_p99_ms", "process_time_ms", "physics_time_ms", "navigation_time_ms", "static_memory_bytes", "video_memory_bytes", "object_count", "node_count", "resource_count", "draw_calls", "render_objects", "render_primitives", "world_ready_ms"]:
+		assert(telemetry_snapshot.has(metric), "Gen30 telemetry must expose %s" % metric)
+	for _sample in range(350):
+		gen30_telemetry.call("_process", 0.016)
+	assert(int(gen30_telemetry.call("get_frame_sample_count")) == 300, "Gen30 frame history must remain bounded to 300 samples")
+	var bounded_snapshot: Dictionary = gen30_telemetry.call("capture_snapshot")
+	assert(float(bounded_snapshot.get("frame_time_p95_ms", 0.0)) >= 15.0, "Gen30 frame-time percentile must reflect deterministic synthetic samples")
+	var gen26_persistence: Node = null
+	var persistence_metrics: Dictionary = {}
+	# World navigation is built asynchronously before persistence attaches, and
+	# its first checkpoint is deferred once the resident is registered. Wait for
+	# that real readiness condition instead of assuming six physics ticks are enough.
+	for _frame in range(600):
+		gen26_persistence = world.get_node_or_null("Gen26WorldPersistence")
+		if gen26_persistence != null:
+			persistence_metrics = gen26_persistence.call("get_runtime_metrics")
+			if int(persistence_metrics.get("save_successes", 0)) >= 1:
+				break
+		await process_frame
 		await physics_frame
+	assert(gen26_persistence != null, "Gen26 persistence must attach after navigation becomes ready")
+	persistence_metrics = gen26_persistence.call("get_runtime_metrics")
+	for metric in ["save_attempts", "save_successes", "save_failures", "last_save_duration_ms", "last_save_size_bytes", "catch_up_chunks_processed", "pending_catch_up_seconds"]:
+		assert(persistence_metrics.has(metric), "Gen30 persistence telemetry must expose %s" % metric)
+	assert(int(persistence_metrics.get("save_successes", 0)) >= 1, "Initial world checkpoint must be measured as a successful save")
+	assert(int(persistence_metrics.get("last_save_size_bytes", 0)) > 0, "Successful world checkpoint must report its file size")
 
 	var island := world.get_node_or_null("IslandTerrain") as StaticBody3D
 	assert(island != null and island.is_in_group("island"), "Island terrain must exist")
@@ -155,9 +184,9 @@ func _run() -> void:
 	assert((resident.get_node("SpeechBubble") as Label3D).visible, "Frank's reply must appear in his world speech bubble")
 	assert(FileAccess.file_exists("user://frankenstein_memory_gen19.cfg"), "Frank's Gen19 episodic memory must persist to local storage")
 	var export_config := FileAccess.get_file_as_string("res://export_presets.cfg")
-	assert(export_config.contains("version/code=30") and export_config.contains("version/name=\"0.29.0\""), "Gen 29 Android package metadata must match the new installable build")
-	assert(export_config.contains("export_path=\"build/android/Gen29-Godot-Frankenstein-Engine.apk\""), "Gen 29 export path must use the current generation artifact name")
-	assert(export_config.contains("keystore/debug=\"res://.github/keys/gen29-debug.keystore\""), "Gen 29 export must use the temporary debug keystore created by its APK workflow")
+	assert(export_config.contains("version/code=31") and export_config.contains("version/name=\"0.30.0\""), "Gen 30 Android package metadata must match the new installable build")
+	assert(export_config.contains("export_path=\"build/android/Gen30-Godot-Frankenstein-Engine.apk\""), "Gen 30 export path must use the current generation artifact name")
+	assert(export_config.contains("keystore/debug=\"res://.github/keys/gen30-debug.keystore\""), "Gen 30 export must use the temporary debug keystore created by its APK workflow")
 	assert(export_config.contains("architectures/armeabi-v7a=true") and export_config.contains("architectures/arm64-v8a=true"), "Both configured Android ARM ABIs must be preserved")
 	# The Gen27 interaction boundary now enforces physical reach. Position the test actor
 	# beside the fruit tree so this legacy gameplay regression exercises a valid interaction.

@@ -25,6 +25,13 @@ var _migration_pending := false
 var _promotion_error_override := OK
 var _promotion_error_injected := false
 var last_diagnostic := "new_world"
+var _save_attempts := 0
+var _save_successes := 0
+var _save_failures := 0
+var _last_save_duration_ms := 0.0
+var _last_save_size_bytes := 0
+var _catch_up_chunks_processed := 0
+var _catch_up_simulated_seconds := 0.0
 
 func attach_resident(actor: Node) -> void:
 	resident = actor
@@ -130,6 +137,8 @@ func _advance_one_chunk() -> void:
 		last_diagnostic = "catch_up_checkpoint_failed"
 		push_error("GEN26: catch-up stopped because its checkpoint could not be committed.")
 		return
+	_catch_up_chunks_processed += 1
+	_catch_up_simulated_seconds += step
 	if _pending_catch_up_seconds <= 0.5:
 		_complete_catch_up()
 	elif _catch_up_seconds_this_launch >= MAX_CATCH_UP_SECONDS_PER_LAUNCH:
@@ -160,6 +169,21 @@ func _finish_catch_up_budget() -> void:
 	save_snapshot()
 
 func save_snapshot() -> bool:
+	var started_usec := Time.get_ticks_usec()
+	_save_attempts += 1
+	var succeeded := _save_snapshot_impl()
+	_last_save_duration_ms = float(Time.get_ticks_usec() - started_usec) / 1000.0
+	if succeeded:
+		_save_successes += 1
+		var saved_file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if saved_file != null:
+			_last_save_size_bytes = saved_file.get_length()
+			saved_file.close()
+	else:
+		_save_failures += 1
+	return succeeded
+
+func _save_snapshot_impl() -> bool:
 	if not is_instance_valid(resident) or _recovery_blocked:
 		return false
 	if _catching_up:
@@ -548,6 +572,21 @@ func _load_valid_snapshot() -> Dictionary:
 			return data
 	_recovery_blocked = FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_PATH)
 	return {}
+
+func get_runtime_metrics() -> Dictionary:
+	return {
+		"save_attempts": _save_attempts,
+		"save_successes": _save_successes,
+		"save_failures": _save_failures,
+		"last_save_duration_ms": snappedf(_last_save_duration_ms, 0.01),
+		"last_save_size_bytes": _last_save_size_bytes,
+		"catch_up_chunks_processed": _catch_up_chunks_processed,
+		"catch_up_simulated_seconds": snappedf(_catch_up_simulated_seconds, 0.01),
+		"pending_catch_up_seconds": snappedf(_pending_catch_up_seconds, 0.01),
+		"catch_up_seconds_this_launch": snappedf(_catch_up_seconds_this_launch, 0.01),
+		"catching_up": _catching_up,
+		"recovery_blocked": _recovery_blocked
+	}
 
 func get_activity_label() -> String:
 	if _catching_up:
