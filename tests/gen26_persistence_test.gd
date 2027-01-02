@@ -91,11 +91,17 @@ func _run() -> void:
 	var single_step: Dictionary = single_step_model.call("advance", 10.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
 	var chunked_first: Dictionary = chunked_model.call("advance", 5.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
 	var chunked_second: Dictionary = chunked_model.call("advance", 5.0, float(chunked_first["hunger"]), float(chunked_first["hydration"]), float(chunked_first["stamina"]), 0.0, false, false, false)
-	assert(is_equal_approx(float(single_step["hunger"]), float(chunked_second["hunger"])) and is_equal_approx(float(single_step["hydration"]), float(chunked_second["hydration"])), "Passive survival catch-up must be equivalent across bounded deterministic chunks")
+	assert(is_equal_approx(float(single_step["hunger"]), float(chunked_second["hunger"])) and is_equal_approx(float(single_step["hydration"]), float(chunked_second["hydration"])) and is_equal_approx(float(single_step["health"]), float(chunked_second["health"])), "Passive survival catch-up must be equivalent across bounded deterministic chunks")
 	assert(not bool(manager.call("_is_valid_snapshot", {"actor_id": "incomplete"})), "Incomplete snapshots must fail schema validation")
 	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 200.0, 100.0)), 100.0), "Offline elapsed time must use the saved UTC timestamp")
 	assert(is_equal_approx(float(manager.call("_safe_elapsed_seconds", 100.0, 200.0)), -1.0), "Clock rollback must be detected without negative progression")
 	frank._survival_model = load("res://scripts/survival_capability_model.gd").new()
+	frank._rng = RandomNumberGenerator.new()
+	frank._rng.seed = 270027
+	frank._rng.randi()
+	var expected_rng := RandomNumberGenerator.new()
+	expected_rng.state = frank._rng.state
+	var expected_rng_next := expected_rng.randi()
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
@@ -134,11 +140,13 @@ func _run() -> void:
 	assert(is_equal_approx(float(primary_after_interruption.get("hunger", 0.0)), 18.0), "An interrupted temporary write must never replace the previous valid primary snapshot")
 	frank.hunger = 1.0
 	frank.state = "sleep"
+	frank._rng.seed = 9876 # Prove snapshot restoration replaces a divergent live RNG stream.
 	var restored: Dictionary = manager.call("_load_valid_snapshot")
 	world_registry._object_states = {"pond": {"fresh_water_stock": 9}}
 	manager.call("_apply_snapshot", restored)
 	assert(int(world_registry._object_states["pond"]["fresh_water_stock"]) == 9, "Newer Gen19 resource depletion must win over an older Gen26 fallback snapshot")
 	assert(is_equal_approx(frank.hunger, 18.0), "Snapshot must restore Frank's survival needs")
+	assert(frank._rng.randi() == expected_rng_next, "Gen26 snapshot restore must resume the exact saved deterministic RNG sequence")
 	assert(frank.state == "idle", "Snapshot must restore the actual activity state")
 	assert(frank._memories.size() == 2 and frank._world_facts.has("pond") and frank._world_facts.has("legacy_river"), "Snapshot must retain episodic memory and observed world facts")
 	assert(is_equal_approx(frank._explore_clock, 2.0), "Snapshot must retain active task timing")
