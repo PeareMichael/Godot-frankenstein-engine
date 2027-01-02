@@ -15,6 +15,7 @@ const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affordance.gd")
 const WORLD_STATE_MANAGER_SCRIPT = preload("res://scripts/world_state_manager.gd")
 const GEN26_PERSISTENCE_SCRIPT = preload("res://scripts/gen26_world_persistence.gd")
+const GEN30_RUNTIME_TELEMETRY_SCRIPT = preload("res://scripts/gen30_runtime_telemetry.gd")
 const NATURAL_RESOURCE_FIELD_SCRIPT = preload("res://scripts/natural_resource_field.gd")
 
 const METRES_PER_UNIT := 1.0
@@ -40,6 +41,10 @@ var _navigation_source_transform := Transform3D.IDENTITY
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
+	var gen30_telemetry := Node.new()
+	gen30_telemetry.name = "Gen30RuntimeTelemetry"
+	gen30_telemetry.set_script(GEN30_RUNTIME_TELEMETRY_SCRIPT)
+	add_child(gen30_telemetry)
 	var world_state_manager := Node.new()
 	world_state_manager.name = "WorldStateManager"
 	world_state_manager.set_script(WORLD_STATE_MANAGER_SCRIPT)
@@ -95,6 +100,7 @@ func _ready() -> void:
 		gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
+	gen30_telemetry.call("mark_world_ready")
 
 func _physics_process(_delta: float) -> void:
 	# Last-resort recovery also covers bodies that miss the deep-water trigger.
