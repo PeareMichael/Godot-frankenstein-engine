@@ -164,6 +164,14 @@ func _run() -> void:
 	assert(str(later_trace.get("cycle_id", "")) == resident_later_cycle_id and str(later_trace.get("action_id", "")).is_empty(), "An existing action must not be rebound to a newer decision cycle")
 	var origin_trace: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
 	assert(str(origin_trace.get("action_id", "")) == str(active_action.get("action_id", "")), "Canonical action must remain bound to its originating cycle")
+	assert(bool(resident.call("set_action_result", "success", "Verified food inventory effect", true)), "Resident must accept a verified terminal success")
+	resident.set("state", "idle")
+	resident.call("_sync_action_lifecycle")
+	var completed_origin: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
+	var still_pending: Dictionary = resident_brain.decision_cycles.back()
+	assert(str(completed_origin.get("terminal_result", "")) == "success" and bool(completed_origin.get("learning_applied", false)), "Canonical resident terminal success must update and learn from its originating cycle")
+	assert(str(still_pending.get("cycle_id", "")) == resident_later_cycle_id and str(still_pending.get("action_id", "")).is_empty(), "Terminal learning must not contaminate a newer unrelated cycle")
+	assert(int(resident_brain.action_outcomes["seek_food"]["success"]) == 1, "Resident-verified action success must update the selected goal's learned score exactly once")
 	assert(resident.call("set_action_result", "success", "test verified food collection", true), "Resident must accept a verified canonical action result")
 	assert(not resident_brain.action_outcomes.has("seek_food"), "Active action must not be learned before its terminal lifecycle transition")
 	resident.set("state", "idle")
