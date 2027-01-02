@@ -58,7 +58,11 @@ func restore_inventory_snapshot(snapshot: Dictionary) -> void:
 	var restored: Dictionary = {}
 	for item_id in ITEM_DEFINITIONS.keys():
 		var raw_amount: Variant = snapshot.get(item_id, 0)
-		var amount := maxi(0, int(raw_amount)) if raw_amount is int or raw_amount is float else 0
+		var amount := 0
+		if raw_amount is int:
+			amount = maxi(0, raw_amount)
+		elif raw_amount is float and is_finite(raw_amount) and raw_amount >= 0.0 and is_equal_approx(raw_amount, floorf(raw_amount)):
+			amount = int(raw_amount)
 		var maximum := MAX_STACK_SIZE if bool(ITEM_DEFINITIONS[item_id].get("stackable", true)) else 1
 		restored[item_id] = mini(amount, maximum)
 	counts = restored
