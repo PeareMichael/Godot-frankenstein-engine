@@ -16,6 +16,7 @@ const WORLD_OBJECT_AFFORDANCE_SCRIPT = preload("res://scripts/world_object_affor
 const WORLD_STATE_MANAGER_SCRIPT = preload("res://scripts/world_state_manager.gd")
 const GEN26_PERSISTENCE_SCRIPT = preload("res://scripts/gen26_world_persistence.gd")
 const GEN30_RUNTIME_TELEMETRY_SCRIPT = preload("res://scripts/gen30_runtime_telemetry.gd")
+const GEN31_LIFECYCLE_SCRIPT = preload("res://scripts/gen31_environment_lifecycle.gd")
 const NATURAL_RESOURCE_FIELD_SCRIPT = preload("res://scripts/natural_resource_field.gd")
 
 const METRES_PER_UNIT := 1.0
