@@ -73,7 +73,7 @@ The owner's current default is **70 minutes per generation**. This is an enginee
 
 Complete the full pre-sprint gate in `docs/DEVELOPMENT_STANDARD.md`: inspect accepted baseline/branch/head/open changes/workflows/regressions; resolve material decisions and blockers; research reuse-first candidates and verify exact code and asset licences, provenance, compatibility and cost; pin revisions; pre-stage only verified dependencies; define interfaces and integration order; plan collision/gameplay consistency; set device budgets; prepare acceptance and regression tests; verify Android build infrastructure; create a dependency-ordered workload with fallback tasks; save a preparation checkpoint in GitHub.
 
-A request to prepare is not a request to start implementation. Wait for the owner's separate Start/Go instruction.
+A request to prepare is not a request to start implementation. Wait for the owner's separate Start/Go instruction. The **Smart Development** control is the guided preparation/planning path; it inspects the repository, prepares the next safe work and presents the proposed goal, scope and gates. It must not silently start implementation or imply approval for protected actions.
 
 ### Execution
 
@@ -91,7 +91,7 @@ For a 70-minute sprint, protect the final 10 minutes for deep review. Inspect th
 
 **Do not start the Android APK workflow until deep review is complete, the checklist is resolved and required validation passes.** If a critical issue remains, block the build and report it. If fixes land after the timebox, rerun required validation before triggering APK packaging. CI may finish after the sprint; wait for evidence.
 
-## 8. Verification and delivery
+## 8. Workflow controls and button behaviour\n\nThese are explicit interaction requirements for the assistant's sprint workflow. They are not claims that GitHub itself contains custom buttons or that a repository UI has been built. When presenting the workflow in chat, use real actionable controls where supported; do not display inert/decorative buttons.\n\n- **Smart Development:** begin/continue the guided preparation path: inspect the current repository and handover, identify the best next in-scope work, prepare dependencies/tests/acceptance criteria and present a clear proposed plan. It does not start a new implementation sprint until the owner gives the required Start/Go instruction.\n- **Smart Continue:** continue the already-started sprint or previously approved safe work, using the current plan, remaining time/constraints and evidence. It does not expand scope or grant protected approvals.\n- **Approve All Remaining Work:** a separate explicit approval to complete all remaining safe, in-scope work in the presented plan without asking for approval at every routine implementation decision. It does not authorise scope expansion, merge, production signing, release, publication, deployment or owner-device installation. Those always require separate explicit approval.\n- **Show both Smart Continue and Approve All Remaining Work together** whenever the workflow is asking the owner how to proceed with remaining sprint work. They must remain distinct controls; selecting one must not be interpreted as selecting the other. If approval has already been granted for the current scope, say so clearly, but do not conflate that with Smart Continue.\n- **Continue Sprint:** show this when a genuine owner decision/input is blocking execution. State exactly what decision is needed. Do not show it when work can proceed autonomously.\n- Controls must perform the action described, reflect the current sprint state, and never claim success before the action is actually initiated/confirmed.\n- Keep progress evidence-based: show the weighted acceptance score, percentage and progress bar when reporting progress; explain newly discovered blockers briefly. Do not send unsolicited progress updates during an active sprint.\n\n## 9. Verification and delivery
 
 - Run Godot 4.8 headless import, scene/smoke tests, focused behaviour tests and Android export-preset checks in GitHub Actions.
 - Run the complete relevant inherited regression suite before accepting a generation.
@@ -101,13 +101,13 @@ For a 70-minute sprint, protect the final 10 minutes for deep review. Inspect th
 - Verify artifact belongs to the exact final application-code commit. Independently inspect package/version metadata, signature type, both ABI libraries, required embedded assets/models and artifact upload.
 - Physical install, visual review, FPS, memory, thermals and startup acceptance are separate owner-device gates. Never claim them without evidence.
 
-## 9. Approval and safety boundaries
+## 10. Approval and safety boundaries
 
 Within approved development scope: inspect/research, create feature branches, edit code/tests/docs, commit, create issues, draft PRs and run CI.
 
 **Explicit owner approval is required before:** merging, production signing, release, publication, deployment or installation on an owner device. Do not perform these actions by implication. Preserve history; avoid destructive operations.
 
-## 10. Reporting and controls
+## 11. Reporting and controls
 
 - During active sprint: stay quiet unless owner input is required.
 - On request or sprint completion: report actual branch/head, delivered work, weighted evidence score, tests/workflow IDs, artifact exact-head verification, limitations and owner actions.
@@ -115,7 +115,7 @@ Within approved development scope: inspect/research, create feature branches, ed
 - Keep **Smart Continue** and **Approve All Remaining Work** as distinct decisions when those controls are offered. Approval to continue safe in-scope work does not authorise merge/release/sign/install/deploy.
 - Never invent progress, test results, artifact links or device acceptance.
 
-## 11. Required session-start checklist
+## 12. Required session-start checklist
 
 At the beginning of every new session:
 1. Read this file and `docs/DEVELOPMENT/README.md`.
@@ -127,7 +127,7 @@ At the beginning of every new session:
 7. Confirm owner approvals and prohibited actions.
 8. Resume from the highest-priority unresolved acceptance item. Do not restart completed work or assume a previous status is still current.
 
-## 12. Key source documents
+## 13. Key source documents
 
 - [Development documentation index](README.md)
 - [Full development standard](../DEVELOPMENT_STANDARD.md)
