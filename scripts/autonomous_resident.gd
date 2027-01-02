@@ -165,7 +165,7 @@ func _sync_action_lifecycle() -> void:
 		_action_sequence += 1
 		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
 		_action_record = {
-			"action_id": "%s:%s:%d" % [stable_actor_id, _action_session_id, _action_sequence],
+			"action_id": "%s:%d:%s" % [stable_actor_id, _action_sequence, _action_session_id],
 			"goal": family,
 			"learning_action": _learning_action_for_state(action_state),
 			"context_key": _cognitive_context_key(),
@@ -212,7 +212,7 @@ func _record_instant_action_outcome(action_name: String, result: String, reason:
 	if result not in ["success", "failure", "interrupted", "cancelled"]:
 		return
 	_action_sequence += 1
-	var action_id := "%s:%s:%d" % [stable_actor_id, _action_session_id, _action_sequence]
+	var action_id := "%s:%d:%s" % [stable_actor_id, _action_sequence, _action_session_id]
 	var record := {
 		"action_id": action_id,
 		"goal": action_name,
