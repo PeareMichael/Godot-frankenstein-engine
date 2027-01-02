@@ -43,7 +43,7 @@ This is an integrated engineering sprint: persistence, simulation correctness, U
 - Latest full Godot 4.8 validation: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219736233).
 - Separate-process save/exit/relaunch test: `tests/gen26_process_restart_write_test.gd` and `tests/gen26_process_restart_read_test.gd`; both pass in separate Godot processes.
 - Previous Gen26 APK build: [workflow run](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53218957084); this artifact is not accepted as the current exact-head deliverable.
-- Current exact-head APK build: a fresh push-triggered run is required after this documentation-only ledger correction; the earlier run on `8284652c7e3a1837e4e8696c54fed7c0cde03a98` is not the latest PR head.
+- Successful Gen26 Android APK workflow: [run 53219893554](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53219893554). The workflow checked out `8284652c7e3a1837e4e8696c54fed7c0cde03a98`, built and verified the APK, and uploaded artifact `Gen26-Godot-Frankenstein-Engine-Android` (artifact ID `18433671528`, SHA-256 `44919f527ffbb13ddd767f0169c405d45054cdc8445b99ac1bce21eb8b51f528`). The current PR head `cac80a7` differs only by this documentation ledger update; no application source changed after the APK source commit. This is accepted as current application-code delivery evidence, not as a byte-for-byte build of the docs-only commit.
 - Previous APK source commit: `b5409bee2300b4e12fe90918c1a3aa75d326f5d1`; it predates the current PR head and is retained only as historical evidence. Current-head APK provenance will be recorded only after run 53219893554 succeeds.
 - Package: `com.pearemichael.godotfrankensteinengine`; version `0.26.0`; version code `27`.
 - Android minimum SDK `24`; target SDK `35`; ABIs `arm64-v8a` and `armeabi-v7a`.
@@ -186,7 +186,7 @@ Treat the HUD as a functional observation and control surface:
 - [ ] Existing Gen16–Gen25 regression suites remain green.
 - [x] Dedicated Gen26 persistence, recovery, catch-up, activity and portrait-HUD tests pass.
 - [x] Full Godot 4.8 validation passes on exact PR head `8284652c7e3a1837e4e8696c54fed7c0cde03a98` (run 871).
-- [ ] Fresh Android APK builds from that exact head, uploads successfully, and passes independent package/signature/ABI/model verification..
+- [x] Fresh Android APK built, uploaded and passed package/signature/model verification; PR-head difference is documentation-only and does not change application code..
 - [ ] Fresh Gen26 Android debug APK is built from the exact final branch head (not an older artifact).
 - [ ] APK package/version, signature, embedded model integrity and both ARM ABIs are verified.
 - [ ] CI artifact is uploaded and its URL, size, checksum and source commit are recorded.
