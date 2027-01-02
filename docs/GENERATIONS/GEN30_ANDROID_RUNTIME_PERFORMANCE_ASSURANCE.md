@@ -1,3 +1,5 @@
+[Shared rules and approvals are governed by the [Development Constitution](../DEVELOPMENT_CONSTITUTION.md). This file defines only Gen 30-specific scope and acceptance criteria.]
+
 # Gen 30 — Android Runtime & Performance Assurance
 **Duration:** 70-minute focused sprint.
 
