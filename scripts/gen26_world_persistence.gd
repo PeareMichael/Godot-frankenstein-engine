@@ -222,9 +222,15 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 		return false
 	if not data.get("position") is Vector3 or not data.get("rotation") is Vector3:
 		return false
-	if str(data.get("state", "")).is_empty() or str(data.get("survival_status", "")) not in ["alive", "unconscious", "dead"]:
+	var snapshot_state := str(data.get("state", ""))
+	var snapshot_status := str(data.get("survival_status", ""))
+	if snapshot_state.is_empty() or snapshot_status not in ["alive", "unconscious", "dead"]:
 		return false
-	if str(data.get("survival_status", "")) == "unconscious" and str(data.get("state", "")) != "unconscious":
+	if snapshot_status == "unconscious" and snapshot_state != "unconscious":
+		return false
+	if snapshot_status == "dead" and snapshot_state != "dead":
+		return false
+	if snapshot_status == "alive" and snapshot_state in ["dead", "unconscious"]:
 		return false
 	for numeric_key in ["hunger", "hydration", "energy", "health"]:
 		var value: Variant = data.get(numeric_key)
