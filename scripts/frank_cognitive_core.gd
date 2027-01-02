@@ -297,7 +297,13 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 		if not context_key.is_empty():
 			var prior: Dictionary = failure_cooldowns.get(action, {})
 			var failures := int(prior.get("failures", 0)) + 1 if str(prior.get("context_key", "")) == context_key else 1
-			failure_cooldowns[action] = {"context_key": context_key, "failures": mini(failures, 3), "until_ticks_msec": Time.get_ticks_msec() + mini(30000, 8000 + failures * 5000)}
+			var cooldown_seconds := float(mini(30000, 8000 + failures * 5000)) / 1000.0
+			failure_cooldowns[action] = {
+				"context_key": context_key,
+				"failures": mini(failures, 3),
+				"until_ticks_msec": Time.get_ticks_msec() + int(cooldown_seconds * 1000.0),
+				"until_unix_seconds": Time.get_unix_time_from_system() + cooldown_seconds
+			}
 	while failure_cooldowns.size() > 16:
 		failure_cooldowns.erase(failure_cooldowns.keys()[0])
 	if recorded:
@@ -398,6 +404,19 @@ func restore_state(data: Dictionary) -> void:
 	var saved_cooldowns: Variant = data.get("failure_cooldowns", {})
 	if saved_cooldowns is Dictionary:
 		failure_cooldowns = saved_cooldowns.duplicate(true)
+		# Monotonic tick values do not survive a process restart. Rebuild the
+		# in-process deadline from the persisted wall-clock expiry, clamped to
+		# the maximum supported cooldown; discard legacy tick-only deadlines.
+		var restore_ticks := Time.get_ticks_msec()
+		var restore_unix := Time.get_unix_time_from_system()
+		for action_key in failure_cooldowns:
+			var cooldown: Dictionary = failure_cooldowns[action_key]
+			if cooldown.has("until_unix_seconds"):
+				var remaining := clampf(float(cooldown.get("until_unix_seconds", restore_unix)) - restore_unix, 0.0, 30.0)
+				cooldown["until_ticks_msec"] = restore_ticks + int(remaining * 1000.0)
+			else:
+				cooldown["until_ticks_msec"] = restore_ticks
+			failure_cooldowns[action_key] = cooldown
 	while failure_cooldowns.size() > 16:
 		failure_cooldowns.erase(failure_cooldowns.keys()[0])
 	var saved_action_ids: Variant = data.get("learned_action_ids", {})
