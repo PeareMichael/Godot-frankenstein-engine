@@ -1,38 +1,58 @@
-# Generation Plan — Gen 27–32
+# Godot Frankenstein Engine — Restructured Gen 27–32 Plan
 
-This directory contains the restructured generation specifications. The governing policy is [Generation Delivery and Consolidation Plan](../GENERATION_DELIVERY_AND_CONSOLIDATION_PLAN.md).
+**Status:** Restructured specifications; planned work is not evidence of completion. **Engine:** Godot 4.8, GL Compatibility, Android-first.
 
-## Mandatory rule
+| Generation | Focus | Required outcome |
+|---|---|---|
+| Gen 27 | Simulation Correctness | Correct deterministic simulation/state transitions, Frank/resources/world consistency, needs/survival/environment consistency, duplicate/impossible-action prevention and save/load determinism. |
+| Gen 28 | Autonomous Navigation & Action Reliability | Reliable path following and verified interaction outcomes, or bounded honest failure. |
+| Gen 29 | Unified Cognition & Learning | Traceable observe–retrieve–decide–act–verify–learn cycle; learn only from confirmed outcomes. |
+| Gen 30 | Android Runtime & Performance Assurance | Repeatable Android-focused diagnostics, realistic budgets and evidence-led optimisation. |
+| Gen 31 | Expandable Scientific World Foundation | Deterministic data-driven environment/resource lifecycle foundation. |
+| Gen 32 | Consolidation, Integration & Deferred Engineering | Evidence-based audits of Gen 27–31, integration fixes and nonessential time-consuming work deferred from earlier generations. |
 
-Every generation delivers working, integrated features and an Android validation APK built from the exact final verified commit. Code completion alone is not acceptance. Functional/regression tests, simulation-correctness checks where applicable, APK integrity/readiness verification, evidence, known limitations, and closeout are mandatory.
+## Sequence adjustment
+The earlier planning branch placed authoritative persistence in Gen 27, simulation correctness in Gen 28 and the expandable world foundation in Gen 32. The active Gen 27 sprint was subsequently defined as **Simulation Correctness**. This plan preserves that current commitment and moves the remaining feature generations forward: navigation becomes Gen 28, cognition Gen 29, Android assurance Gen 30, and the expandable world foundation Gen 31. Gen 32 is reserved for the dedicated consolidation generation requested by the owner.
 
-## Current evidence limitation
+Gen 26 persistence is the starting foundation. Gen 27 validates and corrects persistence interactions where essential to simulation correctness; broad nonessential persistence redesign is tracked for Gen 32. Data-loss or state-integrity defects that make Gen 27 incorrect are not deferrable.
 
-At the time this plan was restructured, the repository's tracked tree contains only the project README and the delivery/consolidation policy. The README describes the repository as being bootstrapped from an empty repository, and no existing Gen 27–31 feature specifications or implementation evidence were present. Therefore this plan preserves the known Gen 27 scope and establishes evidence gates for Gen 28–31 rather than inventing feature commitments. Each later generation's concrete feature scope must be filled from repository audits and the preceding generation's verified outputs before that generation starts.
+## Mandatory delivery for every generation
+Every generation from Gen 27 onward must deliver:
+1. Working, integrated features—not placeholders or code-only scaffolding.
+2. Focused functional tests and relevant regression tests.
+3. Simulation-correctness checks wherever simulation behaviour changes.
+4. An Android APK built from the exact final verified commit.
+5. APK integrity, package/version/ABI and installation-readiness verification.
+6. Launch/install checks in an authorised environment when available; owner-device acceptance remains separately labelled until actually performed.
+7. Evidence, exact commit, APK identity, known limitations and deferred-work record.
+8. Acceptance-criteria closeout.
 
-## Sequence
+A successful compile alone is not completion. Unavailable runtime/device checks are marked unverified, never passed. APK production does not authorise production signing, release, publication, deployment, merge or owner-device installation.
 
+## Delivery-first scope control
+Gen 27–31 prioritise a useful working vertical slice and its APK. Move unnecessarily time-consuming, nonessential work to Gen 32: broad refactoring not needed for functionality, speculative architecture/frameworks, duplicate documentation, premature optimisation, cross-generation cleanup that does not block current work, and optional expansion beyond acceptance criteria.
+
+Never defer correctness, security, data integrity, essential compatibility/integration, build integrity, regression prevention, or a defect that makes a claimed feature unusable. Track every deferral with origin, rationale, impact, priority, dependencies, evidence and proposed disposition.
+
+## Dependencies
+Gen 27 establishes trustworthy state transitions on Gen 26 persistence. Gen 28 relies on correct actor/world state. Gen 29 consumes verified Gen 28 action outcomes. Gen 30 measures the integrated systems; performance checks still apply progressively in every generation. Gen 31 consumes the shared clock/state contracts and performance budgets. Gen 32 independently audits the actual results of Gen 27–31.
+
+## Sprint rules
+- Gen 27 retains its prepared 60-minute accelerated sprint and original scope/acceptance criteria.
+- Gen 28–31 are planned as focused 60-minute sprints unless the owner changes the duration.
+- Gen 32 is sized from its audits/register and may require multiple focused sprint blocks; do not force consolidation into an arbitrary short timebox.
+- Use evidence-weighted acceptance points; critical criteria remain hard gates.
+- Follow the deep-review rule: inspect the full diff, fix critical findings, rerun affected and inherited tests, then build from the exact final verified commit.
+- No unsolicited in-sprint reports; report when asked, at completion, or when input is genuinely required.
+- Keep project-level Smart Continue and Approve All Remaining Work controls available. Show Continue Sprint only when user input is needed.
+
+## Protected boundaries
+Preserve the accepted baseline and project invariants. No production signing, release, publication, deployment, repository merge or owner-device installation without explicit approval. Do not expose/substitute production signing credentials or silently change Godot, renderer, package identity, Android minimum, ABI or signing identity.
+
+## Specifications
 - [Gen 27 — Simulation Correctness](GEN27_SIMULATION_CORRECTNESS.md)
-- [Gen 28 — Evidence-led feature generation](GEN28_EVIDENCE_LED_FEATURES.md)
-- [Gen 29 — Evidence-led feature generation](GEN29_EVIDENCE_LED_FEATURES.md)
-- [Gen 30 — Evidence-led feature generation](GEN30_EVIDENCE_LED_FEATURES.md)
-- [Gen 31 — Evidence-led feature generation](GEN31_EVIDENCE_LED_FEATURES.md)
-- [Gen 32 — Consolidation](GEN32_CONSOLIDATION.md)
-
-Gen 28–31 are not permission to ship empty generations: each must have a concrete, useful feature set, acceptance criteria, and APK before its sprint begins. Their scope is assigned by the evidence-based planning gate described in each specification.
-
-## Shared sprint closeout checklist
-
-- [ ] Feature behaviour implemented and demonstrably working.
-- [ ] Integration with previous accepted generation verified.
-- [ ] Relevant functional tests pass.
-- [ ] Relevant regression tests pass.
-- [ ] Simulation correctness verified where applicable.
-- [ ] Android APK built from exact final verified commit.
-- [ ] APK integrity and installation readiness checked.
-- [ ] Launch/install test performed in an authorised environment when available; limitations stated.
-- [ ] Evidence, test results, exact commit, APK identity, known limitations recorded.
-- [ ] Deferred work logged with rationale, impact, dependencies, priority, and proposed Gen 32 disposition.
-- [ ] Acceptance criteria reviewed and generation closeout completed.
-
-Production signing, release, publication, deployment, merge, and owner-device installation remain protected by the existing approval rules. Validation APK creation does not grant those permissions.
+- [Gen 28 — Autonomous Navigation & Action Reliability](GEN28_AUTONOMOUS_NAVIGATION_ACTION_RELIABILITY.md)
+- [Gen 29 — Unified Cognition & Learning](GEN29_UNIFIED_COGNITION_LEARNING.md)
+- [Gen 30 — Android Runtime & Performance Assurance](GEN30_ANDROID_RUNTIME_PERFORMANCE_ASSURANCE.md)
+- [Gen 31 — Expandable Scientific World Foundation](GEN31_EXPANDABLE_SCIENTIFIC_WORLD_FOUNDATION.md)
+- [Gen 32 — Consolidation & Deferred Engineering](GEN32_CONSOLIDATION.md)
