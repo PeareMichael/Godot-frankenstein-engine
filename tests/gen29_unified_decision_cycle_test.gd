@@ -80,7 +80,8 @@ func _run() -> void:
 	var restored_cooldown: Dictionary = restored.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
 	assert(float(restored_cooldown.get("cooldown_penalty", 0.0)) > 0.0, "Wall-clock cooldown expiry must survive cognitive save/restore")
 	var legacy_cooldown = script.new()
-	legacy_cooldown.restore_state({"failure_cooldowns": {"seek_food": {"context_key": "h2:w2:e4", "until_ticks_msec": 999999999}}})
+	legacy_cooldown.restore_state({"failure_cooldowns": {"seek_food": {"context_key": "h2:w2:e4", "until_ticks_msec": 999999999}, "malformed": "not-a-dictionary"}})
+	assert(not legacy_cooldown.failure_cooldowns.has("malformed"), "Malformed persisted cooldown entries must be discarded safely")
 	var expired_legacy: Dictionary = legacy_cooldown.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
 	assert(float(expired_legacy.get("cooldown_penalty", 0.0)) == 0.0, "Legacy monotonic-only cooldowns must not become stale after process restart")
 	for cycle_index in range(30):
