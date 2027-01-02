@@ -29,6 +29,8 @@ class ProcessResident extends Node3D:
 	var _passout_clock := 0.0
 	var _passout_grace_clock := 0.0
 	var target: Node3D = null
+	var _travel_recovery_attempts := 0
+	var _last_action_cancel_reason := ""
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -44,7 +46,11 @@ func _run() -> void:
 	root.add_child(manager)
 	manager.set_process(false)
 	manager.call("attach_resident", resident)
-	await process_frame
+	for _frame in range(120):
+		if str(manager.get("last_diagnostic")) != "new_world":
+			break
+		await process_frame
+	assert(str(manager.get("last_diagnostic")) != "new_world", "Writer must wait for deferred Gen26 initialization before committing test state")
 	resident.hunger = 42.0
 	resident.hydration = 61.0
 	resident.energy = 73.0
