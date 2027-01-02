@@ -144,7 +144,10 @@ func _sync_action_lifecycle() -> void:
 			_action_record["cancel_reason"] = _last_action_cancel_reason if not _last_action_cancel_reason.is_empty() else str(_action_record.get("outcome_reason", ""))
 			_archive_action_record()
 		return
-	if _action_record.is_empty() or str(_action_record.get("status", "")) != "active" or str(_action_record.get("goal", "")) != family or prior_target != target_id:
+	# A supported action keeps its identity while its phase or target is
+	# refined (for example seek_food -> collect_food -> eat). Only a new goal
+	# family or a terminal prior record starts a new action identity.
+	if _action_record.is_empty() or str(_action_record.get("status", "")) != "active" or str(_action_record.get("goal", "")) != family:
 		_archive_action_record()
 		_action_sequence += 1
 		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
