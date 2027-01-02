@@ -42,7 +42,6 @@ on:
       - "export_presets.cfg"
       - "project.godot"
       - ".github/workflows/gen28-android-apk.yml"
-      - ".github/workflows/godot-validation.yml"
       - "docs/SPRINT/GEN25_ANDROID_APK_BUILD_REQUEST.md"
   workflow_dispatch:
 
