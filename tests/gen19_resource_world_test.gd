@@ -25,6 +25,13 @@ func _run() -> void:
 	root.add_child(world)
 	await process_frame
 	await process_frame
+	# Production creates Frank only after the populated native navigation map
+	# is queryable. Wait for that explicit startup dependency rather than
+	# assuming a fixed number of rendered frames is sufficient.
+	for _frame in range(180):
+		if world.get_node_or_null("FirstAutonomousResident") != null:
+			break
+		await physics_frame
 
 	assert(get_nodes_in_group("central_base_camp").is_empty(), "New worlds must not create a central camp")
 	assert(get_nodes_in_group("frank_rest_spot").is_empty(), "New worlds must not create a prebuilt bedroll/rest spot")
