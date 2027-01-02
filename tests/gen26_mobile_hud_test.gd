@@ -21,6 +21,9 @@ class FakeResident extends Node3D:
 	var hydration := 12.0
 	var energy := 90.0
 	var health := 80.0
+	var action_record: Dictionary = {}
+	func get_action_record() -> Dictionary:
+		return action_record.duplicate(true)
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -66,8 +69,10 @@ func _run() -> void:
 	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Thinking…", "Thinking heading must follow the actual asynchronous thinking flag")
 	frank.is_thinking = false
 	frank.state = "eat"
+	frank.action_record = {"action_id": "frank:4", "goal": "food", "phase": "eat", "status": "active", "result": "pending", "target_name": "BerryBush"}
 	hud.call("_update_frank_status")
 	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActivityLabel").text) == "Eating", "Activity heading must update when Frank changes actions")
+	assert(str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActionDetailLabel").text).contains("eat") and str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActionDetailLabel").text).contains("BerryBush") and str(ui_root.get_node("FrankActivityPanel/ActivityColumn/FrankActionDetailLabel").text).contains("pending"), "HUD must expose canonical action phase, target and result independently of the activity heading")
 	frank.is_thinking = true
 	frank.state = "dead"
 	hud.call("_update_frank_status")
