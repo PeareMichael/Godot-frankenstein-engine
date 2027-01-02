@@ -279,3 +279,46 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 - Draft PR [#37](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/37) remains open, draft and unmerged.
 - No production signing, merge, release, publication, deployment or owner-device installation has occurred.
 
+
+
+## Gen29 final sprint closeout — 2027-01-02 13:47 UTC
+
+**Technical acceptance: 100/100 (100%).** All seven acceptance areas are evidenced, including the previously reserved Android artifact points.
+
+### Exact source and validation evidence
+
+- Reviewed application source SHA: `0e5a3ccf224320c445646827c952e705fd0ffca5`.
+- Exact-head Godot 4.8 validation: [run 53305029176](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53305029176) — success, **31/31 steps**. This includes import, main-scene smoke, Gen29 focused decision-cycle tests, inherited Gen10–Gen28 regressions, navigation/action lifecycle, resource/survival checks and separate-process persistence.
+- Final APK gate/build commit: `809151741f7c6700884318fc7fb374c2b5701352`. The gate verification passed and confirmed the application/test input directories are unchanged from the validated source SHA.
+- Exact-head Android debug APK workflow: [run 53305212985](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53305212985) — success, all 20 build/export/verification/upload steps completed.
+
+### Independently inspected uploaded artifact
+
+- Artifact: `Gen29-Godot-Frankenstein-Engine-Android`, ID `18468971041`, uploaded 2027-01-02; archive digest reported by GitHub: `a2a7169cd9f34786c75d88e721fed7c578929c8da7cf4b468fa180c6027501ba`.
+- Downloaded and independently inspected the artifact ZIP; ZIP CRC and the APK's internal ZIP integrity both passed.
+- APK: `Gen29-Godot-Frankenstein-Engine.apk`, **301,912,719 bytes**.
+- APK SHA-256: `80267de2f0c704077e8f38bcaa13f75c3a838f74dafc23f94134cac1347ab67f`; matches the packaged checksum sidecar.
+- Package: `com.pearemichael.godotfrankensteinengine`; version `0.29.0`, versionCode `30`; min SDK 24; target SDK 35.
+- Both `arm64-v8a` and `armeabi-v7a` ABIs are declared and their expected Godot/LiteRT native libraries are present. The LiteRT-LM JNI inference library is arm64-only; the documented deterministic fallback remains on armeabi-v7a.
+- Temporary Android Debug certificate verified with APK Signature Scheme v2; no production signing identity used.
+- Embedded SmolLM2 model SHA-256 independently matches pinned digest `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`.
+- APK source sidecar matches build commit `809151741f7c6700884318fc7fb374c2b5701352`; workflow gate confirms application/test inputs match the validated source SHA.
+
+### Final 100-point ledger
+
+| Acceptance area | Weight | Earned | Evidence |
+|---|---:|---:|---|
+| Integrated decision-cycle architecture and resident selection | 20 | 20 | Bounded state/evidence/candidate/dispatch/terminal traces and resident-path tests |
+| Canonical action lifecycle and exactly-once verified learning | 20 | 20 | Delayed attribution, session IDs, unverified-success rejection, terminal outcomes and replay tests |
+| Evidence provenance and provider trust boundaries | 15 | 15 | Epistemic separation, provider confidence cap and tests |
+| Deterministic bounded retrieval and candidate ranking | 10 | 10 | Six-evidence ceiling, candidate cap, deterministic ranking and trace reasons |
+| Persistence, cooldown recovery and legacy compatibility | 10 | 10 | Schema-v2 round-trip, restart-safe cooldowns, legacy restore and Gen26 process tests |
+| Exact-head Godot 4.8 full regression | 15 | 15 | Run 53305029176, 31/31 steps |
+| Fresh Android debug APK and independent artifact verification | 10 | 10 | Run 53305212985 plus independent ZIP/APK, metadata, ABI, signature, model and checksum inspection |
+| **Total** | **100** | **100** | **All technical acceptance criteria met** |
+
+**Sprint technical work is complete.** Physical-device installation, startup, performance, memory/thermal and visual acceptance remain owner-controlled and are outside this technical score.
+
+### Protected boundaries at closeout
+
+PR #37 remains open, draft and unmerged. No production signing, release, publication, deployment or owner-device installation was performed. The APK is a temporary-debug-signed CI artifact only.
