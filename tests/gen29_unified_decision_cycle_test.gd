@@ -165,6 +165,7 @@ func _run() -> void:
 	var origin_trace: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
 	assert(str(origin_trace.get("action_id", "")) == str(active_action.get("action_id", "")), "Canonical action must remain bound to its originating cycle")
 	assert(bool(resident.call("set_action_result", "success", "Verified food inventory effect", true)), "Resident must accept a verified terminal success")
+	assert(not resident_brain.action_outcomes.has("seek_food"), "Active action must not be learned before its terminal lifecycle transition")
 	resident.set("state", "idle")
 	resident.call("_sync_action_lifecycle")
 	var completed_origin: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
