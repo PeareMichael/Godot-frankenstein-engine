@@ -186,7 +186,7 @@ func _build_island() -> void:
 			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[c], vertices[d])
 	surface_tool.generate_normals()
 	_navigation_terrain_faces = faces
-	_navigation_source_transform = island.global_transform
+	_navigation_source_transform = island.transform
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "ProceduralIslandMesh"
 	mesh_instance.mesh = surface_tool.commit()
@@ -827,10 +827,15 @@ func _build_navigation_region() -> void:
 	# region's convenience bake uses its own node hierarchy and would miss the
 	# procedurally-created island geometry in this runtime-built scene.
 	var source_geometry := NavigationMeshSourceGeometryData3D.new()
-	# Feed the exact procedural walkable terrain triangles directly. Runtime
-	# RenderingServer mesh parsing is slower and can include unrelated geometry;
-	# this source is the same upward-wound surface used by IslandCollision.
-	source_geometry.add_faces(_navigation_terrain_faces, _navigation_source_transform)
+	# Feed the exact procedural walkable terrain triangles directly. The
+	# add_faces() API requires clockwise input; terrain collision faces are
+	# upward-wound, so reverse each triangle for the navigation source.
+	var navigation_faces := PackedVector3Array()
+	for face_index in range(0, _navigation_terrain_faces.size(), 3):
+		navigation_faces.append(_navigation_terrain_faces[face_index])
+		navigation_faces.append(_navigation_terrain_faces[face_index + 2])
+		navigation_faces.append(_navigation_terrain_faces[face_index + 1])
+	source_geometry.add_faces(navigation_faces, _navigation_source_transform)
 	if not source_geometry.has_data():
 		push_error("GEN28 NAVIGATION: procedural island source returned no terrain faces")
 		return
