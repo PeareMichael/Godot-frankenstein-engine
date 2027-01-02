@@ -5,7 +5,7 @@ extends RefCounted
 
 const LOOKAHEAD_DISTANCE := 2.5
 const PROBE_HEIGHT := 0.85
-const ANGLE_CANDIDATES := [0.0, 0.78539816339, -0.78539816339, 1.57079632679, -1.57079632679]
+const ANGLE_CANDIDATES := [0.0, 0.78539816339, -0.78539816339, 1.0471975512, -1.0471975512, 1.57079632679, -1.57079632679]
 
 static func direction_to(actor: CharacterBody3D, target: Node3D, stop_distance: float = 2.1) -> Vector3:
 	if not is_instance_valid(actor) or not is_instance_valid(target):
