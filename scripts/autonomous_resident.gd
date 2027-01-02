@@ -424,8 +424,8 @@ func _process(delta: float) -> void:
 				say("That helped. I was getting hungry.")
 			if food_item.is_empty():
 				set_action_result("failure", "No edible food remained in inventory.")
-			elif _best_food_item().is_empty():
-				set_action_result("failure", "No edible food remained in inventory after selection.")
+			elif not bool(_resources.call("has_item", food_item)):
+				set_action_result("failure", "The selected food was no longer available for consumption.")
 			state = "idle" if hunger > 65.0 else "seek_food"
 	elif state == "explore":
 		_move_to_explore_target(delta)
