@@ -45,6 +45,44 @@ func _run() -> void:
 		assert(is_equal_approx(float(clock_resident.get("_passout_clock")), 10.0), "Invalid or negative frame time must not alter the resident pass-out clock")
 	assert(str(clock_resident.get("survival_status")) == "unconscious", "Invalid frame time must not change survival status")
 
+	# Missing water targets must enter a bounded retry state without
+	# fabricating inventory, and stale food targets must eventually replan.
+	var retry_resident := CharacterBody3D.new()
+	retry_resident.set_script(RESIDENT_SCRIPT)
+	root.add_child(retry_resident)
+	await process_frame
+	retry_resident.set_process(false)
+	retry_resident.set_physics_process(false)
+	retry_resident.set("_survival_model", SURVIVAL_MODEL_SCRIPT.new())
+	retry_resident.set("survival_status", "alive")
+	retry_resident.set("health", 100.0)
+	retry_resident.set("hunger", 100.0)
+	retry_resident.set("hydration", 100.0)
+	retry_resident.set("energy", 100.0)
+	retry_resident.set("state", "collect_water")
+	retry_resident.set("target", null)
+	retry_resident.set("_water_retry_clock", 0.0)
+	retry_resident.call("_process", 0.1)
+	assert(str(retry_resident.get("state")) == "seek_water" and is_equal_approx(float(retry_resident.get("_water_retry_clock")), 4.0), "A missing water target must schedule a bounded retry")
+	var retry_inventory: Node = retry_resident.get_node("ActorResources")
+	assert(int(retry_inventory.call("get_count", "water")) == 0, "A missing water target must not fabricate a collected resource")
+
+	var stale_food_target := StaticBody3D.new()
+	root.add_child(stale_food_target)
+	retry_resident.set("target", stale_food_target)
+	retry_resident.set("state", "collect_food")
+	stale_food_target.queue_free()
+	await process_frame
+	retry_resident.call("_collect_food_target")
+	assert(str(retry_resident.get("state")) == "seek_food", "A freed food target must return to a safe seeking state")
+	retry_resident.set("_last_travel_position", retry_resident.global_position)
+	retry_resident.set("_travel_watch_clock", 0.0)
+	retry_resident.set("_travel_stuck_clock", 0.0)
+	retry_resident.call("_update_travel_watchdog", 2.0)
+	retry_resident.call("_update_travel_watchdog", 2.0)
+	assert(str(retry_resident.get("state")) == "idle" and retry_resident.get("target") == null and is_equal_approx(float(retry_resident.get("_food_retry_clock")), 8.0), "A stale unreachable food target must trigger bounded replan and retry")
+	assert(int(retry_inventory.call("get_count", "fruit")) == 0, "A stale food target must not fabricate a gathered resource")
+
 	# Gen26 snapshot validation must accept a coherent unconscious state so
 	# process restart cannot silently convert it into an alive actor.
 	var persistence = PERSISTENCE_SCRIPT.new()
