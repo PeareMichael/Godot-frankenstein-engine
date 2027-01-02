@@ -84,3 +84,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Exact-head Godot 4.8 validation run 1239 (53241516421) is now in progress on de44787ee4ed3d131b38a14cb4742df7e3d3f0ca. The previous fruit assertion is not yet considered fixed until this run passes.
 - Android APK workflow run 10 (53241512342) was skipped because the explicit APK build marker was not present on this corrective commit. Do not count APK delivery; retrigger only after final application-code head and complete validation pass.
 - Acceptance points remain uncredited pending the new exact-head evidence. No protected action has been taken.
+
+
+## Smart Continue — repeated fruit regression and diagnostics — 2027-01-02
+
+- Owner approved all remaining safe, in-scope Gen28 work; Smart Continue was invoked under the same protected boundaries.
+- The rerun of validation run 1239 (53241516421) completed with failure. Godot 4.8 import/resource validation and main-scene startup passed; the inherited Gen16 survival scenario failed again at the assertion requiring Frank to collect fruit and restore hunger.
+- Logs show Frank enters `seek_food`, then the travel watchdog reports a bounded re-path; later the resident is in `explore`. The endpoint-steering correction alone did not resolve the regression.
+- Added a focused diagnostic line to `tests/smoke_test.gd` (commit `656e98e6e8e18270ad945557259c0393c21f3088`) to capture state, hunger, fruit stock, resident/target positions, target validity/distance, velocity, navigation-goal state, agent-finished state and steering direction at the failure point.
+- Next: run exact-head validation, inspect the diagnostic output, then make a targeted correction based on the observed failure mode. Do not award acceptance points until the inherited scenario and Gen28-specific scenarios pass.
+- APK remains outstanding and must wait for full validation on the final application-code head. No protected action has been taken.
