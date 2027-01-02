@@ -1,6 +1,6 @@
 # Gen 29 — Unified Cognition & Learning: 70-Minute Implementation Sprint
 
-**Status:** Implementation in progress; Gen28 start gate cleared by fresh passing run `53299560517` on preparation head `f97fb1ed92ba4cc9ec3d37e1b899c0826f6dc514`.  
+**Status:** Scoped implementation, deep review and exact-head Godot 4.8 regression complete; fresh Android debug APK build and independent artifact verification pending.  
 **Duration:** 70 minutes (focused, evidence-led; a timebox, not permission to waive hard gates).  
 **Engine:** Godot 4.8, GL Compatibility, Android-first.  
 **Base:** Gen28 PR #35 head `167f053cced8540959ad733132ad854500d05940`.  
@@ -209,3 +209,46 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 - Latest full validation attempt `53303005918` passed project import, main-scene smoke, Gen11–Gen28 inherited checks through Gen26 persistence, then failed only when parsing the new Gen29 test: `later_cycle` was declared twice in the same GDScript scope (test line 142).
 - Renamed the resident integration test variable to `resident_later_cycle_id` in commit `1512c727b1ff51324af7b619a4d3fcfd06d31de8`. This is a test-only correction; all earlier passed steps remain useful diagnostics but do not count as exact-head final acceptance.
 - Fresh exact-head validation is required. APK gate remains closed.
+
+## Final technical review and evidence-weighted acceptance — 2027-01-02
+
+**Validated application head:** `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`  
+**Exact-head Godot 4.8 validation:** [run 53304302259](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53304302259) — success.  
+**PR:** #37, still open/draft/unmerged.
+
+### Deep-review findings closed
+
+- Canonical action outcomes now feed learning through one idempotent terminal-record path; no resident call sites bypass it with direct `record_experience()` calls.
+- Success learning requires an explicitly resident-verified world effect. Unverified success remains visible as rejected and does not change experience/reliability totals. Cancellation is inconclusive.
+- Action IDs are session-scoped while preserving the numeric sequence component consumed by Gen26 restore. Delayed outcomes update only decision cycles explicitly bound to that action.
+- A second lifecycle review caught and fixed active-action rebinding to newer decisions. Binding now occurs only when a new action starts and its selected goal matches the learning action. Resident tests cover terminal success attribution and ensure later unrelated cycles remain pending.
+- Each bounded decision trace stores a compact state snapshot, evidence IDs and provenance/confidence/relevance summaries, ranked candidate scores/reasons, selected action, canonical action ID, dispatch status and terminal learning result. Trace history is capped at 24; evidence retrieval at six; candidate history is globally capped.
+- Provider/model-originated content is forcibly capped at 0.25 confidence and labelled dialogue memory; hypotheses and inferences have lower confidence ceilings and distinct statuses. Provider context remains read-only and within the existing 1,800-character budget.
+- Cooldown expiry survives process restart via persisted wall-clock expiry rebased to monotonic runtime ticks; legacy tick-only and malformed cooldown entries recover safely. Cognitive timestamps use Unix time.
+- Gen26 remains the authoritative persistence owner. Legacy save snapshots restore with safe defaults; separate-process Gen26 persistence regression passes.
+- Android export remains package-compatible (`com.pearemichael.godotfrankensteinengine`), version `0.29.0` / code `30`, min SDK 24, target SDK 35, ARMv7 and ARM64, GL Compatibility. APK workflow uses only a temporary CI debug key; manual dispatch was removed to prevent bypassing the gate.
+- APK verification now checks package identity, version, min/target SDK, both ABIs, debug signature, pinned model digest, native library contents, exact build commit and APK checksum.
+
+### 100-point acceptance ledger
+
+| Acceptance area | Weight | Earned | Evidence |
+|---|---:|---:|---|
+| Integrated decision-cycle architecture and resident selection | 20 | 20 | Bounded state/evidence/candidate/dispatch/terminal traces and resident-path tests |
+| Canonical action lifecycle and exactly-once verified learning | 20 | 20 | Delayed attribution, session IDs, unverified-success rejection, terminal success/failure/cancellation and replay tests |
+| Evidence provenance and provider trust boundaries | 15 | 15 | Observation/teaching/hypothesis/inference/dialogue/confirmed-outcome separation; provider confidence cap and tests |
+| Deterministic bounded retrieval and candidate ranking | 10 | 10 | Six-evidence cap, candidate cap, lexical tie-breaks, ranked scores/reasons and tests |
+| Persistence, cooldown recovery and legacy compatibility | 10 | 10 | Schema-v2 round-trip, wall-clock cooldown rebase, malformed/legacy restore and Gen26 process tests |
+| Exact-head Godot 4.8 full regression | 15 | 15 | Run `53304302259` passed all 29 validation steps |
+| Fresh Android debug APK and independent artifact verification | 10 | 0 | Gated; not yet built or inspected |
+| **Total** | **100** | **90** | **10 points reserved for the verified APK deliverable** |
+
+**Implementation/work completion:** scoped Gen29 feature implementation and deep review complete. **Technical acceptance:** 90/100. The remaining 10 points are intentionally withheld until the fresh APK is built from the reviewed branch and its package/version/SDK/ABI/signature/model/source/checksum evidence is independently checked. Owner-device installation/acceptance remains outside this sprint and is not authorised.
+
+### Remaining delivery sequence
+
+1. Commit the reviewed `GEN29_ANDROID_APK_GATE.md` with the exact validated application SHA and `[build-gen29-apk]` marker. The gate commit is documentation-only; do not alter application code after the successful exact-head validation.
+2. Let the gated workflow build a temporary-key-signed debug APK. Inspect every verification log and uploaded artifact; fix demonstrated packaging issues and rerun as needed.
+3. Update this ledger only after exact artifact verification. Keep PR #37 open/draft/unmerged. Do not production-sign, release, publish, deploy or install to the owner device.
+
+---
+
