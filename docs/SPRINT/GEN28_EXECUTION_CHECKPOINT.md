@@ -180,3 +180,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective application commit `1445e4b15bddc82ae768e9f04fe86eb1a5b4bb7b`: tighten navigation arrival clearing to `stop_distance + 0.001`, allowing movement to continue until the same authoritative interaction boundary used by collection.
 - Next: validate exact final application head; inspect fruit collection and hunger recovery; continue every inherited regression and Gen28-specific navigation, persistence and action test. APK remains outstanding until all validation passes.
 - Verified acceptance remains 0/100 pending the complete evidence set. PR #35 remains draft/open/unmerged. No protected action taken.
+
+
+## Smart Continue — fruit survival passed; watchdog regression timing aligned — 2027-01-02
+
+- Validation run 1255 (`53245326444`) proves the fruit survival correction works: the diagnostic showed hunger restored to 59.10 (>42 warning threshold), fruit stock reduced from 5 to 3, and the resident had completed the food approach/collection. This is the first successful end-to-end fruit survival result on the native navigation bake.
+- The same inherited smoke test then failed a later watchdog assertion. Test setup called the watchdog only three times: the first two calls correctly triggered one bounded re-path, and the third call had only accumulated two seconds toward the second four-second stuck threshold. The assertion expected abandonment before the bounded retry had actually been given its full observation window.
+- Test-only correction `22efc4214fd3037a7d0f796fa576c3f5272c4f40`: explicitly assert that the first stuck detection preserves `seek_water` and records exactly one recovery attempt, then provide the additional observation interval before asserting safe abandonment and cooldown.
+- This aligns the regression with the implemented two-stage watchdog lifecycle; it does not weaken the recovery requirement. Next exact-head run must pass this assertion and continue through all remaining inherited and Gen28 tests.
+- Acceptance remains 0/100 pending full suite evidence. APK remains outstanding. PR #35 remains draft/open/unmerged; protected boundaries unchanged.
