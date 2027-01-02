@@ -125,3 +125,13 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - This correction addresses the demonstrated intent-loss cause; it does not yet prove the target is reachable or that fruit collection succeeds. Exact-head Godot 4.8 validation and subsequent obstacle, persistence, inherited-regression, and diagnostic checks remain required.
 - APK remains outstanding and must be built and independently verified from the final validated application-code head. No merge, production signing, release, publication, deployment, or owner-device installation is authorised.
 - Verified acceptance remains 0/100 pending test evidence.
+
+
+## Smart Continue — fruit route progress investigation — 2027-01-02
+
+- Godot 4.8 validation run 1248 (`53244423134`) completed with failure in the inherited FRANKENSTEIN/island/controls smoke scenario, before Gen16 and subsequent checks could run. Import/resource validation and main-scene smoke passed.
+- Fruit diagnostic: Frank retained `state=seek_food` and a valid fruit target, but fruit stock remained 4/5 and target distance was 26.28 m at the 22-second scenario limit. Navigation remained active and the resident had nonzero movement velocity; two bounded re-path messages were recorded. Hunger remained 24.53, so the expected eating/recovery never occurred.
+- This demonstrates the previous survival-intent correction prevented premature abandonment but did not establish successful route progress/arrival. Do not count the fruit scenario as passed.
+- Follow-up diagnostic instrumentation commit `717c9d9f019dfdb5bed811ccd3d8f13d5b7df0a4` adds the native navigation target, next path point, path index and full path to the fruit failure diagnostic. This is test-only instrumentation to distinguish a bad/disconnected navmesh route from path-follow/movement failure; no speculative movement behavior change has been made.
+- Next: run the instrumented fruit scenario, inspect actual route geometry and subsequent regressions, then make a narrowly evidenced correction. Re-run full Godot 4.8 validation against the exact final application-code head. APK remains blocked until the full suite passes.
+- Acceptance remains 0/100. PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
