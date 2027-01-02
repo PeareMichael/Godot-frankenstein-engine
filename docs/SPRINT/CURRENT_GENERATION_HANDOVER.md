@@ -5,8 +5,10 @@
 **PR:** [#37 — Gen 29: Unified Cognition and Learning](https://github.com/PeareMichael/Godot-frankenstein-engine/pull/37)  
 **State:** open, draft, unmerged  
 **Branch:** `feature/gen29-unified-cognition-learning`  
-**Validated application SHA:** `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`  
-**Exact-head validation:** [Godot 4.8 run 53304302259](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53304302259) — success  
+**Validated application SHA:** `0e5a3ccf224320c445646827c952e705fd0ffca5`  
+**Exact-head validation:** [Godot 4.8 run 53305029176](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53305029176) — success, 31/31 steps
+**APK build commit:** `809151741f7c6700884318fc7fb374c2b5701352`
+**Android APK workflow:** [run 53305212985](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53305212985) — success  
 **Base:** Gen28 branch head `167f053cced8540959ad733132ad854500d05940`.
 
 > The current branch may contain later documentation-only handoff/gate commits. Re-fetch the branch head before any further code work. The validated application tree is the SHA recorded above.
@@ -25,15 +27,17 @@ Unify Frank's observation, grounded memory retrieval, deterministic goal selecti
 - Same-context failure cooldowns persist safely across process restart; legacy/malformed records recover safely. Gen26 remains the authoritative save system.
 - Android export: `0.29.0` / versionCode `30`; package identity preserved; min SDK 24, target SDK 35, ARMv7 + ARM64, GL Compatibility. CI APK signing is temporary debug-only.
 
-## Verification
+## Verification and final closeout
 
-- Exact-head Godot 4.8 validation run `53304302259` passed: import, main-scene smoke, Gen10–Gen28 inherited tests, Gen29 decision-cycle/provider/provenance/persistence tests, Gen28 action lifecycle/outcome matrix, navigation regressions and Gen26 separate-process persistence.
-- Deep review is complete. Additional APK workflow checks now include package identity, version, min/target SDK, both ABIs, debug certificate, pinned model digest, native library contents, source commit and APK checksum.
-- **Technical acceptance: 90/100.** The remaining 10 points are reserved for a fresh Gen29 Android debug APK and independent artifact verification; see [GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md](GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md).
+- Exact-head Godot 4.8 validation run `53305029176` passed all 31 steps on validated application SHA `0e5a3ccf224320c445646827c952e705fd0ffca5`.
+- Gated Android workflow `53305212985` passed all 20 steps from build commit `809151741f7c6700884318fc7fb374c2b5701352`; its gate verified application/test inputs were unchanged from the validated source SHA.
+- Artifact `Gen29-Godot-Frankenstein-Engine-Android` (ID `18468971041`) was downloaded and independently inspected. ZIP CRC and APK ZIP integrity passed. APK is 301,912,719 bytes; SHA-256 `80267de2f0c704077e8f38bcaa13f75c3a838f74dafc23f94134cac1347ab67f`.
+- Independently verified package `com.pearemichael.godotfrankensteinengine`, version `0.29.0` / code `30`, min SDK 24, target SDK 35, both ARM ABIs and expected native libraries, temporary Android Debug v2 signature, pinned model digest `ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37`, exact build source commit and checksum sidecar.
+- **Technical acceptance: 100/100.** Full weighted breakdown and artifact evidence are recorded in [GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md](GEN29_70_MINUTE_IMPLEMENTATION_PLAN.md).
 
-## Immediate next step
+## Completion status
 
-Create `docs/SPRINT/GEN29_ANDROID_APK_GATE.md` with the validated application SHA `8eaa15b34b3ca57c11ff2c327ceacad482e3127e`, the successful run ID above, the completed deep-review checklist and the explicit `[build-gen29-apk]` commit marker. The gate commit must not change application code. Then inspect the workflow logs and all uploaded APK verification files before awarding the final 10 points.
+Gen29 technical sprint work is complete. Physical-device installation, startup, performance, memory/thermal and visual acceptance remain owner-controlled and are outside the technical score. PR #37 remains open/draft/unmerged. No production signing, release, publication, deployment or owner-device installation was performed.
 
 ## Protected boundaries
 
