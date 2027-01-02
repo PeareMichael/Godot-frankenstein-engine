@@ -179,6 +179,16 @@ jobs:
           fi
           grep -q "PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection" /tmp/gen26-persistence.log
 
+      - name: Verify Gen28 canonical action outcomes and lifecycle history
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen28_action_lifecycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen28-action-lifecycle.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen28-action-lifecycle.log; then
+            echo "Gen28 canonical action lifecycle test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen28 canonical action identity, phase, preconditions, explicit success/failure, interruption and bounded history" /tmp/gen28-action-lifecycle.log
+
       - name: Verify Gen 26 portrait mobile HUD
         run: |
           set -o pipefail
