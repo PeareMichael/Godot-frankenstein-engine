@@ -826,8 +826,6 @@ func _build_navigation_region() -> void:
 	var navigation_map := get_world_3d().get_navigation_map()
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
-	region.add_to_group("gen28_navigation_region")
-	add_child(region)
 	# Parse from the actual world root, not the NavigationRegion child. The
 	# region's convenience bake uses its own node hierarchy and would miss the
 	# procedurally-created island geometry in this runtime-built scene.
@@ -847,9 +845,23 @@ func _build_navigation_region() -> void:
 	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
 	if navigation_mesh.get_polygon_count() == 0:
 		push_error("GEN28 NAVIGATION: bake completed without walkable polygons")
+	# Publish only the fully baked region. Registering an empty region first
+	# can advance the map iteration before the mesh is assigned, making a
+	# positive iteration ID an insufficient readiness signal.
 	region.navigation_mesh = navigation_mesh
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	region.add_to_group("gen28_navigation_region")
+	add_child(region)
+	var map_iteration := 0
+	var region_iteration := 0
+	for _frame in range(120):
+		await get_tree().physics_frame
+		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
+		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
+		if map_iteration > 0 and region_iteration > 0:
+			break
+	if map_iteration == 0 or region_iteration == 0:
+		push_error("GEN28 NAVIGATION: populated region failed to synchronise with its world map")
+		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
 		int(source_geometry.get_vertices().size() / 3),
 		navigation_mesh.get_polygon_count(),
