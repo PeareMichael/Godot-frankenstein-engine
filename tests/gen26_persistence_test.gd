@@ -166,6 +166,8 @@ func _run() -> void:
 	frank.velocity = Vector3(1.0, 0.0, 0.0)
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "idle" and frank.target == null and not str(frank._last_action_cancel_reason).is_empty(), "A missing target must cancel the restored action with an explicit reason")
+	assert(frank._action_record.get("status") == "cancelled" and frank._action_record.get("result") == "cancelled" and not str(frank._action_record.get("cancel_reason", "")).is_empty(), "Invalid restore must persist a terminal cancelled result in the canonical action record")
+	assert(frank._action_sequence >= int(str(saved_action.get("action_id")).get_slice(":", 1)), "Restore must advance the action sequence to avoid reusing a prior action ID")
 	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Cancelled actions must stop all stale navigation movement")
 	# A matching stable ID is not enough: restore must also revalidate
 	# whether the target still supports the action that was in progress.
