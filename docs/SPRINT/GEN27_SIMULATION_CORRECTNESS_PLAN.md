@@ -111,3 +111,6 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Cooking now checks output capacity before consuming raw fish and keeps a completed meal pending if the cooked-food stack fills while cooking.
 - Added dedicated Gen27 tests for full-stack failures, successful one-for-one fruit collection, final-hit harvest conservation, fishing/pond failure paths, cooking ingredient preservation, and malformed snapshot counts.
 - These changes are awaiting the new exact-head Godot 4.8 workflow result; do not award points until that evidence passes.
+
+- Added actor-specific interaction reach enforcement at the world mutation boundary (2.1 m for Frank, 3.7 m for the player), with an out-of-range no-side-effects test.
+- Added cooked-output capacity handling so completed cooking waits rather than dropping its output when inventory fills during the timer.
