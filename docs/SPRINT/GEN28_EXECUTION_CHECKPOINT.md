@@ -51,3 +51,17 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - GitHub Actions run 1218 (`53239986332`) is in progress on the then-current PR event head `03d1df39d1d115d511b8f013a015c672c1b175ec`; import/resource validation and main-scene smoke test passed, inherited smoke test was running at last inspection. This run does not yet prove the later stale-goal cleanup commit `79a66440a161503b8c855d74c7901022e83113cf`; exact-head validation is still required.
 - No acceptance points awarded yet. Code and scenario evidence are pending; current branch head must be independently validated before any points are credited.
 - No APK has been built in Gen28 yet. No protected action has been taken.
+
+
+## Continued execution checkpoint — 2027-01-02
+
+- Confirmed latest main-scene smoke test passes: Godot 4.8 imports resources and starts the full world; explicit root-source parsing produces 29,864 source vertices and a non-empty navigation bake (4 polygons), with navigation map iteration synchronised.
+- The first inherited smoke regression exposed stale Gen27 APK metadata assertions after intentionally bumping Gen28 to versionCode 29 / versionName 0.28.0. Updated the inherited smoke assertions to the Gen28 package identity and output path.
+- Corrected the navigation mesh `cell_height` to match Godot's default navigation map (0.25 m), removing the prior map voxel-height mismatch. Earlier logs still contain precision warnings from the pre-correction mesh settings; latest-head CI must establish the final warning state.
+- Native NavigationAgent3D now owns supported travel intents including resource collection, food approach, object approach and exploration. CharacterBody3D remains the movement/collision authority; path-follow calls occur once in the physics step.
+- Travel watchdog now measures horizontal displacement and performs exactly one bounded re-path attempt while preserving the current target/action. If still stuck, it abandons the action safely and applies existing retry cooldowns. Recovery is bounded; no success is fabricated.
+- CI history: run 1229 failed on an inherited Gen27 assertion that still expected versionCode 28 / 0.27.0; that assertion has been corrected. Run 1230 reached the main-scene smoke successfully and was superseded/cancelled after later commits. Run 1231 (head `f22d1bbc94d4ebb9ce123cc2b046c5a6795e8ea3`) was queued at checkpoint time; latest recovery commit `dad2930602661684c4efea016baeba91726322b4` requires its own full validation.
+- Native obstacle traversal test is added to the full Godot validation workflow but has not yet been observed passing.
+- Android workflow is present with temporary debug signing only, version 0.28.0 / versionCode 29 and ABI/model checks. Its path filters and branch trigger were corrected. It has only been observed as skipped on ordinary push because it intentionally requires manual dispatch or a commit carrying its explicit build marker; APK is not yet built.
+- No weighted acceptance points are credited yet: the current implementation is not accepted until exact latest-head tests pass. Save/load action resumption and full end-to-end action outcomes remain outstanding.
+- All protected boundaries remain intact: PR #35 is draft/unmerged, no production signing, merge, release, publication, deployment or owner-device installation.
