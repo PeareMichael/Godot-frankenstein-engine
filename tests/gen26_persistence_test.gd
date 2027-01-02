@@ -99,6 +99,33 @@ func _run() -> void:
 	frank.hunger = 18.0
 	frank.state = "idle"
 	assert(bool(manager.call("save_snapshot")), "A valid snapshot must commit")
+	# Downgrade a real committed snapshot to schema 1, then verify explicit
+	# migration creates schema-2 activity data and preserves the old save as backup.
+	var legacy_config := ConfigFile.new()
+	assert(legacy_config.load("user://gen26_world_snapshot.cfg") == OK, "Legacy schema fixture must load")
+	legacy_config.set_value("meta", "schema_version", 1)
+	var legacy_resident: Dictionary = legacy_config.get_value("world", "resident", {})
+	legacy_resident.erase("activity_record")
+	legacy_config.set_value("world", "resident", legacy_resident)
+	assert(legacy_config.save("user://gen26_world_snapshot.cfg") == OK, "Legacy schema fixture must persist")
+	var migrated_snapshot: Dictionary = manager.call("_load_valid_snapshot")
+	assert(not migrated_snapshot.is_empty() and migrated_snapshot.has("activity_record"), "Schema-1 snapshots must migrate to the explicit schema-2 activity record")
+	assert(bool(manager.get("_migration_pending")), "Loading an older schema must request a verified migration commit")
+	manager.call("_apply_snapshot", migrated_snapshot)
+	assert(bool(manager.call("save_snapshot")), "Migrated schema must commit successfully")
+	var migrated_config := ConfigFile.new()
+	assert(migrated_config.load("user://gen26_world_snapshot.cfg") == OK and int(migrated_config.get_value("meta", "schema_version", 0)) == 2, "Migrated primary must use schema version 2")
+	var legacy_backup := ConfigFile.new()
+	assert(legacy_backup.load("user://gen26_world_snapshot.bak") == OK and int(legacy_backup.get_value("meta", "schema_version", 0)) == 1, "Verified migration must retain the previous schema-1 save as backup")
+	# Inject failure after the old primary has been moved to backup. The save
+	# operation must restore that previous primary rather than leave no save.
+	frank.hunger = 17.0
+	manager.set("_promotion_error_override", ERR_CANT_CREATE)
+	assert(not bool(manager.call("save_snapshot")), "Injected final-promotion failure must be reported")
+	manager.set("_promotion_error_override", OK)
+	var after_promotion_failure: Dictionary = manager.call("_load_valid_snapshot")
+	assert(not after_promotion_failure.is_empty() and is_equal_approx(float(after_promotion_failure.get("hunger", 0.0)), 18.0), "Failed promotion must restore the previous valid primary snapshot")
+	frank.hunger = 18.0
 	var interrupted_temp := FileAccess.open("user://gen26_world_snapshot.tmp", FileAccess.WRITE)
 	assert(interrupted_temp != null, "Interrupted temporary-write simulation must be writable")
 	interrupted_temp.store_string("partially written snapshot")
