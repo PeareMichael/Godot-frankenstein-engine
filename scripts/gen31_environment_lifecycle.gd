@@ -8,6 +8,7 @@ var _registered: Dictionary = {}
 var _timer: Timer
 
 func _ready() -> void:
+	add_to_group("gen31_environment_lifecycle")
 	if not bool(FRUIT_TREE_DEFINITION.call("is_valid_definition")):
 		push_error("GEN31: invalid fruit-tree lifecycle definition; coordinator disabled.")
 		return
@@ -45,4 +46,14 @@ func _process_due_lifecycles() -> void:
 			_registered.erase(stable_id)
 			continue
 		if interactable.has_method("advance_fruit_lifecycle"):
-			interactable.call("advance_fruit_lifecycle", world_time, int(FRUIT_TREE_DEFINITION.get("maximum_stock")), float(FRUIT_TREE_DEFINITION.get("regrowth_interval_seconds")))
+			var maximum_stock := int(FRUIT_TREE_DEFINITION.get("maximum_stock"))
+			var interval_seconds := float(FRUIT_TREE_DEFINITION.get("regrowth_interval_seconds"))
+			var due_time := float(interactable.get("fruit_next_regrow_time"))
+			if int(interactable.get("fruit_stock")) < maximum_stock and due_time <= 0.0:
+				# Old Gen19/Gen26 saves contain stock but no lifecycle deadline.
+				# Start one normal interval from the restored simulation time.
+				interactable.set("fruit_next_regrow_time", world_time + interval_seconds)
+				if not bool(interactable.call("_save_resource_state")):
+					interactable.set("fruit_next_regrow_time", 0.0)
+			else:
+				interactable.call("advance_fruit_lifecycle", world_time, maximum_stock, interval_seconds)
