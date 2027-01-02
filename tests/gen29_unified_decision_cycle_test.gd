@@ -139,10 +139,10 @@ func _run() -> void:
 	resident.call("_sync_action_lifecycle")
 	var active_action: Dictionary = resident.get("_action_record")
 	assert(not str(active_action.get("action_id", "")).is_empty(), "Starting a resident action must create a canonical action ID")
-	var later_cycle := str(resident_brain.begin_decision_cycle({"state": "seek_food"}, "food retry"))
+	var resident_later_cycle_id := str(resident_brain.begin_decision_cycle({"state": "seek_food"}, "food retry"))
 	resident.call("_sync_action_lifecycle")
 	var later_trace: Dictionary = resident_brain.decision_cycles.back()
-	assert(str(later_trace.get("cycle_id", "")) == later_cycle and str(later_trace.get("action_id", "")).is_empty(), "An existing action must not be rebound to a newer decision cycle")
+	assert(str(later_trace.get("cycle_id", "")) == resident_later_cycle_id and str(later_trace.get("action_id", "")).is_empty(), "An existing action must not be rebound to a newer decision cycle")
 	var origin_trace: Dictionary = resident_brain.decision_cycles.filter(func(cycle: Dictionary) -> bool: return str(cycle.get("cycle_id", "")) == origin_cycle)[0]
 	assert(str(origin_trace.get("action_id", "")) == str(active_action.get("action_id", "")), "Canonical action must remain bound to its originating cycle")
 	print("PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility")
