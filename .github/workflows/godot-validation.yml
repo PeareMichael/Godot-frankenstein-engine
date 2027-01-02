@@ -260,7 +260,7 @@ jobs:
             echo "Gen31 environment lifecycle test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility and bounded registration" /tmp/gen31-lifecycle.log
+          grep -q "PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility, offline policy and bounded registration" /tmp/gen31-lifecycle.log
 
       - name: Verify Gen 27 terminal survival status
         run: |
