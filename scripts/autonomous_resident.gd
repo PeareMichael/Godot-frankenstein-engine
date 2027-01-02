@@ -337,12 +337,21 @@ func _navigation_direction_to_target(destination: Node3D, stop_distance: float) 
 	if offset.length() <= stop_distance + 0.05:
 		_clear_navigation_goal()
 		return Vector3.ZERO
-	# Keep the existing local collision-aware steering only during navigation
-	# map startup. Once native data is synchronised, never mix two route owners.
+	# Interactable pivots commonly sit inside the resource/object collision
+	# footprint. Route to a stable point on the reachable perimeter instead
+	# of asking NavigationAgent3D to enter the obstacle or reach its pivot.
+	# Keep the chosen approach side fixed for this target so the goal does not
+	# orbit around the object as Frank moves.
 	if not _navigation_map_is_ready():
 		_clear_navigation_goal()
 		return NAVIGATION_STEERING_SCRIPT.direction_to(self, destination, stop_distance)
-	return _navigation_direction_to_position(destination.global_position, destination.get_instance_id())
+	var target_id := destination.get_instance_id()
+	if _navigation_goal_active and _navigation_goal_target_id == target_id:
+		return _navigation_direction
+	var approach_offset := -offset.normalized()
+	var approach_distance := minf(maxf(stop_distance * 0.78, 0.8), 1.6)
+	var approach_position := destination.global_position + approach_offset * approach_distance
+	return _navigation_direction_to_position(approach_position, target_id)
 
 func _navigation_direction_to_position(destination: Vector3, target_id: int = 0) -> Vector3:
 	if not _navigation_map_is_ready():
