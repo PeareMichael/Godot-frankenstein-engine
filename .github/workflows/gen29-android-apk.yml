@@ -143,7 +143,7 @@ jobs:
             echo "Godot returned $export_status during shutdown after reporting a completed export; APK exists, continuing to independent verification."
           fi
 
-      - name: Verify Gen 28 APK contents, model integrity and signature
+      - name: Verify Gen 29 APK contents, model integrity and signature
         run: |
           set -euo pipefail
           APK="build/android/Gen28-Godot-Frankenstein-Engine.apk"
@@ -169,7 +169,7 @@ jobs:
           stat -c "apk_bytes=%s" "$APK" | tee build/android/apk-size.txt
           sha256sum "$APK" | tee build/android/Gen28-Godot-Frankenstein-Engine.apk.sha256
 
-      - name: Upload installable Gen 28 Android APK
+      - name: Upload installable Gen 29 Android APK
         uses: actions/upload-artifact@v4
         with:
           name: Gen29-Godot-Frankenstein-Engine-Android
