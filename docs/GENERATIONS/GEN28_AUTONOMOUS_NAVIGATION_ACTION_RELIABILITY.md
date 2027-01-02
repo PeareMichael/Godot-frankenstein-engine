@@ -1,3 +1,5 @@
+[Shared rules and approvals are governed by the [Development Constitution](../DEVELOPMENT_CONSTITUTION.md). This file defines only Gen 28-specific scope and acceptance criteria.]
+
 # Gen 28 — Autonomous Navigation & Action Reliability
 **Duration:** 70-minute focused sprint.
 

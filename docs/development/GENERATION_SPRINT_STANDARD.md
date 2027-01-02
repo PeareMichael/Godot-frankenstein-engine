@@ -1,4 +1,10 @@
+> **SUPERSEDED — HISTORICAL REFERENCE ONLY.** The single authoritative source for shared development rules is [docs/DEVELOPMENT_CONSTITUTION.md](../DEVELOPMENT_CONSTITUTION.md). This file is retained for traceability; do not use it as an independent or competing policy. Generation-specific scope and acceptance criteria remain in the relevant generation plan.
+
 # Generation Sprint Standard
+
+This former standalone sprint policy has been consolidated into the Development Constitution. The original text below is retained as historical context only.
+
+---
 
 Status: Active project rule
 Applies to: Every Godot Frankenstein Engine generation, including Gen 27–32 and later generations.
