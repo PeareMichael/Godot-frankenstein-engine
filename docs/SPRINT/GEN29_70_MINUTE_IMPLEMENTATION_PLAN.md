@@ -255,7 +255,7 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 
 ## Current acceptance checkpoint — 2027-01-02 13:34 UTC
 
-<badge>90/100 accepted points</badge>
+**90/100 accepted points**
 
 | Area | Awarded | Evidence |
 |---|---:|---|
