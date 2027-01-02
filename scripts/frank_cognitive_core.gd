@@ -219,7 +219,6 @@ func observe_fact(fact_id: String, facts: Dictionary, source: String = "observed
 	record["epistemic_state"] = record["evidence_type"]
 	record["confidence"] = clampf(confidence, 0.0, 1.0)
 	record["status"] = "known" if confidence >= 0.75 else "suspected"
-	record["observed_at"] = Time.get_ticks_msec()
 	record["observed_at_unix_seconds"] = Time.get_unix_time_from_system()
 	record["revision"] = int(previous.get("revision", 0)) + 1
 	knowledge[fact_id] = record
