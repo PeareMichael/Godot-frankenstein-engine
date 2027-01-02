@@ -38,3 +38,16 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 2. Trace one existing supported autonomous task from goal selection through authoritative effect and persistence.
 3. Define and test the canonical action lifecycle around existing architecture before broad refactoring.
 4. Implement the smallest coherent reliable vertical slice; retain fallback work if a dependency blocks progress.
+
+
+## 17-minute implementation checkpoint (2027-01-02)
+
+- Implemented a one-time native `NavigationRegion3D` bake from the island's static collision geometry in `scripts/main.gd`. The mesh is configured for the resident capsule/height, bounded climb/slope, 0.5 m cell size and monotone partitioning. Bake and navigation-map synchronisation are logged.
+- Added a `NavigationAgent3D` child to Frank. Navigation goals update only when the target identity/position changes; `get_next_path_position()` is called from the resident's physics step only while a path is active. `CharacterBody3D.move_and_slide()` remains the sole movement and collision authority. Avoidance remains disabled pending evidence of a multi-agent need.
+- Existing local ray steering is used only while the native map is not yet synchronised. It is not treated as global pathfinding.
+- Cleared cached navigation goals at target arrival, invalid target, watchdog failure and unconscious transition to avoid stale path updates crossing action boundaries.
+- Added `tests/gen28_navigation_agent_test.gd`, a native NavigationAgent3D obstacle-detour test using connected navmesh polygons and a CharacterBody3D obstacle traversal.
+- Added the Gen28 navigation test to `.github/workflows/godot-validation.yml`.
+- GitHub Actions run 1218 (`53239986332`) is in progress on the then-current PR event head `03d1df39d1d115d511b8f013a015c672c1b175ec`; import/resource validation and main-scene smoke test passed, inherited smoke test was running at last inspection. This run does not yet prove the later stale-goal cleanup commit `79a66440a161503b8c855d74c7901022e83113cf`; exact-head validation is still required.
+- No acceptance points awarded yet. Code and scenario evidence are pending; current branch head must be independently validated before any points are credited.
+- No APK has been built in Gen28 yet. No protected action has been taken.
