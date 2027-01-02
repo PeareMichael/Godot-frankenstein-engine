@@ -649,9 +649,23 @@ func _choose_goal() -> void:
 	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5)), "context_key": _cognitive_context_key()})
 	if not selected_goal.is_empty():
 		var candidate_trace: Array[Dictionary] = []
-		for candidate in priorities:
-			candidate_trace.append({"action": str(candidate.get("action", "")), "score": float(candidate.get("score", 0.0)), "seconds_to_critical": float(candidate.get("seconds", 0.0))})
-		_cognitive_core.call("update_decision_cycle", cycle_id, {"candidates": candidate_trace, "selected_action": str(selected_goal.get("action", "")), "dispatch_status": "resident_precondition_check"})
+		var ranked_candidates: Array = selected_goal.get("ranked_candidates", priorities)
+		for candidate in ranked_candidates:
+			candidate_trace.append({
+				"action": str(candidate.get("action", "")),
+				"score": float(candidate.get("decision_score", candidate.get("score", 0.0))),
+				"reason": str(candidate.get("reason", "urgency and feasibility fallback")),
+				"reliability": float(candidate.get("reliability", 0.5)),
+				"cooldown_penalty": float(candidate.get("cooldown_penalty", 0.0)),
+				"seconds_to_critical": float(candidate.get("seconds", 0.0))
+			})
+		_cognitive_core.call("update_decision_cycle", cycle_id, {
+			"candidates": candidate_trace,
+			"selected_action": str(selected_goal.get("action", "")),
+			"selected_score": float(selected_goal.get("decision_score", selected_goal.get("score", 0.0))),
+			"selection_reason": str(selected_goal.get("reason", "urgency and feasibility fallback")),
+			"dispatch_status": "resident_precondition_check"
+		})
 		for index in range(priorities.size()):
 			if "seek_" + str(priorities[index].get("need", "")) == str(selected_goal.get("action", "")):
 				var chosen_goal: Dictionary = priorities[index]
@@ -707,10 +721,14 @@ func _choose_goal() -> void:
 		]
 		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size(), "context_key": _cognitive_context_key()})
 		var activity_trace: Array[Dictionary] = []
-		for candidate in goal_candidates:
+		var ranked_activities: Array = selected_activity.get("ranked_candidates", goal_candidates)
+		for candidate in ranked_activities:
 			activity_trace.append({
 				"action": str(candidate.get("action", "")),
-				"score": float(candidate.get("score", 0.0)),
+				"score": float(candidate.get("decision_score", candidate.get("score", 0.0))),
+				"reason": str(candidate.get("reason", "deterministic fallback")),
+				"reliability": float(candidate.get("reliability", 0.5)),
+				"cooldown_penalty": float(candidate.get("cooldown_penalty", 0.0)),
 				"feasibility": float(candidate.get("feasibility", 0.0)),
 				"risk": float(candidate.get("risk", 0.0)),
 				"novelty": float(candidate.get("novelty", 0.0))
