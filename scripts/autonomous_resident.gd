@@ -146,6 +146,7 @@ func _sync_action_lifecycle() -> void:
 				target_id = str(live_target.get(property_name))
 				break
 	var family := _action_family(action_state)
+	var started_new_action := false
 	if not active:
 		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
 			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
@@ -183,6 +184,7 @@ func _sync_action_lifecycle() -> void:
 			"preconditions": {"target_required": target_required, "target_available": live_target != null, "actor_alive": survival_status == "alive"},
 			"cancel_reason": ""
 		}
+		started_new_action = true
 	else:
 		_action_record["phase"] = action_state
 		_action_record["target_name"] = target_name
@@ -190,7 +192,10 @@ func _sync_action_lifecycle() -> void:
 		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
 		_action_record["retry_count"] = _travel_recovery_attempts
 		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
-	if not _action_record.is_empty() and not _cognitive_core.get("decision_cycles").is_empty():
+	# Bind the originating decision once, when this canonical action is first
+	# created. Repeated phase/physics updates must never attach an older action
+	# to a newer, unrelated decision cycle.
+	if started_new_action and not _cognitive_core.get("decision_cycles").is_empty():
 		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
 		_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": str(_action_record.get("action_id", "")), "dispatch_status": "action_active"})
 
