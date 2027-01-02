@@ -123,7 +123,8 @@ func _run() -> void:
 	assert(bool(manager.call("save_snapshot")), "Active Gen28 action must be included in the durable snapshot")
 	var active_snapshot: Dictionary = manager.call("_load_valid_snapshot")
 	var saved_action: Dictionary = active_snapshot.get("activity_record", {})
-	assert(saved_action.get("action_id") == "seek_water" and saved_action.get("target_name") == "Gen28ResumeTarget" and saved_action.get("status") == "active", "Snapshot must preserve the active action phase and target")
+	assert(str(saved_action.get("action_id", "")).begins_with("gen26_test_frank:") and saved_action.get("goal") == "water" and saved_action.get("phase") == "seek_water" and saved_action.get("target_name") == "Gen28ResumeTarget" and saved_action.get("status") == "active", "Snapshot must preserve unique canonical action identity, goal, phase, target and active lifecycle status")
+	assert(saved_action.has("started_at_unix") and saved_action.has("timeout_seconds") and saved_action.has("retry_budget") and saved_action.get("preconditions", {}).get("target_available", false), "Canonical action record must persist start time, timeout, retry budget and target preconditions")
 	frank.state = "idle"
 	frank.target = null
 	frank._navigation_goal_active = true
@@ -132,6 +133,7 @@ func _run() -> void:
 	frank.velocity = Vector3(1.0, 0.0, 0.0)
 	manager.call("_apply_snapshot", active_snapshot)
 	assert(frank.state == "seek_water" and frank.target == resume_target, "A still-valid action target must be restored for safe resumption")
+	assert(frank.get("_action_record").get("action_id") == saved_action.get("action_id") and frank.get("_action_record").get("phase") == "seek_water", "Restore must retain canonical action identity and phase")
 	assert(not frank._navigation_goal_active and frank._navigation_direction.is_zero_approx() and frank.velocity.is_zero_approx(), "Resumed actions must discard stale navigation goals and velocity before replanning")
 	resume_target.stable_id = "gen28_target_b"
 	frank.state = "idle"
