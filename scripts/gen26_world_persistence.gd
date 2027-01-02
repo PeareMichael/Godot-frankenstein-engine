@@ -263,7 +263,7 @@ func _stable_target_id(candidate: Node) -> String:
 		return ""
 	for property in candidate.get_property_list():
 		var property_name := str(property.get("name", ""))
-		if property_name in ["stable_object_id", "stable_resource_id"]:
+		if property_name in ["stable_id", "stable_object_id", "stable_resource_id"]:
 			return str(candidate.get(property_name))
 	return ""
 
