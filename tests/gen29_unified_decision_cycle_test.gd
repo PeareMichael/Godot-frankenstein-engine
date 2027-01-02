@@ -58,8 +58,14 @@ func _run() -> void:
 	assert(int(brain.action_outcomes["seek_water"]["failure"]) == 2, "Terminal family outcomes must update the selected goal action, not only the lifecycle family")
 
 	var unverified_success := {"action_id": "frank:101", "goal": "seek_water", "result": "success", "outcome_reason": "claimed success"}
+	var unverified_cycle_id: String = brain.begin_decision_cycle({"hydration": 20.0}, "water")
+	brain.update_decision_cycle(unverified_cycle_id, {"action_id": "frank:101", "dispatch_status": "action_active"})
 	assert(not brain.record_terminal_outcome(unverified_success, false), "Unverified success must never become learning")
+	var rejected_trace: Dictionary = brain.decision_cycles.back()
+	assert(str(rejected_trace.get("terminal_result", "")) == "unverified_success" and not bool(rejected_trace.get("learning_applied", true)), "Rejected success must remain visible without claiming learning")
 	assert(brain.record_terminal_outcome(unverified_success, true), "Resident-verified success should be learned")
+	var verified_trace: Dictionary = brain.decision_cycles.back()
+	assert(str(verified_trace.get("terminal_result", "")) == "success" and bool(verified_trace.get("learning_applied", false)), "Verified success should complete the originating trace")
 	assert(not brain.record_terminal_outcome(unverified_success, true), "Verified success replay must remain idempotent")
 	assert(int(brain.action_outcomes["seek_water"]["success"]) == 1, "Only one verified success should be counted")
 
@@ -78,7 +84,7 @@ func _run() -> void:
 	assert(int(saved.get("cognition_schema_version", 0)) == 2, "New cognition state must carry a schema version")
 	var restored = script.new()
 	restored.restore_state(saved)
-	assert(restored.decision_cycles.size() == 2, "Decision traces must survive save and restore")
+	assert(restored.decision_cycles.size() == 3, "Decision traces must survive save and restore")
 	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
 	var restored_cooldown: Dictionary = restored.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
 	assert(float(restored_cooldown.get("cooldown_penalty", 0.0)) > 0.0, "Wall-clock cooldown expiry must survive cognitive save/restore")
