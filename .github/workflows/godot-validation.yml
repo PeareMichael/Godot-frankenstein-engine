@@ -198,6 +198,16 @@ jobs:
           fi
           grep -q "PASS: Gen27 survival health threshold integration, time partition equivalence and negative and non-finite delta handling" /tmp/gen27-simulation-correctness.log
 
+      - name: Verify Gen 27 resource transaction conservation
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen27_resource_transaction_test.gd --quit-after 120 2>&1 | tee /tmp/gen27-resource-transactions.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen27-resource-transactions.log; then
+            echo "Gen 27 resource transaction test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen27 inventory capacity and atomic harvest/collection transactions" /tmp/gen27-resource-transactions.log
+
       - name: Verify Gen26 persistence across separate Godot processes
         run: |
           set -o pipefail
