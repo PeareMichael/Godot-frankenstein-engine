@@ -300,10 +300,12 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 			failure_cooldowns[action] = {"context_key": context_key, "failures": mini(failures, 3), "until_ticks_msec": Time.get_ticks_msec() + mini(30000, 8000 + failures * 5000)}
 	while failure_cooldowns.size() > 16:
 		failure_cooldowns.erase(failure_cooldowns.keys()[0])
-	if recorded and not decision_cycles.is_empty():
-		decision_cycles.back()["terminal_result"] = result
-		decision_cycles.back()["action_id"] = action_id
-		decision_cycles.back()["learning_applied"] = true
+	if recorded:
+		update_decision_cycles_for_action(action_id, {
+			"terminal_result": result,
+			"learning_applied": true,
+			"outcome_recorded": true
+		})
 	return recorded
 
 ## Start a bounded, serialisable trace for one deterministic decision cycle.
@@ -326,6 +328,21 @@ func update_decision_cycle(cycle_id: String, patch: Dictionary) -> bool:
 				decision_cycles[index][key] = patch[key].duplicate(true) if patch[key] is Dictionary or patch[key] is Array else patch[key]
 			return true
 	return false
+
+## A terminal action may outlive the decision cycle that dispatched it.
+## Update every trace explicitly bound to that action, never whichever cycle is newest.
+func update_decision_cycles_for_action(action_id: String, patch: Dictionary) -> int:
+	var stable_id := action_id.strip_edges()
+	if stable_id.is_empty():
+		return 0
+	var updated := 0
+	for index in range(decision_cycles.size()):
+		if str(decision_cycles[index].get("action_id", "")) != stable_id:
+			continue
+		for key in patch:
+			decision_cycles[index][key] = patch[key].duplicate(true) if patch[key] is Dictionary or patch[key] is Array else patch[key]
+		updated += 1
+	return updated
 
 func evaluate_action(action: String, base_score: float) -> float:
 	var totals: Dictionary = action_outcomes.get(action, {})
