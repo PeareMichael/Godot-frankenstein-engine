@@ -1,6 +1,6 @@
 # Gen 27 — Authoritative Simulation State Map
 
-**Status:** audited inventory; persistence edge cases remain under verification.  
+**Status:** schema-3 shared world/inventory transaction path implemented and regression-verified; physical-device acceptance remains separate.  
 **Branch:** `feature/gen27-simulation-correctness`
 
 This map distinguishes simulation authority from presentation state and identifies the owner and persistence path for each state family. It is an engineering audit, not a claim that every invariant has passed.
@@ -34,7 +34,7 @@ This map distinguishes simulation authority from presentation state and identifi
 9. Physical reach is checked at the world mutation boundary, not only by UI prompts or goal selection.
 10. A coherent unconscious state survives snapshot validation; contradictory state/status pairs are rejected.
 11. Offline debt is bounded, checkpointed and applied once per committed catch-up chunk; unfinished debt remains persisted.
-12. Seeded authoritative decisions restore from the saved RNG state rather than silently reseeding after a reload.
+12. Seeded authoritative decisions restore from the saved RNG state rather than silently reseeding after a reload.\n13. World-object changes and actor inventories commit together in the Gen26 snapshot before the Gen19 registry mirror advances; schema-3 snapshots are authoritative on recovery.
 
 ## Audit notes and remaining verification
 
@@ -52,7 +52,7 @@ This map distinguishes simulation authority from presentation state and identifi
 
 ### Gen26 resident snapshot
 
-The current schema is version 2. The snapshot is written through a temporary file, validated, then promoted while preserving the previous verified file as backup.
+The current schema is version 3. The snapshot is written through a temporary file, validated, then promoted while preserving the previous verified file as backup. Schema 3 marks the shared world/inventory snapshot authoritative when a world registry was captured.
 
 | Snapshot field | Authority / purpose | Validation and restoration |
 |---|---|---|
@@ -67,7 +67,7 @@ The current schema is version 2. The snapshot is written through a temporary fil
 | `inventory` | Frank's resident-owned item counts | Dictionary required; each item is restored only as a finite non-negative integer and capped at its item-specific stack limit |
 | `player_inventory` (optional for older snapshots) | Player-owned item counts | Captured from the real Player `ActorResources` node and restored when the Player exists; each item is sanitised by the same item-specific stack limits |\n| `cognition` | Cognitive core knowledge, experiences, decisions, working memory, causal rules, plans, dialogue and vocabulary | Dictionary required; cognitive core restores bounded collections and trims over-limit history |
 | `survival_model` | Survival integrator state, including model health | Dictionary required; restored separately from the resident's top-level survival values |
-| `world_objects`, `natural_resources` | Manipulated object and natural-material state | Deep-copied snapshot fallback; the separately loaded world registry wins when it contains a newer resource state |
+| `world_objects`, `natural_resources` | Manipulated object and natural-material state | Deep-copied in the schema-3 shared commit; pre-schema-3 migration merges the legacy registry once before promoting the snapshot |\n| `world_objects_authoritative` | Commit-authority marker | True only when the world registry was captured; schema-3 restore prefers this snapshot over a stale registry mirror |
 | `rng_state` | Deterministic resident random stream | Saved and restored to the resident RNG so the next draw continues the saved sequence |
 | `explore_target`, `explore_clock`, `sleep_clock`, `eat_clock`, `survival_action_clock`, `passout_clock`, `passout_grace_clock` | Active simulation/action timing | Restored as the saved target and clocks; negative/non-finite frame deltas are rejected before clocks advance |
 
