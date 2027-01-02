@@ -64,8 +64,11 @@ func _run() -> void:
 	root.add_child(frank)
 	var player_scene: PackedScene = load("res://scenes/player.tscn")
 	var real_player := player_scene.instantiate()
+	var player_resources := Node.new()
+	player_resources.name = "ActorResources"
+	player_resources.set_script(load("res://scripts/actor_resources.gd"))
+	real_player.add_child(player_resources)
 	root.add_child(real_player)
-	var player_resources: Node = real_player.get_node("ActorResources")
 	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
 	var movable_resource := RigidBody3D.new()
 	movable_resource.set_script(load("res://scripts/natural_resource.gd"))
