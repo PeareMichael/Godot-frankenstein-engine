@@ -86,12 +86,13 @@ func _ready() -> void:
 	# Agents created against an empty/unpublished map can race region publication
 	# during SceneTree-driven startup and leave inherited autonomous actions idle.
 	_add_first_resident()
-	var gen26_persistence := Node.new()
-	gen26_persistence.name = "Gen26WorldPersistence"
-	gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
-	add_child(gen26_persistence)
-	gen26_persistence.add_to_group("gen26_world_persistence")
-	gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
+	if not is_in_group("gen28_production_navigation_test"):
+		var gen26_persistence := Node.new()
+		gen26_persistence.name = "Gen26WorldPersistence"
+		gen26_persistence.set_script(GEN26_PERSISTENCE_SCRIPT)
+		add_child(gen26_persistence)
+		gen26_persistence.add_to_group("gen26_world_persistence")
+		gen26_persistence.call("attach_resident", get_tree().get_first_node_in_group("frankenstein_resident"))
 	print("GEN10 WORLD: decoration_ready_ms=%d total_startup_ms=%d" % [Time.get_ticks_msec() - decoration_started, Time.get_ticks_msec() - startup_started])
 	_print_island_diagnostics(player)
 
