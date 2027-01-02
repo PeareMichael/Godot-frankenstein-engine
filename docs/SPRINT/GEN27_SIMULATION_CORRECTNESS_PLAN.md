@@ -175,3 +175,38 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - The APK workflow must run from the exact reviewed source commit and independently verify the debug certificate, version 0.27.0/code 28, arm64-v8a and armeabi-v7a native libraries, embedded model digest, source SHA and APK checksum. A skipped, cancelled, stale-head or partial run earns no APK points.
 - Sprint remains **incomplete** until the exact-head APK artifact is successfully built and verified. Critical deterministic and survival residuals remain documented; do not inflate the score or claim full correctness beyond tested cases.
 - Owner-device acceptance remains separate and is not authorised. PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
+
+
+## Continuation checkpoint — 2027-01-02 02:04 UTC
+
+- Reviewed application-code/test head: `622ff9db19d00caaadbe77c17981c00a7cb40230`. Subsequent commits through `33fdeabe7432281e138a6980d30977fffb9885f2` are documentation-only.
+- Exact-head Godot 4.8 validation passed: push run [53233158635](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53233158635) and pull-request run [53233162885](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53233162885). All 24 validation steps passed.
+- New verified evidence since the previous checkpoint:
+  - 300 seconds advanced in one simulation interval matches sixty 5-second chunks; restoring a saved RNG state reproduces the next decision value.
+  - Stale/missing water and food targets do not fabricate inventory; water enters a bounded retry and stale food travel triggers a bounded replan.
+  - Player inventory is captured/restored in the Gen26 snapshot. Player and Frank object release/drop/throw and material transformation paths persist object state with the shared snapshot.
+  - Successful fishing-spot collection immediately checkpoints actor inventory. Gen20 reload tests verify fruit/freshwater depletion in the Gen19 registry and Gen26 snapshot, then verify automatic restoration after a real main-scene reload.
+  - Interactable restoration is deferred until the dynamically built world manager is ready; the merged registry is reapplied after Gen26 snapshot restore so already-instantiated interactables receive the authoritative stock values.
+  - The Gen19 fresh-world regression now clears known Gen26 save files, isolating it from earlier tests in the same CI job.
+  - Unsupported LiteRT-LM native inference is gated by runtime ABI support; the deterministic language fallback remains available on the other packaged ABI.
+- Deep-review checklist:
+  - [x] Reviewed cumulative application diff, current PR head/base and approval boundaries.
+  - [x] Removed temporary diagnostic prints/manual repair calls; retained strict automatic reload assertions.
+  - [x] Verified survival reference-rate matrix, critical-threshold integration, invalid deltas, terminal death and no-resurrection.
+  - [x] Verified 300-second/5-second partition equivalence, saved RNG continuation and bounded offline catch-up/restart.
+  - [x] Verified missing/stale target retry/replan, interaction range enforcement and no resource fabrication.
+  - [x] Verified resident/player inventory snapshots, object transforms, fishing collection checkpoint and Gen20 world-resource reload.
+  - [x] Verified inherited Gen16–Gen26 regressions, Gen23 graphics and all Gen27 focused tests on the exact application-code head.
+  - [x] Reviewed APK gate for exact source SHA, package/version metadata, debug certificate, both Android ABIs/native libraries, embedded model digest, APK checksum and artifact upload.
+  - [ ] Exact-head APK artifact and its independent verification are still pending this checkpoint.
+- Evidence score: **78/100 (78%)**:
+  - Authoritative state map and invariant evidence: **10/10**.
+  - Deterministic advancement: **18/20** — 60-second/1-second and 300-second/5-second partition equivalence, offline debt/restart and RNG continuation pass; exhaustive repeated long-run save/load replay remains open.
+  - Survival correctness: **16/20** — rate matrix, threshold integration, invalid deltas, terminal death/no-resurrection, offline death checkpoint and coherent status snapshots pass; recovery/pass-out grace-period boundary matrix remains open.
+  - Action preconditions/outcomes/retry: **10/15** — reach enforcement, missing/stale target recovery, bounded retry/replan and no fabricated resource pass; broader action-outcome coverage remains open.
+  - Resource/inventory conservation: **14/15** — capacity, malformed counts, harvesting/fishing/cooking/material transformation, player/resident inventory persistence and Gen20 reload checks pass; cross-file crash atomicity remains a documented limitation.
+  - Inherited regressions/Godot 4.8 validation: **10/10** — all 24 steps passed on the exact application-code head.
+  - Fresh exact-head Android APK: **0/10** — this documentation commit triggers the final APK workflow; award no points until the artifact is verified.
+- **Resource persistence limitation:** the Gen19 world registry and Gen26 actor/world snapshot are written sequentially. Normal reload and matching persisted values are tested, but a process kill in the narrow interval between those writes is not covered by a transaction journal. Do not claim cross-file crash atomicity.
+- This commit triggers the fresh Gen27 Android debug APK workflow from the exact resulting source SHA. Verify its completed run and artifact before considering the sprint complete. A skipped, cancelled, stale-head or partial run earns no APK points.
+- PR #34 remains draft/open/unmerged. Owner-device acceptance remains separate. No production signing, merge, release, publication, deployment or installation.
