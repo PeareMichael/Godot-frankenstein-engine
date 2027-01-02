@@ -90,6 +90,88 @@ var _navigation_goal_target_id := 0
 var _navigation_direction := Vector3.ZERO
 var _last_action_cancel_reason := ""
 
+var _action_record: Dictionary = {}
+var _action_sequence := 0
+
+func _action_family(action_state: String) -> String:
+	match action_state:
+		"seek_food", "collect_food", "eat":
+			return "food"
+		"seek_water", "collect_water", "drink":
+			return "water"
+		"seek_rest", "sleep", "rest":
+			return "rest"
+		"approach_object", "carry_object":
+			return "manipulate"
+		_:
+			return action_state
+
+func _action_timeout_for_state(action_state: String) -> float:
+	match action_state:
+		"seek_food", "seek_water", "seek_rest", "approach_object", "approach_player":
+			return 90.0
+		"collect_food", "collect_water", "eat", "drink", "sleep", "rest", "carry_object":
+			return 30.0
+		"explore":
+			return 120.0
+		_:
+			return 0.0
+
+func _sync_action_lifecycle() -> void:
+	var action_state := str(state)
+	var active := action_state not in ["idle", "dead", "unconscious"]
+	var live_target: Node3D = target if is_instance_valid(target) else null
+	var target_id := ""
+	var target_name := ""
+	if live_target != null:
+		target_name = str(live_target.name)
+		for property in live_target.get_property_list():
+			var property_name := str(property.get("name", ""))
+			if property_name in ["stable_id", "stable_object_id", "stable_resource_id"]:
+				target_id = str(live_target.get(property_name))
+				break
+	var family := _action_family(action_state)
+	var prior_target := str(_action_record.get("target_id", ""))
+	if not active:
+		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
+			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else "success")
+			_action_record["status"] = terminal_result
+			_action_record["result"] = terminal_result
+			_action_record["phase"] = action_state
+			_action_record["cancel_reason"] = _last_action_cancel_reason
+		return
+	if _action_record.is_empty() or str(_action_record.get("goal", "")) != family or prior_target != target_id:
+		_action_sequence += 1
+		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
+		_action_record = {
+			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+			"goal": family,
+			"phase": action_state,
+			"status": "active",
+			"result": "pending",
+			"started_at_unix": Time.get_unix_time_from_system(),
+			"started_at_ticks_msec": Time.get_ticks_msec(),
+			"elapsed_seconds": 0.0,
+			"timeout_seconds": _action_timeout_for_state(action_state),
+			"retry_budget": 3,
+			"retry_count": _travel_recovery_attempts,
+			"target_name": target_name,
+			"target_id": target_id,
+			"preconditions": {"target_required": target_required, "target_available": live_target != null, "actor_alive": survival_status == "alive"},
+			"cancel_reason": ""
+		}
+	else:
+		_action_record["phase"] = action_state
+		_action_record["target_name"] = target_name
+		_action_record["target_id"] = target_id
+		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
+		_action_record["retry_count"] = _travel_recovery_attempts
+		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
+
+func get_action_record() -> Dictionary:
+	_sync_action_lifecycle()
+	return _action_record.duplicate(true)
+
 func _ready() -> void:
 	add_to_group("autonomous_ai")
 	add_to_group("frankenstein_resident")
@@ -160,6 +242,7 @@ func _process(delta: float) -> void:
 	# Sanitize time once at the simulation boundary. Every clock, action timer,
 	# cognition update and movement decision must observe the same valid step.
 	delta = maxf(0.0, delta) if is_finite(delta) else 0.0
+	_sync_action_lifecycle()
 	if survival_status == "dead":
 		velocity.x = 0.0
 		velocity.z = 0.0
