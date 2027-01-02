@@ -238,3 +238,30 @@ The 70-minute window is an engineering timebox, not permission to waive critical
   - Fresh exact-head Android APK: **0/10** — the previous candidate from 722b1 is superseded by schema 3 and earns no points for this code line.
 - This commit triggers the fresh Gen27 Android debug APK workflow from the exact resulting source SHA. Verify the completed run and artifact before awarding the final 10 points.
 - PR #34 remains draft/open/unmerged. Owner-device acceptance remains separate. No production signing, merge, release, publication, deployment or installation.
+
+
+## Exact-head APK and sprint closeout — 2027-01-02 02:27 UTC
+
+- Final package source SHA: 6b68a4f86f7203bf94fb1f42e3aecdfa0c22b82d. This commit contains the final Gen27 plan and schema-3 transaction evidence; application code is the previously validated head 85381234550b97d6280e1da4add99f17a5a50578.
+- Exact-head Godot 4.8 validation passed: push [53235122994](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235122994) and PR [53235125745](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235125745).
+- Exact-head Android debug APK workflow passed: [53235123014](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235123014). Artifact ID: 18440172871. The earlier 722b1 APK is superseded and must not be used.
+- Package verification:
+  - Package ID: com.pearemichael.godotfrankensteinengine
+  - Version: 0.27.0, versionCode 28
+  - Minimum SDK 24; target SDK 35
+  - Both arm64-v8a and armeabi-v7a included
+  - Android Debug certificate verified with APK Signature Scheme v2
+  - LiteRT-LM JNI is packaged for arm64; the 32-bit ABI uses the deterministic fallback path
+  - Embedded model SHA-256: ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37
+  - APK SHA-256: ece6c1b4ca8e8f371b7d44ca309cab569f76c0f2f0e8e163449a63721969c37
+  - APK size: 301840701 bytes
+- Final weighted evidence score: **89/100 (89%)**:
+  - Authoritative state map and invariant evidence: **10/10**.
+  - Deterministic advancement: **18/20** — 60-second/1-second and 300-second/5-second partition equivalence, offline debt/restart and RNG continuation pass; exhaustive repeated long-run save/load replay remains open.
+  - Survival correctness: **16/20** — rate matrix, threshold integration, invalid deltas, terminal death/no-resurrection, offline death checkpoint and coherent status snapshots pass; recovery/pass-out grace-period boundary matrix remains open.
+  - Action preconditions/outcomes/retry: **10/15** — reach enforcement, missing/stale target recovery, bounded retry/replan and no fabricated resource pass; broader action-outcome coverage remains open.
+  - Resource/inventory conservation: **15/15** — capacity, malformed counts, harvesting/fishing/cooking/material transformation, resident/player inventory persistence, world reload and both cross-file commit-failure directions pass.
+  - Inherited regressions/Godot 4.8 validation: **10/10** — all 24 steps passed on the exact application head.
+  - Fresh exact-head Android APK: **10/10** — exact source SHA, package metadata, debug signature, ABIs/native libraries, model digest, APK checksum and artifact upload verified.
+- **Build and CI gate complete.** Remaining 11 points are coverage gaps, not failed current tests. Physical-device install/startup/performance/visual acceptance remains a separate owner gate.
+- PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
