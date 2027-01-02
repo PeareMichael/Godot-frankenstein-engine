@@ -993,12 +993,15 @@ func _move_to_food() -> void:
 
 func _collect_food_target() -> void:
 	if not is_instance_valid(target):
+		set_action_result("failure", "Food target disappeared before collection.")
 		state = "seek_food"
 		return
 	if not bool(target.call("can_interact", self)) or not bool(target.call("interact", self)):
+		set_action_result("failure", "Food target was unavailable or collection was rejected.")
 		target = null
 		state = "seek_food"
 		return
+	set_action_result("success", "Fruit was collected.")
 	_remember("I found a fruit tree and collected fruit.")
 	state = "eat"
 	_eat_clock = 0.0
@@ -1025,11 +1028,13 @@ func _move_to_explore_target(delta: float) -> void:
 func _move_toward_player() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
+		set_action_result("failure", "Player target no longer exists.")
 		state = "idle"
 		return
 	var offset := player.global_position - global_position
 	offset.y = 0.0
 	if offset.length() > 18.0:
+		set_action_result("failure", "Player moved outside the approach range.")
 		state = "idle"
 		return
 	if offset.length() <= 2.6:
