@@ -10,7 +10,7 @@
 
 ## Authority and boundary confirmation
 
-The owner explicitly instructed: “Smart Continue Gen 28: start the prepared 70-minute sprint under the saved plan, evidence rules and protected boundaries.” This starts implementation within the prepared scope. It does not authorise merge, production signing, release, publication, deployment or owner-device installation.
+The owner explicitly instructed: “Start.” This starts the prepared Gen28 70-minute sprint under its saved plan, evidence rules and protected boundaries. This starts implementation within the prepared scope. It does not authorise merge, production signing, release, publication, deployment or owner-device installation.
 
 ## Initial verified repository state
 
