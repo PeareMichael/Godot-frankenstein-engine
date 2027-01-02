@@ -189,7 +189,7 @@ jobs:
             echo "Gen29 unified decision-cycle test emitted an error."
             exit 1
           fi
-          grep -q "PASS: Gen29 unified decision trace, resident integration, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen29-decision-cycle.log
+          grep -q "PASS: Gen29 unified decision trace, resident integration, originating-cycle binding, provenance, bounded retrieval, terminal outcome idempotency and schema compatibility" /tmp/gen29-decision-cycle.log
 
       - name: Verify Gen28 canonical action outcomes and lifecycle history
         run: |
