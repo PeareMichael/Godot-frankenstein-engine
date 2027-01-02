@@ -35,6 +35,8 @@ const SHELTER_POST_HEIGHT := 2.5
 
 var _material_cache: Dictionary = {}
 var _player: CharacterBody3D
+var _navigation_terrain_faces := PackedVector3Array()
+var _navigation_source_transform := Transform3D.IDENTITY
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_msec()
@@ -183,6 +185,8 @@ func _build_island() -> void:
 			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[b], vertices[c])
 			_add_terrain_triangle(surface_tool, faces, vertices[a], vertices[c], vertices[d])
 	surface_tool.generate_normals()
+	_navigation_terrain_faces = faces
+	_navigation_source_transform = island.global_transform
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "ProceduralIslandMesh"
 	mesh_instance.mesh = surface_tool.commit()
@@ -823,12 +827,13 @@ func _build_navigation_region() -> void:
 	# region's convenience bake uses its own node hierarchy and would miss the
 	# procedurally-created island geometry in this runtime-built scene.
 	var source_geometry := NavigationMeshSourceGeometryData3D.new()
-	NavigationServer3D.parse_source_geometry_data(navigation_mesh, source_geometry, self)
+	# Feed the exact procedural walkable terrain triangles directly. Runtime
+	# RenderingServer mesh parsing is slower and can include unrelated geometry;
+	# this source is the same upward-wound surface used by IslandCollision.
+	source_geometry.add_faces(_navigation_terrain_faces, _navigation_source_transform)
 	if not source_geometry.has_data():
-		push_error("GEN28 NAVIGATION: static world geometry parser returned no source data")
+		push_error("GEN28 NAVIGATION: procedural island source returned no terrain faces")
 		return
-	# Parse on the main thread, then bake once. This cost must remain bounded
-	# and measured; the source parser is restricted to static collision shapes.
 	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
 	if navigation_mesh.get_polygon_count() == 0:
 		push_error("GEN28 NAVIGATION: bake completed without walkable polygons")
