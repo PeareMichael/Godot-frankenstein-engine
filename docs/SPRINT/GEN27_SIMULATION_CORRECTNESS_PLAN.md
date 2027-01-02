@@ -122,3 +122,5 @@ The 70-minute window is an engineering timebox, not permission to waive critical
 - Corrected a Gen26 persistence boundary discovered during Gen27 audit: coherent `unconscious` states were rejected by snapshot validation even though the runtime and snapshot payload support pass-out clocks. Validation now accepts only coherent alive/unconscious/dead status values, and Gen27 tests cover unconscious acceptance and inconsistent-state rejection.
 
 - Hardened the resident-level simulation boundary against negative, NaN and infinite frame deltas. The survival model already treated these as zero elapsed time, but downstream retry, pass-out, cognition and action clocks previously still received the invalid raw delta. The resident now sanitizes once before any simulation subsystem runs; a regression test verifies pass-out time and status remain unchanged.
+
+- Tightened the cooking capacity regression fixture so it explicitly fills the cooked-food stack before asserting that cooking is blocked without consuming raw fish.
