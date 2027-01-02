@@ -66,6 +66,9 @@ func _run() -> void:
 	print("GEN28 NAVIGATION TEST: default_map_cell_size=%.3f cell_height=%.3f mesh_cell_size=%.3f mesh_cell_height=%.3f" % [NavigationServer3D.map_get_cell_size(navigation_map), NavigationServer3D.map_get_cell_height(navigation_map), navigation_mesh.cell_size, navigation_mesh.cell_height])
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
+	# Keep this isolated topology test deterministic while the server merges its
+	# manually-authored region; production map policy remains independently reviewed.
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	# Assign the complete mesh before scene-tree registration so the first
 	# map iteration cannot describe an empty region.
 	region.navigation_mesh = navigation_mesh
