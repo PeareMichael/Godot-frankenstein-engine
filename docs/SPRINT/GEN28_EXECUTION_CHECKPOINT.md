@@ -323,3 +323,6 @@ These are recorded as remaining Gen28 acceptance work, not silently deferred or 
 - Trigger the dedicated debug APK workflow from the latest code/test head using the required `[build-gen28-apk]` marker. Artifact must match the exact final commit and pass independent metadata, ABI, debug signature, model digest, source SHA and checksum verification.
 - Remaining acceptance gaps: production-world obstacle geometry validation and full supported-action outcome matrix with explicit success/failure/interruption results. Do not infer success merely from a state transition to idle.
 - PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+- Follow-up exact-head smoke test found and isolated a duplicate local `saved_action_id` declaration in the restore-sequence update; removed the duplicate. The preceding parse/import had passed, but the main-scene smoke test failed on this declaration. Revalidate this correction at the new exact head before acceptance.
