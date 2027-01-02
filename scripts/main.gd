@@ -824,6 +824,7 @@ func _build_navigation_region() -> void:
 	# NavigationServer map voxel dimensions must match every region mesh.
 	# Configure the world map before registering this region.
 	var navigation_map := get_world_3d().get_navigation_map()
+	NavigationServer3D.map_set_active(navigation_map, true)
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
 	# This map is populated once at startup. Synchronous iteration ensures the
@@ -862,9 +863,10 @@ func _build_navigation_region() -> void:
 		await get_tree().physics_frame
 		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
-		map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(region.get_navigation_map(), _player.global_position)
-		if map_iteration > 0 and region_iteration > 0 and map_closest_point_owner == region.get_rid():
-			break
+		if map_iteration > 0 and region_iteration > 0:
+			map_closest_point_owner = NavigationServer3D.map_get_closest_point_owner(region.get_navigation_map(), _player.global_position)
+			if map_closest_point_owner == region.get_rid():
+				break
 	if map_iteration == 0 or region_iteration == 0 or map_closest_point_owner != region.get_rid():
 		push_error("GEN28 NAVIGATION: populated region failed map ownership readiness; map_iteration=%d region_iteration=%d owner=%s region=%s" % [map_iteration, region_iteration, str(map_closest_point_owner), str(region.get_rid())])
 		return
