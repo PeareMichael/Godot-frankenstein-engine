@@ -27,7 +27,30 @@ func _run() -> void:
 	assert(is_equal_approx(float(single_result.health), partitioned.health), "Health progression must be invariant to 60s versus 60x1s time partitioning")
 	assert(is_equal_approx(float(single_result.hunger), hunger), "Hunger progression must be partition invariant")
 	assert(is_equal_approx(float(single_result.hydration), hydration), "Hydration progression must be partition invariant")
-	assert(float(single_result.health) > 75.0, "Only the time after the critical threshold should apply critical health loss")
+	var critical_crossing_time := 2.0 / 0.22
+	var expected_health := 80.0 + 0.025 * critical_crossing_time - 0.08 * (60.0 - critical_crossing_time)
+	assert(is_equal_approx(float(single_result.health), expected_health), "Critical health integration must match the exact reference duration on either side of the threshold")
+
+	# Reference-rate matrix: stationary, walking, carrying, resting and sleeping.
+	var stationary = model_script.new()
+	var stationary_result: Dictionary = stationary.advance(10.0, 80.0, 80.0, 80.0, 0.0, false, false, false)
+	assert(is_equal_approx(float(stationary_result.hunger), 77.8) and is_equal_approx(float(stationary_result.hydration), 77.3) and is_equal_approx(float(stationary_result.stamina), 80.0), "Stationary survival must use the documented base hunger, hydration and stamina rates")
+
+	var walking = model_script.new()
+	var walking_result: Dictionary = walking.advance(10.0, 80.0, 80.0, 80.0, 1.9, false, false, false)
+	assert(is_equal_approx(float(walking_result.hunger), 77.1) and is_equal_approx(float(walking_result.hydration), 76.0) and is_equal_approx(float(walking_result.stamina), 78.0), "Walking must apply activity-scaled need rates and walking stamina cost")
+
+	var carrying = model_script.new()
+	var carrying_result: Dictionary = carrying.advance(10.0, 80.0, 80.0, 80.0, 1.9, true, false, false)
+	assert(is_equal_approx(float(carrying_result.hunger), 76.855) and is_equal_approx(float(carrying_result.hydration), 75.415) and is_equal_approx(float(carrying_result.stamina), 76.2), "Carrying must apply its additional need and stamina costs")
+
+	var resting = model_script.new()
+	var resting_result: Dictionary = resting.advance(10.0, 80.0, 80.0, 80.0, 0.0, false, true, false)
+	assert(is_equal_approx(float(resting_result.hunger), 77.8) and is_equal_approx(float(resting_result.hydration), 77.3) and is_equal_approx(float(resting_result.stamina), 83.2), "Resting must recover stamina at the reference rate while needs continue")
+
+	var sleeping = model_script.new()
+	var sleeping_result: Dictionary = sleeping.advance(10.0, 80.0, 80.0, 80.0, 0.0, false, false, true)
+	assert(is_equal_approx(float(sleeping_result.hunger), 77.8) and is_equal_approx(float(sleeping_result.hydration), 77.3) and is_equal_approx(float(sleeping_result.stamina), 80.0), "Sleeping must not add continuous stamina recovery; the resident applies its discrete wake recovery")
 
 	# Starting already critical must apply the critical rate for the full interval.
 	var already_critical = model_script.new()
@@ -52,5 +75,5 @@ func _run() -> void:
 		assert(is_equal_approx(float(invalid_result.hydration), 40.0), "Non-finite delta must not change hydration")
 		assert(is_equal_approx(float(invalid_result.health), 50.0), "Non-finite delta must not change health")
 
-	print("PASS: Gen27 survival health threshold integration, time partition equivalence and negative and non-finite delta handling")
+	print("PASS: Gen27 survival rate matrix, exact critical threshold integration, time partition equivalence and invalid delta handling")
 	quit()
