@@ -832,6 +832,9 @@ func _build_navigation_region() -> void:
 	var navigation_map := get_world_3d().get_navigation_map()
 	NavigationServer3D.map_set_cell_size(navigation_map, navigation_mesh.cell_size)
 	NavigationServer3D.map_set_cell_height(navigation_map, navigation_mesh.cell_height)
+	# This map is populated once at startup. Synchronous iteration ensures the
+	# first published map includes the complete baked region before Frank queries it.
+	NavigationServer3D.map_set_use_async_iterations(navigation_map, false)
 	# Parse from the actual world root, not the NavigationRegion child. The
 	# region's convenience bake uses its own node hierarchy and would miss the
 	# procedurally-created island geometry in this runtime-built scene.
