@@ -14,7 +14,7 @@ class FakeWorldStateManager extends Node:
 class FakeTarget extends Node3D:
 	var stable_resource_id := "gen28_target_a"
 
-class FakeResident extends Node3D:
+class FakeResident extends CharacterBody3D:
 	var stable_actor_id := "gen26_test_frank"
 	var state := "explore"
 	var survival_status := "alive"
