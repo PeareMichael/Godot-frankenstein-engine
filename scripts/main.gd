@@ -853,8 +853,9 @@ func _append_navigation_obstacle(source_geometry: NavigationMeshSourceGeometryDa
 		elif collision.shape is BoxShape3D:
 			var box := collision.shape as BoxShape3D
 			var half := box.size * 0.5
-			for corner in [Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z), Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z)]:
-				var point := collision.global_transform * corner
+			var corners: Array[Vector3] = [Vector3(-half.x, 0.0, -half.z), Vector3(half.x, 0.0, -half.z), Vector3(half.x, 0.0, half.z), Vector3(-half.x, 0.0, half.z)]
+			for corner in corners:
+				var point: Vector3 = collision.global_transform * corner
 				outline.append(Vector3(point.x, 0.0, point.z))
 			height = box.size.y * collision.global_basis.y.length()
 			elevation -= height * 0.5
