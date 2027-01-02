@@ -88,3 +88,15 @@ Append a dated checkpoint to the Gen27 plan and update this handover after meani
 - The earlier APK candidate built from commit `722b1` is superseded by the schema-3 transaction change and must not be treated as the current candidate.
 - Next action: trigger a new exact-head Gen27 Android debug APK from the final schema-3 code/docs head, then independently verify its source SHA, package metadata, debug signature, both ABIs/native libraries, embedded model digest and APK checksum.
 - PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
+
+
+## Gen27 exact-head APK closeout — 2027-01-02 02:27 UTC
+
+- Final application-code/test head: 85381234550b97d6280e1da4add99f17a5a50578. The final plan/docs commit used for packaging is 6b68a4f86f7203bf94fb1f42e3aecdfa0c22b82d; changes after the application head are documentation-only.
+- Exact-head Godot 4.8 validation passed: push [53235122994](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235122994), PR [53235125745](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235125745).
+- Exact-head Android APK workflow passed: [53235123014](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53235123014), artifact ID 18440172871, source SHA 6b68a4f86f7203bf94fb1f42e3aecdfa0c22b82d.
+- Verified package: com.pearemichael.godotfrankensteinengine, versionCode 28, versionName 0.27.0, min SDK 24, target SDK 35, both arm64-v8a and armeabi-v7a. APK signature is Android Debug / APK Signature Scheme v2. The LiteRT-LM JNI library is present for arm64; the 32-bit package retains the deterministic fallback path.
+- Embedded model digest: ccdc5c85735743f081b7d44ca309cab569f76c0f2f0e8e163449a63721969c37. APK SHA-256: ece6c1b4ca8e8f371c0f3cb68c3eea8d43a598f13441f99c8bd0bef5bfee374e. APK size: 301840701 bytes.
+- Final weighted evidence score: **89/100 (89%)**. Resource/inventory transaction category is 15/15 after schema-3 commit ordering and both failure-window tests. Remaining evidence gaps: exhaustive repeated long-run save/load replay, survival recovery/pass-out grace-period boundary matrix, and broader action-outcome coverage.
+- The earlier APK candidate from 722b1 is superseded. Use only the schema-3 artifact from run 53235123014.
+- Physical-device install, startup, FPS, memory, thermals and visual acceptance remain owner-device checks. PR #34 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or installation.
