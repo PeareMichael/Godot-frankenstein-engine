@@ -118,7 +118,7 @@ func _run() -> void:
 	var reloaded_world_manager := reloaded_world.get_node("WorldStateManager")
 	var reloaded_states: Dictionary = reloaded_world_manager.get("_object_states")
 	var fruit_before_manual_restore := int(reloaded_fruit_tree.get("fruit_stock"))
-	print("GEN20 RELOAD: fruit_before_manual=%d stable_id=%s registry_state=%s" % [fruit_before_manual_restore, str(reloaded_fruit_tree.get("stable_id")), str(reloaded_states.get("interactable:fruit_tree_apple_01", {}))])
+	print("GEN20 RELOAD: saved_fruit=%d fruit_before_manual=%d equal=%s stable_id=%s registry_state=%s" % [saved_fruit_stock, fruit_before_manual_restore, str(fruit_before_manual_restore == saved_fruit_stock), str(reloaded_fruit_tree.get("stable_id")), str(reloaded_states.get("interactable:fruit_tree_apple_01", {}))])
 	var manual_fruit_restore := bool(reloaded_world_manager.call("restore_interactable", reloaded_fruit_tree))
 	print("GEN20 RELOAD: manual_restore=%s fruit_after_manual=%d" % [str(manual_fruit_restore), int(reloaded_fruit_tree.get("fruit_stock"))])
 	assert(int(reloaded_pond.get("fresh_water_stock")) == saved_water_stock, "Freshwater depletion must persist across world reload")
