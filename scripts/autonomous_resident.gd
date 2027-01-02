@@ -132,7 +132,6 @@ func _sync_action_lifecycle() -> void:
 				target_id = str(live_target.get(property_name))
 				break
 	var family := _action_family(action_state)
-	var prior_target := str(_action_record.get("target_id", ""))
 	if not active:
 		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
 			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
