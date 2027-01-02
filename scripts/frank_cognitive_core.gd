@@ -289,7 +289,7 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 	if result == "success" and not verified_world_effect:
 		return false
 	var outcome := "inconclusive" if result == "cancelled" else result
-	var action := str(action_record.get("goal", action_record.get("phase", "unknown")))
+	var action := str(action_record.get("learning_action", action_record.get("goal", action_record.get("phase", "unknown"))))
 	var reason := str(action_record.get("outcome_reason", action_record.get("cancel_reason", "")))
 	var recorded := record_experience(action, "complete " + action, reason.left(160), outcome, action_id)
 	if recorded and outcome == "failure":
