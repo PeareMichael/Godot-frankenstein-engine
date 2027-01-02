@@ -62,17 +62,11 @@ func _run() -> void:
 	frank._world_facts = {"pond": {"kind": "water"}, "legacy_river": {"kind": "water"}}
 	frank._learned_facts = {"legacy_tool": "known"}
 	root.add_child(frank)
-	var player := Node3D.new()
-	player.add_to_group("player")
-	var player_resources := Node.new()
-	player_resources.name = "ActorResources"
-	player_resources.set_script(load("res://scripts/actor_resources.gd"))
-	player.add_child(player_resources)
-	root.add_child(player)
-	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
 	var player_scene: PackedScene = load("res://scenes/player.tscn")
 	var real_player := player_scene.instantiate()
 	root.add_child(real_player)
+	var player_resources: Node = real_player.get_node("ActorResources")
+	assert(bool(player_resources.call("add", "fruit", 3)), "Player persistence fixture must receive fruit")
 	var movable_resource := RigidBody3D.new()
 	movable_resource.set_script(load("res://scripts/natural_resource.gd"))
 	movable_resource.set("stable_resource_id", "gen27_player_moved_resource")
@@ -304,6 +298,6 @@ func _run() -> void:
 	assert(no_recovery.is_empty() and bool(manager.get("_recovery_blocked")), "Two corrupt saves must block unsafe automatic new-world overwrite")
 	assert(not bool(manager.call("save_snapshot")), "Blocked recovery must never overwrite corrupt save files")
 	assert(FileAccess.file_exists("user://gen26_world_snapshot.cfg") and FileAccess.file_exists("user://gen26_world_snapshot.bak"), "Unrecoverable save files must be preserved for manual recovery")
-	player.queue_free()
+	real_player.queue_free()
 	print("PASS: Gen26 snapshot round-trip, player and Frank inventory persistence, schema validation, interrupted-write safety, activity, backup recovery, catch-up, force-close/background resume and corruption protection")
 	quit()
