@@ -207,3 +207,12 @@ The 70-minute window begins at the timestamp above. Acceptance points remain 0/1
 - Corrective application commit `19c3af5806657bdb8d3e9ce5f2fd9f9c2e3274b2`: `_navigation_map_is_ready()` now also requires at least one region in the map. A genuinely baked world uses NavigationAgent3D; an empty/unconfigured map uses the existing bounded local-steering fallback.
 - Next exact-head validation must pass Gen20 freshwater discovery, then continue Gen20 survival, Gen21–27 inherited checks, Gen28 native obstacle traversal and persistence checks. Acceptance remains 0/100 pending complete evidence. APK remains outstanding.
 - PR #35 remains draft/open/unmerged. Protected boundaries remain unchanged.
+
+
+## Smart Continue — pond navigation assertion timing correction — 2027-01-02
+
+- Inspected failed exact-head validation run 1266 (53245743889), PR merge checkout 30548781d3bb6f9ff4bea3b42c550c60ce4b34ae, and the complete failing job log. Project import, main-scene startup and the native navigation bake passed; the bake reported 20,448 source vertices and 331 polygons.
+- The failure was the Gen20 independent survival fixture's immediate velocity assertion at line 44, directly after _move_to_resource_target() submitted a new NavigationAgent3D goal. The implementation deliberately publishes the path and direction in _physics_process() via _update_navigation_path(); the test asserted synchronously before that physics step. This is a test lifecycle/timing defect, not evidence that pond navigation failed after path publication. The run's later watchdog messages were from the still-running process after the assertion had already failed and do not establish a second pond-specific failure.
+- Corrected tests/gen20_independent_survival_cycle_test.gd in commit 6a56b2ea2b69f3c3cbad8ea3b930ff8205b2dd2a: assert that the native goal is submitted, await up to four physics frames for Godot to publish the path, then assert positive velocity toward the pond. This preserves the real asynchronous navigation lifecycle and does not weaken the movement requirement.
+- Exact-head validation on this test correction is pending. Do not infer success until the fresh run passes the pond assertion and the remaining Gen20 survival, inherited Gen21–27, Gen28 obstacle traversal and persistence checks.
+- Acceptance remains 0/100 pending complete evidence. APK remains blocked on full exact-head validation and deep review. PR #35 remains draft/open/unmerged. No production signing, merge, release, publication, deployment or owner-device installation.
