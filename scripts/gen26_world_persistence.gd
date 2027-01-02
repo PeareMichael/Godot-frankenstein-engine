@@ -6,7 +6,7 @@ extends Node
 const SAVE_PATH := "user://gen26_world_snapshot.cfg"
 const TEMP_PATH := "user://gen26_world_snapshot.tmp"
 const BACKUP_PATH := "user://gen26_world_snapshot.bak"
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const CATCH_UP_STEP_SECONDS := 5.0
 const MAX_CATCH_UP_SECONDS_PER_LAUNCH := 300.0
 const AUTOSAVE_INTERVAL_SECONDS := 30.0
@@ -252,6 +252,10 @@ func _is_valid_snapshot(data: Dictionary) -> bool:
 			return false
 	if data.has("player_inventory") and not data.get("player_inventory") is Dictionary:
 		return false
+	if data.has("world_objects") and not data.get("world_objects") is Dictionary:
+		return false
+	if data.has("world_objects_authoritative") and not data.get("world_objects_authoritative") is bool:
+		return false
 	return true
 
 func _capture_snapshot() -> Dictionary:
@@ -290,6 +294,9 @@ func _capture_snapshot() -> Dictionary:
 		"cognition": cognition.call("save_state") if cognition != null else {},
 		"survival_model": survival.call("save_state") if survival != null else {},
 		"world_objects": world_objects,
+		# Schema 3 makes this shared snapshot the commit record for actor
+		# inventories and world-object state; the Gen19 file is its mirror.
+		"world_objects_authoritative": true,
 		"natural_resources": natural_resources,
 		"rng_state": int(rng.get("state")) if rng != null else 0,
 		"explore_target": resident.get("_explore_target"),
@@ -332,23 +339,27 @@ func _apply_snapshot(data: Dictionary) -> void:
 	resident.set("_asked_player_name", bool(data.get("asked_player_name", false)))
 	var world_manager := get_tree().get_first_node_in_group("world_state_manager")
 	if world_manager != null and data.get("world_objects") is Dictionary:
-		# Gen19's registry writes each resource depletion immediately. Prefer
-		# its freshly loaded entries, using the Gen26 snapshot only as fallback.
-		var merged_world_objects: Dictionary = data["world_objects"].duplicate(true)
-		var already_loaded: Variant = world_manager.get("_object_states")
-		if already_loaded is Dictionary:
-			for object_key in already_loaded:
-				var latest_value: Variant = already_loaded[object_key]
-				merged_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
-		world_manager.set("_object_states", merged_world_objects)
+		var restored_world_objects: Dictionary = data["world_objects"].duplicate(true)
+		# Pre-schema-3 saves predate the shared transaction commit. Merge the
+		# independently persisted Gen19 registry once during migration, then
+		# save a schema-3 snapshot that becomes the authoritative commit record.
+		if not bool(data.get("world_objects_authoritative", false)):
+			var already_loaded: Variant = world_manager.get("_object_states")
+			if already_loaded is Dictionary:
+				for object_key in already_loaded:
+					var latest_value: Variant = already_loaded[object_key]
+					restored_world_objects[object_key] = latest_value.duplicate(true) if latest_value is Dictionary else latest_value
+		world_manager.set("_object_states", restored_world_objects)
 		# Interactables enter the scene before this snapshot is restored. Reapply
-		# the merged authoritative registry now so snapshot-only state is not
-		# left unapplied to already-instantiated natural resources.
+		# the selected authoritative registry to instantiated nodes and sync
+		# the legacy mirror only after the Gen26 snapshot has been committed.
 		for interactable in get_tree().get_nodes_in_group("survival_interactables"):
 			if is_instance_valid(interactable) and world_manager.has_method("restore_interactable"):
 				world_manager.call("restore_interactable", interactable)
 				if interactable.has_method("_sync_stock_visuals"):
 					interactable.call_deferred("_sync_stock_visuals")
+		if world_manager.has_method("_save_world_state"):
+			world_manager.call("_save_world_state")
 	var resources_by_id: Dictionary = {}
 	for item in get_tree().get_nodes_in_group("gen19_natural_resources"):
 		if item is Node3D:
@@ -389,8 +400,10 @@ func _safe_elapsed_seconds(now_unix: float, saved_unix: float) -> float:
 	return maxf(0.0, now_unix - saved_unix)
 
 func _migrate_snapshot(version: int, source: Dictionary) -> Dictionary:
-	# Schema 2 makes the current activity an explicit, stable save record while
-	# retaining schema-1 fields for compatibility with existing runtime code.
+	# Schema 2 formalised the activity record. Schema 3 promotes the shared
+	# actor/world snapshot to the authoritative transaction commit; older
+	# snapshots intentionally omit the authority marker so the Gen19 registry
+	# can be merged once before the migrated snapshot is committed.
 	if version == 1:
 		var migrated := source.duplicate(true)
 		migrated["activity_record"] = {
@@ -398,9 +411,11 @@ func _migrate_snapshot(version: int, source: Dictionary) -> Dictionary:
 			"target_name": str(migrated.get("target_name", ""))
 		}
 		return migrated
+	if version == 2:
+		return source.duplicate(true)
 	if version == SCHEMA_VERSION:
 		return source.duplicate(true)
-	return {} 
+	return {}
 
 func _load_valid_snapshot() -> Dictionary:
 	_primary_invalid = false
