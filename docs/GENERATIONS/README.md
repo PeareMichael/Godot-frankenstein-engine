@@ -56,3 +56,4 @@ Preserve the accepted baseline and project invariants. No production signing, re
 - [Gen 30 — Android Runtime & Performance Assurance](GEN30_ANDROID_RUNTIME_PERFORMANCE_ASSURANCE.md)
 - [Gen 31 — Expandable Scientific World Foundation](GEN31_EXPANDABLE_SCIENTIFIC_WORLD_FOUNDATION.md)
 - [Gen 32 — Consolidation & Deferred Engineering](GEN32_CONSOLIDATION.md)
+- [Gen 32 — Deferred-Work Register](GEN32_DEFERRED_WORK_REGISTER.md)
