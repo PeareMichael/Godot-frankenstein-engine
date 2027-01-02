@@ -323,12 +323,21 @@ func record_terminal_outcome(action_record: Dictionary, verified_world_effect: b
 ## Start a bounded, serialisable trace for one deterministic decision cycle.
 func begin_decision_cycle(state_snapshot: Dictionary, query: String = "") -> String:
 	_decision_cycle_sequence += 1
-	var cycle_id := "cycle:%d:%d" % [Time.get_ticks_msec(), _decision_cycle_sequence]
+	var cycle_id := "cycle:%d:%d" % [int(Time.get_unix_time_from_system() * 1000.0), _decision_cycle_sequence]
 	var evidence := retrieve_relevant_evidence(query, MAX_RETRIEVAL_RESULTS) if not query.strip_edges().is_empty() else []
 	var evidence_ids: Array[String] = []
+	var evidence_trace: Array[Dictionary] = []
 	for item in evidence:
 		evidence_ids.append(str(item.get("id", "")))
-	decision_cycles.append({"cycle_id": cycle_id, "time_unix_seconds": Time.get_unix_time_from_system(), "state": state_snapshot.duplicate(true), "query": query.left(120), "evidence_ids": evidence_ids, "candidates": [], "selected_action": "", "action_id": "", "dispatch_status": "not_dispatched", "terminal_result": "pending", "learning_applied": false})
+		evidence_trace.append({
+			"id": str(item.get("id", "")),
+			"source": str(item.get("source", "unknown")),
+			"evidence_type": str(item.get("evidence_type", "unclassified")),
+			"confidence": clampf(float(item.get("confidence", 0.0)), 0.0, 1.0),
+			"relevance": clampf(float(item.get("relevance", 0.0)), 0.0, 1.0),
+			"status": str(item.get("status", "unknown"))
+		})
+	decision_cycles.append({"cycle_id": cycle_id, "time_unix_seconds": Time.get_unix_time_from_system(), "state": state_snapshot.duplicate(true), "query": query.left(120), "evidence_ids": evidence_ids, "evidence": evidence_trace, "candidates": [], "selected_action": "", "action_id": "", "dispatch_status": "not_dispatched", "terminal_result": "pending", "learning_applied": false})
 	while decision_cycles.size() > MAX_DECISION_CYCLES:
 		decision_cycles.pop_front()
 	return cycle_id
@@ -542,6 +551,20 @@ func select_action(candidates: Array, context: Dictionary = {}) -> Dictionary:
 		return str(a.get("action", "")) < str(b.get("action", ""))
 	)
 	var chosen: Dictionary = ranked[0].duplicate(true)
+	var ranked_trace: Array[Dictionary] = []
+	for candidate in ranked:
+		ranked_trace.append({
+			"action": str(candidate.get("action", "")),
+			"decision_score": float(candidate.get("decision_score", 0.0)),
+			"reliability": float(candidate.get("reliability", 0.5)),
+			"cooldown_penalty": float(candidate.get("cooldown_penalty", 0.0)),
+			"reason": str(candidate.get("reason", "")),
+			"feasibility": float(candidate.get("feasibility", 1.0)),
+			"risk": float(candidate.get("risk", 0.0)),
+			"urgency": float(candidate.get("urgency", 0.0)),
+			"novelty": float(candidate.get("novelty", 0.0))
+		})
+	chosen["ranked_candidates"] = ranked_trace
 	decision_history.append({"action": chosen["action"], "score": chosen["decision_score"], "reason": chosen["reason"], "candidate_count": ranked.size(), "time_unix_seconds": Time.get_unix_time_from_system()})
 	while decision_history.size() > 24:
 		decision_history.pop_front()
