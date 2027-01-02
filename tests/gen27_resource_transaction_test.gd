@@ -99,6 +99,7 @@ func _run() -> void:
 	assert(bool(resources.call("has", "sharpened_stick")), "Successful material transformation must create exactly one inventory tool")
 
 	var actor_without_inventory := Node3D.new()
+	root.add_child(actor_without_inventory)
 	var unowned_stick := Node3D.new()
 	unowned_stick.set_meta("material_kind", "wood")
 	var unowned_stone := Node3D.new()
@@ -123,6 +124,7 @@ func _run() -> void:
 	var pond := StaticBody3D.new()
 	pond.set_script(INTERACTABLE_SCRIPT)
 	pond.set("interaction_kind", "pond_fishing")
+	pond.set("fresh_water_stock", 0) # Isolate fish harvesting from the independent freshwater action.
 	root.add_child(pond)
 	assert(not bool(pond.call("can_interact", actor)), "Pond fishing must be unavailable when raw-fish inventory is full")
 	assert(not bool(pond.call("interact", actor)), "Failed pond fishing must report failure")
