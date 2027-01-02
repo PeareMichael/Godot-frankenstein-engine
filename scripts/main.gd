@@ -813,15 +813,24 @@ func _build_navigation_region() -> void:
 	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	navigation_mesh.geometry_collision_mask = 1
-	region.navigation_mesh = navigation_mesh
 	region.add_to_group("gen28_navigation_region")
 	add_child(region)
-	# Synchronous one-time bake keeps the first autonomous goal from racing
-	# unfinished navigation data. This cost must remain bounded and measured.
-	region.bake_navigation_mesh(false)
+	# Parse from the actual world root, not the NavigationRegion child. The
+	# region's convenience bake uses its own node hierarchy and would miss the
+	# procedurally-created island geometry in this runtime-built scene.
+	var source_geometry := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(navigation_mesh, source_geometry, self)
+	if not source_geometry.has_data():
+		push_error("GEN28 NAVIGATION: static world geometry parser returned no source data")
+		return
+	# Parse on the main thread, then bake once. This cost must remain bounded
+	# and measured; the source parser is restricted to static collision shapes.
+	NavigationServer3D.bake_from_source_geometry_data(navigation_mesh, source_geometry)
+	region.navigation_mesh = navigation_mesh
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	print("GEN28 NAVIGATION: bake_complete polygons=%d map_iteration=%d" % [
+	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
+		source_geometry.get_vertices().size() / 3,
 		navigation_mesh.get_polygon_count(),
 		NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 	])
