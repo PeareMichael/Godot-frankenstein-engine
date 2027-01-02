@@ -252,6 +252,16 @@ jobs:
           fi
           grep -q "PASS: Gen27 inventory capacity and atomic harvest/collection transactions" /tmp/gen27-resource-transactions.log
 
+      - name: Verify Gen31 deterministic fruit lifecycle
+        run: |
+          set -o pipefail
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --headless --path . --script res://tests/gen31_environment_lifecycle_test.gd --quit-after 240 2>&1 | tee /tmp/gen31-lifecycle.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/gen31-lifecycle.log; then
+            echo "Gen31 environment lifecycle test emitted an error."
+            exit 1
+          fi
+          grep -q "PASS: Gen31 authoritative fruit lifecycle, deadline persistence, deterministic regrowth, rollback, legacy compatibility and bounded registration" /tmp/gen31-lifecycle.log
+
       - name: Verify Gen 27 terminal survival status
         run: |
           set -o pipefail
