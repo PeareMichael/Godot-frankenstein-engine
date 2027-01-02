@@ -37,6 +37,17 @@ func _run() -> void:
 	assert(int(resources.call("get_count", "cooked_fish")) == 99, "Valid over-capacity snapshots must be safely capped")
 	resources.call("restore_inventory_snapshot", {"fruit": 99, "wood": 99})
 
+	# Cooking must not consume raw fish when the cooked-food stack is full.
+	assert(bool(resources.call("add", "raw_fish", 1)), "Raw fish should fit before the cooking capacity test")
+	var campfire := StaticBody3D.new()
+	campfire.set_script(INTERACTABLE_SCRIPT)
+	campfire.set("interaction_kind", "campfire")
+	root.add_child(campfire)
+	assert(not bool(campfire.call("can_interact", actor)), "Cooking must be unavailable when cooked-food inventory is full")
+	assert(not bool(campfire.call("interact", actor)), "Cooking must fail safely when cooked-food inventory is full")
+	assert(int(resources.call("get_count", "raw_fish")) == 1, "Failed cooking must preserve its raw ingredient")
+	resources.call("remove", "raw_fish", 1)
+
 	# A failed harvest must not deplete the world object or consume its final hit.
 	var tree := StaticBody3D.new()
 	tree.set_script(INTERACTABLE_SCRIPT)
@@ -66,6 +77,14 @@ func _run() -> void:
 	# Fishing and pond harvesting must also fail without consuming world stock when inventory is full.
 	assert(bool(resources.call("add", "fishing_rod", 1)), "Test actor should receive a fishing rod")
 	assert(bool(resources.call("add", "raw_fish", 99)), "Raw fish stack should be filled")
+	var fishing_spot := StaticBody3D.new()
+	fishing_spot.set_script(INTERACTABLE_SCRIPT)
+	fishing_spot.set("interaction_kind", "fishing_spot")
+	root.add_child(fishing_spot)
+	assert(not bool(fishing_spot.call("can_interact", actor)), "Fishing must be unavailable when raw-fish inventory is full")
+	assert(not bool(fishing_spot.call("interact", actor)), "Failed fishing must report failure")
+	assert(int(fishing_spot.get("available_at_msec")) == 0, "Failed fishing must not start its cooldown")
+
 	var pond := StaticBody3D.new()
 	pond.set_script(INTERACTABLE_SCRIPT)
 	pond.set("interaction_kind", "pond_fishing")
