@@ -203,3 +203,9 @@ Gen30 consumes Gen29's decision-cycle trace and measures decision latency, retri
 - Updated the validation workflow success marker to require this new originating-cycle regression.
 - Current exact-head validation must be rerun; previous runs are stale and do not validate this change. No APK acceptance is claimed until the exact-head full regression passes.
 - No merge, production signing, release, publication, deployment or owner-device installation.
+
+## Gen29 exact-head validation checkpoint — 2027-01-02 13:23 UTC
+
+- Latest full validation attempt `53303005918` passed project import, main-scene smoke, Gen11–Gen28 inherited checks through Gen26 persistence, then failed only when parsing the new Gen29 test: `later_cycle` was declared twice in the same GDScript scope (test line 142).
+- Renamed the resident integration test variable to `resident_later_cycle_id` in commit `1512c727b1ff51324af7b619a4d3fcfd06d31de8`. This is a test-only correction; all earlier passed steps remain useful diagnostics but do not count as exact-head final acceptance.
+- Fresh exact-head validation is required. APK gate remains closed.
