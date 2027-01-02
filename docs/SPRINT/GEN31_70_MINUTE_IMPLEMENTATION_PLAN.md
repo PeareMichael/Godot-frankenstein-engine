@@ -1,6 +1,6 @@
 # Gen 31 — Expandable Scientific World Foundation
 
-**Status:** Implementation and final code review complete; exact-head Godot 4.8 validation passed; temporary-key APK gate pending.  
+**Status:** Gen31 implementation, final review, exact-head Godot 4.8 validation, temporary-debug-key APK build and independent artifact verification complete. Owner-device acceptance remains owner-controlled.  
 **Allocation:** 70 minutes total (60-minute implementation/verification block + protected 10-minute final review).  
 **Scoring:** 100 evidence-weighted points; the timebox is not a quality waiver.  
 **Engine/target:** Godot 4.8, GL Compatibility, Android-first; preserve Android 8.1 / API 24 floor and Xperia L3 compatibility.  
@@ -201,9 +201,9 @@ Do not use backup tasks to add weather, new resource types, new AI abilities, or
 
 ## 11. Protected boundaries and completion state
 
-Implementation and final code review are complete. Exact-head Godot 4.8 validation passed on `8f9b81eb56f569d04a058901c60401756055714e` (push run `53317427638` and pull-request run `53317431449`). The remaining Gen31 hard gate is the reviewed, temporary-debug-key Android APK build and independent verification. This does not authorise PR merge, production signing, release, publication, deployment, distribution, or physical-device installation.
+Implementation, protected final review, exact-head Godot 4.8 validation, temporary-debug-key Android APK build and independent verification are complete. The application/test source was validated at `8f9b81eb56f569d04a058901c60401756055714e` (push run `53317427638` and pull-request run `53317431449`). Reviewed gate commit `6232c9ae5f55dcaa1ba3bfdc72eefd71d0614233` passed the APK workflow [53317665960](https://github.com/PeareMichael/Godot-frankenstein-engine/actions/runs/53317665960); its application/test/export inputs were confirmed identical to the validated source. Artifact ID `18473587099` contains the verified Gen31 APK and evidence.
 
-Report CI validation separately from Xperia L3 owner-device acceptance. Owner-device profiling and installation remain owner-controlled. Any nonessential deferral must be recorded in Gen32's deferred-work register; essential defects remain Gen31 work.
+Gen31 CI deliverables are complete. This does not authorise PR merge, production signing, release, publication, deployment, distribution, or physical-device installation. Report CI validation separately from Xperia L3 owner-device acceptance. Owner-device installation, visual/gameplay/performance profiling and acceptance remain owner-controlled. Any nonessential deferral must be recorded in Gen32's deferred-work register; essential defects remain Gen31 work.
 
 ## 12. Sprint start and execution checklist
 
@@ -226,4 +226,6 @@ Report CI validation separately from Xperia L3 owner-device acceptance. Owner-de
 - Godot 4.8 resource import, main-scene smoke, all inherited regressions, dedicated Gen31 lifecycle, navigation tests and separate-process persistence all passed on the exact final application/test source SHA above.
 - Android identity and compatibility settings remain unchanged: package `com.pearemichael.godotfrankensteinengine`, version `0.31.0` / code `32`, min SDK `24`, target SDK `35`, ARMv7 and ARM64, Godot 4.8 GL Compatibility.
 - APK workflow review: no manual dispatch; build is triggered only by a reviewed gate-record commit with `[build-gen31-apk]`, checks the successful validation run and exact source SHA, and rejects changes to application/test/export inputs between validation and build. Temporary debug signing only.
+- The APK workflow generated only a temporary CI Android Debug signature and independently verified package/version, min/target SDK, both ARM ABIs, embedded model/native assets, archive integrity and SHA-256.
+- APK SHA-256: `40cfbe72f0c1bcaf6d6cf049cf7ee906dd002d689e874fe185e7844d073ee091`; artifact ID `18473587099`; expiry 2027-02-01.
 - No PR merge, production signing, release, publication, deployment, distribution, or owner-device installation has occurred.
