@@ -74,6 +74,12 @@ func _run() -> void:
 	restored.restore_state(saved)
 	assert(restored.decision_cycles.size() == 2, "Decision traces must survive save and restore")
 	assert(not restored.record_terminal_outcome(failure), "Idempotency keys must survive save and restore")
+	var restored_cooldown: Dictionary = restored.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
+	assert(float(restored_cooldown.get("cooldown_penalty", 0.0)) > 0.0, "Wall-clock cooldown expiry must survive cognitive save/restore")
+	var legacy_cooldown = script.new()
+	legacy_cooldown.restore_state({"failure_cooldowns": {"seek_food": {"context_key": "h2:w2:e4", "until_ticks_msec": 999999999}}})
+	var expired_legacy: Dictionary = legacy_cooldown.select_action([{"action": "seek_food", "score": 10.0}], {"context_key": "h2:w2:e4"})
+	assert(float(expired_legacy.get("cooldown_penalty", 0.0)) == 0.0, "Legacy monotonic-only cooldowns must not become stale after process restart")
 	for cycle_index in range(30):
 		restored.begin_decision_cycle({"cycle": cycle_index}, "freshwater")
 	assert(restored.decision_cycles.size() == 24, "Decision trace history must remain bounded")
