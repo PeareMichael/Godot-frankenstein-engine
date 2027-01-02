@@ -850,16 +850,17 @@ func _build_navigation_region() -> void:
 	# positive iteration ID an insufficient readiness signal.
 	region.navigation_mesh = navigation_mesh
 	region.add_to_group("gen28_navigation_region")
+	var map_iteration_before_registration := NavigationServer3D.map_get_iteration_id(navigation_map)
 	add_child(region)
-	var map_iteration := 0
+	var map_iteration := map_iteration_before_registration
 	var region_iteration := 0
 	for _frame in range(120):
 		await get_tree().physics_frame
 		map_iteration = NavigationServer3D.map_get_iteration_id(region.get_navigation_map())
 		region_iteration = NavigationServer3D.region_get_iteration_id(region.get_rid())
-		if map_iteration > 0 and region_iteration > 0:
+		if map_iteration > map_iteration_before_registration and region_iteration > 0:
 			break
-	if map_iteration == 0 or region_iteration == 0:
+	if map_iteration <= map_iteration_before_registration or region_iteration == 0:
 		push_error("GEN28 NAVIGATION: populated region failed to synchronise with its world map")
 		return
 	print("GEN28 NAVIGATION: bake_complete source_vertices=%d polygons=%d map_iteration=%d" % [
