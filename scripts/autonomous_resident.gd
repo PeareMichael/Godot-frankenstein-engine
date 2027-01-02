@@ -618,6 +618,9 @@ func release_held_object(remember_result: bool = true) -> bool:
 	if remember_result:
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
 		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence != null and persistence.has_method("save_snapshot"):
+		persistence.call("save_snapshot")
 	return true
 
 func _update_travel_watchdog(delta: float) -> void:
