@@ -40,13 +40,13 @@ func can_interact(actor: Node) -> bool:
 		return false
 	match interaction_kind:
 		"fishing_spot":
-			return Time.get_ticks_msec() >= available_at_msec and bool(resources.call("has_tool", "fishing_rod"))
+			return Time.get_ticks_msec() >= available_at_msec and bool(resources.call("has_tool", "fishing_rod")) and bool(resources.call("can_add", "raw_fish", 1))
 		"pond_fishing":
-			return pond_fish_stock > 0 and bool(resources.call("has_tool", "fishing_rod"))
+			return pond_fish_stock > 0 and bool(resources.call("has_tool", "fishing_rod")) and bool(resources.call("can_add", "raw_fish", 1))
 		"fruit_tree":
-			return fruit_stock > 0
+			return fruit_stock > 0 and bool(resources.call("can_add", "fruit", 1))
 		"harvest_tree":
-			return not depleted
+			return not depleted and (remaining_hits > 1 or bool(resources.call("can_add", "wood", 2)))
 		"campfire":
 			return not is_cooking and bool(resources.call("has", "raw_fish"))
 	return false
