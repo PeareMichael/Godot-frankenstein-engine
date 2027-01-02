@@ -87,10 +87,19 @@ func _run() -> void:
 	agent.avoidance_enabled = false
 	actor.add_child(agent)
 
-	await physics_frame
-	await physics_frame
-	var map := agent.get_navigation_map()
-	assert(map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0, "Navigation map must synchronise before the first query")
+	# The NavigationServer registers regions and agents through its command queue.
+	# Wait for the actual region/map iteration rather than assuming two frames are enough.
+	var map := region.get_navigation_map()
+	for _frame in range(120):
+		if map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0 and NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0:
+			break
+		await physics_frame
+	map = region.get_navigation_map()
+	assert(region.is_inside_tree() and region.enabled, "Navigation region must be active in the test world")
+	assert(map.is_valid(), "Navigation region must be assigned to a valid world map")
+	assert(NavigationServer3D.map_get_iteration_id(map) > 0, "Navigation map must synchronise before the first query")
+	assert(NavigationServer3D.region_get_iteration_id(region.get_rid()) > 0, "Navigation region must synchronise before the first query")
+	assert(agent.get_navigation_map() == map, "NavigationAgent3D and its region must share the same navigation map")
 
 	var target := Vector3(4.0, 0.0, 0.0)
 	var path := NavigationServer3D.map_get_path(map, actor.global_position, target, true)
