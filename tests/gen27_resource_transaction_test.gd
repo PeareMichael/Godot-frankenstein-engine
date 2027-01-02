@@ -4,6 +4,12 @@ const RESOURCE_SCRIPT = preload("res://scripts/actor_resources.gd")
 const INTERACTABLE_SCRIPT = preload("res://scripts/survival_interactable.gd")
 const MATERIAL_EXPERIMENT_SCRIPT = preload("res://scripts/material_experiment_system.gd")
 
+class FakePersistenceManager extends Node:
+	var save_calls := 0
+	func save_snapshot() -> bool:
+		save_calls += 1
+		return true
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -168,6 +174,15 @@ func _run() -> void:
 	assert(not bool(fishing_spot.call("can_interact", actor)), "Fishing must be unavailable when raw-fish inventory is full")
 	assert(not bool(fishing_spot.call("interact", actor)), "Failed fishing must report failure")
 	assert(int(fishing_spot.get("available_at_msec")) == 0, "Failed fishing must not start its cooldown")
+
+	var persistence := FakePersistenceManager.new()
+	persistence.add_to_group("gen26_world_persistence")
+	root.add_child(persistence)
+	assert(bool(resources.call("remove", "raw_fish", 1)), "Free one raw-fish slot before successful fishing")
+	assert(bool(fishing_spot.call("interact", actor)), "Fishing should succeed when inventory capacity is available")
+	assert(int(resources.call("get_count", "raw_fish")) == 99, "Successful fishing must add exactly one raw fish")
+	assert(int(persistence.get("save_calls")) == 1, "Successful fishing must immediately persist the actor inventory")
+	assert(int(fishing_spot.get("available_at_msec")) > 0, "Successful fishing must start its transient cooldown")
 
 	var pond := StaticBody3D.new()
 	pond.set_script(INTERACTABLE_SCRIPT)
