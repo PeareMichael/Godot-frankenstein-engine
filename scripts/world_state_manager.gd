@@ -41,6 +41,8 @@ func save_object(body: Node3D) -> bool:
 		if body.has_meta(meta_key):
 			saved_state[meta_key] = body.get_meta(meta_key)
 	_object_states[object_id] = saved_state
+	if not _commit_shared_snapshot_before_registry_write():
+		return false
 	return _save_world_state()
 
 func restore_interactable(interactable: Node) -> bool:
@@ -68,7 +70,20 @@ func save_interactable(interactable: Node) -> bool:
 		if value != null:
 			saved_state[property_name] = value
 	_object_states["interactable:" + stable_id] = saved_state
+	if not _commit_shared_snapshot_before_registry_write():
+		return false
 	return _save_world_state()
+
+
+func _commit_shared_snapshot_before_registry_write() -> bool:
+	# Gen26 contains the matching actor inventories and world-object registry.
+	# Commit that atomic snapshot before mirroring it into the legacy Gen19 file.
+	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
+	if persistence == null:
+		return true
+	if not persistence.has_method("save_snapshot"):
+		return false
+	return bool(persistence.call("save_snapshot"))
 
 func _load_world_state() -> void:
 	var config := ConfigFile.new()
