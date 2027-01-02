@@ -92,6 +92,7 @@ var _last_action_cancel_reason := ""
 
 var _action_record: Dictionary = {}
 var _action_sequence := 0
+var _action_session_id := ""
 var _action_history: Array[Dictionary] = []
 
 func _action_family(action_state: String) -> String:
@@ -104,6 +105,19 @@ func _action_family(action_state: String) -> String:
 			return "rest"
 		"approach_object", "carry_object":
 			return "manipulate"
+		_:
+			return action_state
+
+func _learning_action_for_state(action_state: String) -> String:
+	match action_state:
+		"seek_food", "collect_food", "eat":
+			return "seek_food"
+		"seek_water", "collect_water", "drink":
+			return "seek_water"
+		"seek_rest", "sleep", "rest":
+			return "seek_rest"
+		"approach_object", "carry_object":
+			return "move_object"
 		_:
 			return action_state
 
@@ -132,6 +146,7 @@ func _sync_action_lifecycle() -> void:
 				target_id = str(live_target.get(property_name))
 				break
 	var family := _action_family(action_state)
+	var started_new_action := false
 	if not active:
 		if not _action_record.is_empty() and str(_action_record.get("status", "")) == "active":
 			var terminal_result := "interrupted" if action_state in ["dead", "unconscious"] else ("cancelled" if not _last_action_cancel_reason.is_empty() else str(_action_record.get("result", "completed_unverified")))
@@ -151,8 +166,10 @@ func _sync_action_lifecycle() -> void:
 		_action_sequence += 1
 		var target_required := action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"]
 		_action_record = {
-			"action_id": "%s:%d" % [stable_actor_id, _action_sequence],
+			"action_id": "%s:%d:%s" % [stable_actor_id, _action_sequence, _action_session_id],
 			"goal": family,
+			"learning_action": _learning_action_for_state(action_state),
+			"context_key": _cognitive_context_key(),
 			"phase": action_state,
 			"status": "active",
 			"result": "pending",
@@ -167,6 +184,7 @@ func _sync_action_lifecycle() -> void:
 			"preconditions": {"target_required": target_required, "target_available": live_target != null, "actor_alive": survival_status == "alive"},
 			"cancel_reason": ""
 		}
+		started_new_action = true
 	else:
 		_action_record["phase"] = action_state
 		_action_record["target_name"] = target_name
@@ -174,6 +192,15 @@ func _sync_action_lifecycle() -> void:
 		_action_record["elapsed_seconds"] = maxf(0.0, float(Time.get_ticks_msec() - int(_action_record.get("started_at_ticks_msec", Time.get_ticks_msec()))) / 1000.0)
 		_action_record["retry_count"] = _travel_recovery_attempts
 		_action_record["preconditions"] = {"target_required": action_state in ["seek_food", "collect_food", "seek_water", "collect_water", "seek_rest", "approach_object", "carry_object", "approach_player"], "target_available": live_target != null, "actor_alive": survival_status == "alive"}
+	# Bind the originating decision once, when this canonical action is first
+	# created. Repeated phase/physics updates must never attach an older action
+	# to a newer, unrelated decision cycle.
+	if started_new_action and not _cognitive_core.get("decision_cycles").is_empty():
+		var latest_cycle: Dictionary = _cognitive_core.get("decision_cycles").back()
+		var selected_action := str(latest_cycle.get("selected_action", ""))
+		var action_learning_goal := str(_action_record.get("learning_action", _action_record.get("goal", "")))
+		if not selected_action.is_empty() and selected_action == action_learning_goal:
+			_cognitive_core.call("update_decision_cycle", str(latest_cycle.get("cycle_id", "")), {"action_id": str(_action_record.get("action_id", "")), "dispatch_status": "action_active"})
 
 func _archive_action_record() -> void:
 	if _action_record.is_empty() or str(_action_record.get("status", "")) == "active":
@@ -185,10 +212,47 @@ func _archive_action_record() -> void:
 		if str(existing.get("action_id", "")) == action_id:
 			return
 	_action_history.append(_action_record.duplicate(true))
+	_cognitive_core.call("record_terminal_outcome", _action_record, bool(_action_record.get("verified_world_effect", false)))
 	while _action_history.size() > 16:
 		_action_history.pop_front()
 
-func set_action_result(result: String, reason: String = "") -> bool:
+func _record_instant_action_outcome(action_name: String, result: String, reason: String, verified_world_effect: bool, cycle_id: String, target_name: String = "") -> void:
+	if result not in ["success", "failure", "interrupted", "cancelled"]:
+		return
+	_action_sequence += 1
+	var action_id := "%s:%d:%s" % [stable_actor_id, _action_sequence, _action_session_id]
+	var record := {
+		"action_id": action_id,
+		"goal": action_name,
+		"learning_action": action_name,
+		"phase": action_name,
+		"status": result,
+		"result": result,
+		"context_key": _cognitive_context_key(),
+		"started_at_unix": Time.get_unix_time_from_system(),
+		"completed_at_unix": Time.get_unix_time_from_system(),
+		"started_at_ticks_msec": Time.get_ticks_msec(),
+		"elapsed_seconds": 0.0,
+		"timeout_seconds": 0.0,
+		"retry_budget": 0,
+		"retry_count": 0,
+		"target_name": target_name,
+		"target_id": "",
+		"cancel_reason": "",
+		"preconditions": {"target_available": not target_name.is_empty(), "actor_alive": survival_status == "alive"},
+		"outcome_reason": reason,
+		"verified_world_effect": verified_world_effect
+	}
+	_action_history.append(record.duplicate(true))
+	if not cycle_id.is_empty():
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"action_id": action_id, "selected_action": action_name, "dispatch_status": "action_dispatched"})
+	_cognitive_core.call("record_terminal_outcome", record, verified_world_effect)
+	if not cycle_id.is_empty():
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "terminal"})
+	while _action_history.size() > 16:
+		_action_history.pop_front()
+
+func set_action_result(result: String, reason: String = "", verified_world_effect: bool = false) -> bool:
 	if result not in ["success", "failure", "interrupted", "cancelled"]:
 		return false
 	_sync_action_lifecycle()
@@ -196,6 +260,7 @@ func set_action_result(result: String, reason: String = "") -> bool:
 		return false
 	_action_record["result"] = result
 	_action_record["outcome_reason"] = reason
+	_action_record["verified_world_effect"] = verified_world_effect
 	if result in ["failure", "interrupted", "cancelled"]:
 		_action_record["status"] = result
 		_action_record["cancel_reason"] = reason
@@ -272,6 +337,7 @@ func _ready() -> void:
 	up_direction = Vector3.UP
 	floor_snap_length = 0.3
 	_load_memory()
+	_action_session_id = "%d-%d-%d-%d" % [int(Time.get_unix_time_from_system() * 1000.0), OS.get_process_id(), Time.get_ticks_usec(), get_instance_id()]
 	_last_travel_position = global_position
 	_social_intro_clock = 2.5
 	_remember("I woke up alone on a natural island, surrounded by unfamiliar plants, trees, stones and water.")
@@ -362,8 +428,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(target) and target.has_method("collect_fresh_water"):
 			water_collected = bool(target.call("collect_fresh_water", self))
 		if water_collected:
-			set_action_result("success", "Fresh water collected into inventory.")
-			_cognitive_core.call("record_experience", "collect_water", "collect fresh water from an observed pond", "fresh water added to inventory", "success")
+			set_action_result("success", "Fresh water collected into inventory.", true)
 			state = "drink"
 			_survival_action_clock = 0.0
 			say("I've collected fresh water. I can carry this and drink when I need it.")
@@ -378,8 +443,7 @@ func _process(delta: float) -> void:
 		if _survival_action_clock >= 1.0:
 			_survival_action_clock = 0.0
 			if bool(_resources.call("consume", "water")):
-				set_action_result("success", "Consumed carried fresh water and restored hydration.")
-				_cognitive_core.call("record_experience", "seek_water", "restore hydration", "drank carried fresh water", "success")
+				set_action_result("success", "Consumed carried fresh water and restored hydration.", true)
 				_cognitive_core.call("learn_causal_relation", "drink fresh water", "hydration restoration", "observed", 0.9)
 				var water_definition: Dictionary = _resources.call("get_definition", "water")
 				hydration = minf(100.0, hydration + float(water_definition.get("hydration_restore", WATER_RESTORE)))
@@ -401,9 +465,8 @@ func _process(delta: float) -> void:
 		if _sleep_clock >= 2.0:
 			_sleep_clock = 0.0
 			energy = minf(100.0, _sleep_gain_target + SLEEP_RECOVERY)
-			set_action_result("success", "Sleep restored stamina.")
+			set_action_result("success", "Sleep restored stamina.", true)
 			_knows_sleep_restores_stamina = true
-			_cognitive_core.call("record_experience", "seek_rest", "recover stamina", "sleep restored five stamina", "success")
 			_cognitive_core.call("learn_causal_relation", "sleep", "stamina recovery", "observed", 0.9)
 			state = "idle"
 			say("I'm awake. Sleeping restores my stamina by five percent. I should remember that.")
@@ -416,12 +479,11 @@ func _process(delta: float) -> void:
 			_eat_clock = 0.0
 			var food_item := _best_food_item()
 			if not food_item.is_empty() and bool(_resources.call("consume", food_item)):
-				_cognitive_core.call("record_experience", "seek_food", "restore hunger", "ate " + food_item, "success")
 				_cognitive_core.call("learn_causal_relation", "eat " + food_item, "hunger restoration", "observed", 0.9)
 				var food_definition: Dictionary = _resources.call("get_definition", food_item)
 				var restore := float(food_definition.get("hunger_restore", FOOD_RESTORE))
 				hunger = minf(100.0, hunger + restore)
-				set_action_result("success", "Consumed %s and restored hunger." % food_item)
+				set_action_result("success", "Consumed %s and restored hunger." % food_item, true)
 				_remember("I used food from my inventory to satisfy my hunger.")
 				say("That helped. I was getting hungry.")
 			if food_item.is_empty():
@@ -435,7 +497,7 @@ func _process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
 		energy = minf(100.0, energy + SLEEP_RECOVERY)
-		set_action_result("success", "Rest restored stamina.")
+		set_action_result("success", "Rest restored stamina.", true)
 		state = "idle"
 		_remember("I rested and learned that sleep restores five percent stamina.")
 	elif state == "approach_player":
@@ -559,6 +621,9 @@ func _scan_world() -> void:
 	while _world_facts.size() > MAX_WORLD_FACTS:
 		_world_facts.erase(_world_facts.keys()[0])
 
+func _cognitive_context_key() -> String:
+	return "h%d:w%d:e%d" % [int(floor(hunger / 15.0)), int(floor(hydration / 15.0)), int(floor(energy / 15.0))]
+
 func _choose_goal() -> void:
 	if survival_status != "alive" or state in ["collect_food", "eat", "approach_player", "collect_water", "drink", "sleep"]:
 		return
@@ -578,10 +643,29 @@ func _choose_goal() -> void:
 	var current_goal := str(priorities[0]["need"]) if not priorities.is_empty() else state
 	_cognitive_core.call("update_working_context", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()})
 	_cognitive_core.call("remember_working_item", "active_goal", current_goal.replace("_", " "), 0.95)
+	var cycle_id := str(_cognitive_core.call("begin_decision_cycle", {"hunger": hunger, "hydration": hydration, "stamina": energy, "state": state, "active_goal": current_goal, "observed_facts": _world_facts.size()}, "food water rest survival"))
 	for priority in priorities:
 		priority["action"] = "seek_" + str(priority.get("need", ""))
-	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5))})
+	var selected_goal: Dictionary = _cognitive_core.call("select_action", priorities, {"curiosity": float(traits.get("curiosity", 0.5)), "context_key": _cognitive_context_key()})
 	if not selected_goal.is_empty():
+		var candidate_trace: Array[Dictionary] = []
+		var ranked_candidates: Array = selected_goal.get("ranked_candidates", priorities)
+		for candidate in ranked_candidates:
+			candidate_trace.append({
+				"action": str(candidate.get("action", "")),
+				"score": float(candidate.get("decision_score", candidate.get("score", 0.0))),
+				"reason": str(candidate.get("reason", "urgency and feasibility fallback")),
+				"reliability": float(candidate.get("reliability", 0.5)),
+				"cooldown_penalty": float(candidate.get("cooldown_penalty", 0.0)),
+				"seconds_to_critical": float(candidate.get("seconds", 0.0))
+			})
+		_cognitive_core.call("update_decision_cycle", cycle_id, {
+			"candidates": candidate_trace,
+			"selected_action": str(selected_goal.get("action", "")),
+			"selected_score": float(selected_goal.get("decision_score", selected_goal.get("score", 0.0))),
+			"selection_reason": str(selected_goal.get("reason", "urgency and feasibility fallback")),
+			"dispatch_status": "resident_precondition_check"
+		})
 		for index in range(priorities.size()):
 			if "seek_" + str(priorities[index].get("need", "")) == str(selected_goal.get("action", "")):
 				var chosen_goal: Dictionary = priorities[index]
@@ -595,6 +679,7 @@ func _choose_goal() -> void:
 			target = null
 		if is_instance_valid(held_body):
 			release_held_object(false)
+		_cognitive_core.call("update_decision_cycle", cycle_id, {"selected_action": str(priorities[0].get("action", "")), "dispatch_status": "resident_goal_dispatched"})
 		match str(priorities[0]["need"]):
 			"water":
 				if bool(_resources.call("has", "water")):
@@ -634,16 +719,43 @@ func _choose_goal() -> void:
 			{"action": "experiment_material", "score": 37.0, "feasibility": 1.0, "risk": 0.10 + caution * 0.08, "novelty": 1.0},
 			{"action": "explore", "score": 36.0, "feasibility": 1.0, "risk": 0.05 + caution * 0.05, "novelty": 0.55}
 		]
-		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size()})
-		match str(selected_activity.get("action", "explore")):
+		var selected_activity: Dictionary = _cognitive_core.call("select_action", goal_candidates, {"curiosity": curiosity, "caution": caution, "observed_facts": _world_facts.size(), "context_key": _cognitive_context_key()})
+		var activity_trace: Array[Dictionary] = []
+		var ranked_activities: Array = selected_activity.get("ranked_candidates", goal_candidates)
+		for candidate in ranked_activities:
+			activity_trace.append({
+				"action": str(candidate.get("action", "")),
+				"score": float(candidate.get("decision_score", candidate.get("score", 0.0))),
+				"reason": str(candidate.get("reason", "deterministic fallback")),
+				"reliability": float(candidate.get("reliability", 0.5)),
+				"cooldown_penalty": float(candidate.get("cooldown_penalty", 0.0)),
+				"feasibility": float(candidate.get("feasibility", 0.0)),
+				"risk": float(candidate.get("risk", 0.0)),
+				"novelty": float(candidate.get("novelty", 0.0))
+			})
+		var activity_action := str(selected_activity.get("action", "explore"))
+		_cognitive_core.call("update_decision_cycle", cycle_id, {
+			"candidates": activity_trace,
+			"selected_action": activity_action,
+			"selected_score": float(selected_activity.get("decision_score", 0.0)),
+			"selection_reason": str(selected_activity.get("reason", "deterministic fallback")),
+			"dispatch_status": "resident_precondition_check"
+		})
+		match activity_action:
 			"move_object":
 				if free_object_available:
 					target = object_candidate
 					state = "approach_object"
+					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_goal_dispatched"})
 					return
 			"experiment_material":
-				if _try_autonomous_material_experiment():
+				if _try_autonomous_material_experiment(cycle_id):
+					_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_experiment_dispatched"})
 					return
+			"explore":
+				_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "resident_goal_dispatched"})
+			_:
+				_cognitive_core.call("update_decision_cycle", cycle_id, {"dispatch_status": "no_feasible_candidate"})
 	if _explore_clock <= 0.0:
 		_explore_clock = 3.0 + (1.0 - float(traits.get("curiosity", 0.5))) * 5.0 + _rng.randf_range(0.0, 2.0)
 		_explore_target = global_position + Vector3(_rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0), 0.0, _rng.randf_range(-3.0 - float(traits.get("caution", 0.5)) * 2.0, 3.0 + (1.0 - float(traits.get("caution", 0.5))) * 2.0))
@@ -723,7 +835,7 @@ func _move_to_resource_target(group_name: String, arrival_state: String) -> void
 	if direction.length_squared() > 0.001:
 		rotation.y = atan2(-direction.x, -direction.z)
 
-func _try_autonomous_material_experiment() -> bool:
+func _try_autonomous_material_experiment(cycle_id: String = "") -> bool:
 	for stick in get_tree().get_nodes_in_group("natural_resources"):
 		if not is_instance_valid(stick) or str(stick.get_meta("material_kind", "")) != "wood" or bool(stick.get_meta("transformed", false)):
 			continue
@@ -738,7 +850,8 @@ func _try_autonomous_material_experiment() -> bool:
 				continue
 			var result: Dictionary = _material_experiment.call("attempt_sharpen_stick", self, stick, stone)
 			var succeeded := bool(result.get("success", false))
-			_cognitive_core.call("record_experience", "experiment_material", "discover a useful transformation by combining natural materials", str(result.get("result", result.get("reason", "unknown outcome"))), "success" if succeeded else "failure")
+			var outcome_reason := str(result.get("result", result.get("reason", "unknown outcome")))
+			_record_instant_action_outcome("experiment_material", "success" if succeeded else "failure", outcome_reason, succeeded, cycle_id, str(stick.name))
 			if succeeded:
 				say("I worked the stone against the stick. I've made a sharpened tool!")
 				_remember("I discovered that working a hard stone against a wooden stick can make a sharpened stick.")
@@ -864,14 +977,13 @@ func release_held_object(remember_result: bool = true) -> bool:
 	if world_state_manager != null and world_state_manager.has_method("save_object"):
 		world_state_manager.call("save_object", body)
 	if remember_result:
-		set_action_result("success", "Moved and safely released the carried %s object." % material)
+		set_action_result("success", "Moved and safely released the carried %s object." % material, true)
 	held_body = null
 	target = null
 	state = "idle"
 	_object_interest_cooldown = 10.0
 	if remember_result:
 		_remember("I carried and moved a " + material + " object to a different place. I learned that I can rearrange my surroundings.")
-		_cognitive_core.call("record_experience", "move_object", "reposition a " + material + " object", "object was moved and released", "success")
 	var persistence := get_tree().get_first_node_in_group("gen26_world_persistence")
 	if persistence != null and persistence.has_method("save_snapshot"):
 		persistence.call("save_snapshot")
@@ -942,7 +1054,6 @@ func _update_travel_watchdog(delta: float) -> void:
 			_social_intro_clock = maxf(_social_intro_clock, 4.0)
 		"explore":
 			_explore_clock = maxf(_explore_clock, 3.0)
-	_cognitive_core.call("record_experience", failed_state, "make navigation progress toward the active goal", "travel watchdog detected no horizontal progress for four seconds", "failure")
 	say("I'm blocked from reaching that place. I'll try a different task for now.")
 
 func _pass_out(reason: String) -> void:
@@ -1023,7 +1134,7 @@ func _collect_food_target() -> void:
 		target = null
 		state = "seek_food"
 		return
-	set_action_result("success", "Fruit was collected.")
+	set_action_result("success", "Fruit was collected.", true)
 	_remember("I found a fruit tree and collected fruit.")
 	state = "eat"
 	_eat_clock = 0.0
@@ -1036,7 +1147,7 @@ func _move_to_explore_target(delta: float) -> void:
 		_clear_navigation_goal()
 		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta * 3.0)
 		velocity.z = move_toward(velocity.z, 0.0, MOVE_SPEED * delta * 3.0)
-		set_action_result("success", "Exploration destination reached.")
+		set_action_result("success", "Exploration destination reached.", true)
 		state = "idle"
 		curiosity = maxf(0.0, curiosity - 12.0)
 		_remember("I explored a nearby part of the island.")
@@ -1062,7 +1173,7 @@ func _move_toward_player() -> void:
 	if offset.length() <= 2.6:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		set_action_result("success", "Reached the player and completed the approach.")
+		set_action_result("success", "Reached the player and completed the approach.", true)
 		state = "idle"
 		if player_name.is_empty() and not _asked_player_name:
 			_asked_player_name = true
